@@ -623,6 +623,7 @@ function ring(size, frac, stroke) {
 
 /* ---------- Ansichten ---------- */
 const FOCUS = ['vor', 'satz', 'pause', 'abschluss'];
+const SOLAS = '<footer class="solas" lang="la"><span>Sola scriptura</span> · <span>Sola gratia</span> · <span>Sola fide</span> · <span>Solus Christus</span></footer>';
 const APPICON = '<svg class="appicon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2E4057"/><path d="M21 32a11 11 0 0 1 22 0z" fill="#D9AE00"/><path d="M32 32C30 42 22 50 10 60H54C44 50 34 42 32 32Z" fill="#F6F4EF" fill-opacity=".18"/><path d="M10 60C22 50 30 42 32 32C34 42 44 50 54 60" fill="none" stroke="#F6F4EF" stroke-width="2.2"/><path d="M9 32H47" stroke="#F6F4EF" stroke-width="2.2"/><circle cx="9" cy="32" r="1.8" fill="#F6F4EF"/><path d="M50 27.5a4.5 4.5 0 0 0 0 9z" fill="#F6F4EF"/><rect x="50" y="30.6" width="7" height="2.8" rx="1" fill="#F6F4EF"/><circle cx="58.5" cy="32" r="1.8" fill="#F6F4EF"/></svg>';
 function tabs() {
   const r = route.split(':')[0];
@@ -668,7 +669,7 @@ function viewHeute() {
   let dots = '';
   for (let i = 0; i < 28; i++) { const d = new Date(first); d.setDate(d.getDate() + i); const k = keyOf(d); dots += `<i class="${trained.has(k) ? 'f' : ''} ${k === keyOf(now) ? 't' : ''}" title="${short(d)}"></i>`; }
   const v = verse();
-  return `<div><div class="eyebrow">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}</div><h1>Heute</h1></div>
+  return `<div><h1>Heute</h1></div><h2 class="day">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}</h2>
   ${v.text ? `<div class="card"><div class="eyebrow">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}
   ${main}
   ${weightCard()}
@@ -727,7 +728,7 @@ function viewPlaene() {
   // Pinned first (in the order they were pinned), then the others; archived ones below, folded away.
   const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt);
   const rows = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...live.filter(p => !p.pinnedAt)].map(planRow).join('');
-  return `<div class="head"><div><div class="eyebrow">Pläne</div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
+  return `<div class="head"><div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
   ${rows ? `<div class="card"><div class="list">${rows}</div></div><p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
   ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div><p class="note">Archivierte Pläne zählen nicht für Heute. Nach links wischen holt zurück oder löscht.</p>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
@@ -767,7 +768,7 @@ function viewPlanEdit() {
     ? '<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="delPlanYes">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>'
     : '<button class="link quiet" data-a="ask" data-k="delPlan">Plan löschen</button>';
   return `<div class="topline"><button class="link" data-a="cancelPlan">Abbrechen</button><button class="link" data-a="savePlan">Speichern</button></div>
-  <div><div class="eyebrow">${pl(d.items.length, 'Übung', 'Übungen')}</div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1></div>
+  <div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1><p class="top-line">${pl(d.items.length, 'Übung', 'Übungen')}</p></div>
   <div class="card form"><label for="pname">Name<input class="field" id="pname" data-in="pname" value="${esc(d.name)}" placeholder="z. B. Oberkörper" autocomplete="off"></label>
     <div style="display:grid;gap:6px"><span style="font:600 14px var(--sans)">An welchen Tagen?</span><div class="days" role="group" aria-label="Wochentage">${days}</div>${S.settings.sundayRest ? '<p class="note">Sonntagsruhe ist eingeschaltet.</p>' : ''}</div></div>
   <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div><p class="note">Tippe auf eine Übung für Sätze, Wiederholungen, Pause und Reihenfolge. Verbundene Übungen laufen reihum: zwei als Supersatz, mehr als Zirkel, Pause erst nach der Runde.</p>` : '<p class="note">Noch keine Übungen.</p>'}
@@ -875,7 +876,7 @@ function viewTraining() {
     ? `<div class="confirm"><span>Training verwerfen? Nichts wird gespeichert.</span><button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
     : `<button class="link quiet" data-a="ask" data-k="discard">Training verwerfen</button>`;
   const anyDone = a.exercises.some(E => E.sets.some(s => s.done)), next = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
-  return `<div><div class="eyebrow">${esc(a.plan)} · ${hm(new Date(a.start))} · <span class="num" data-elapsed></span></div><h1>Übersicht</h1></div>
+  return `<div><h1>Übersicht</h1><p class="top-line">${esc(a.plan)} · ${hm(new Date(a.start))} · <span class="num" data-elapsed></span></p></div>
   ${next ? `<button class="btn big" data-a="resume">${anyDone ? 'Weiter mit dem nächsten Satz' : 'Mit dem ersten Satz beginnen'}</button>` : ''}
   ${blocks || '<p class="note">Noch keine Übung. Füge die erste hinzu.</p>'}
   <button class="btn ghost" data-a="openPicker">Übung hinzufügen</button>
@@ -961,7 +962,7 @@ function exResults(g, q, action) {
   return out + `<button class="exrow add" data-a="newEx" data-from="${action === 'pick' ? 'picker' : ''}">+ Eigene Übung anlegen</button>`;
 }
 function viewUebungen() {
-  return `<div class="head"><div><div class="eyebrow">${allEx().length} Übungen</div><h1>Übungen</h1></div><button class="btn small ghost" data-a="newEx">Eigene anlegen</button></div>
+  return `<div class="head"><div><h1>Übungen</h1><p class="top-line">${allEx().length} Übungen</p></div><button class="btn small ghost" data-a="newEx">Eigene anlegen</button></div>
   <input type="search" id="exq" data-in="exq" placeholder="Suchen" value="${esc(ui.exq)}" aria-label="Übungen durchsuchen">
   ${tiles(ui.eg, 'egroup')}
   <div id="exlist" style="display:grid;gap:4px">${exResults(ui.eg, ui.exq, 'go')}</div>`;
@@ -990,7 +991,7 @@ function viewUebung(id) {
     ? `<div class="confirm"><span>${hist.length ? 'Die Übung verschwindet aus der Liste; frühere Trainings behalten sie.' : 'Übung löschen?'}</span><button class="btn small ghost" data-a="delExYes" data-id="${ex.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>`
     : `<button class="link quiet" data-a="ask" data-k="delEx">Eigene Übung löschen</button>`;
   return `<button class="link" data-a="go" data-r="uebungen">‹ Übungen</button>
-  <div><div class="eyebrow">${ex.group} · ${ex.gear}${ex.own ? ' · eigene' : ''}</div><h1>${esc(ex.name)}</h1><p class="sans small muted">${TYPES[ex.type]}</p></div>
+  <div><h1>${esc(ex.name)}</h1><p class="top-line">${ex.group} · ${ex.gear}${ex.own ? ' · eigene' : ''} · ${TYPES[ex.type]}</p></div>
   ${chart}
   ${HOW[id] ? `<div class="card"><div class="eyebrow">So geht’s</div>${howList(id)}</div>` : ''}
   ${heavy ? `<p class="sans small">Schwerster Satz: <span class="num">${fmt(heavy.kg)} kg × ${heavy.reps}</span> <span class="muted">am ${short(heavy.d)}</span></p>` : ''}
@@ -1090,7 +1091,7 @@ function viewTrainings() {
     return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; }).join('')}</div></div>`).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
 }
 function viewVerlauf() {
-  return `<div><div class="eyebrow">Verlauf</div><h1>Verlauf</h1></div>
+  return `<div><h1>Verlauf</h1></div>
   <div class="seg" role="group" aria-label="Ansicht"><button data-a="vtab" data-k="auswertung" aria-pressed="${ui.vtab === 'auswertung'}">Auswertung</button><button data-a="vtab" data-k="trainings" aria-pressed="${ui.vtab === 'trainings'}">Trainings</button></div>
   ${ui.vtab === 'auswertung' ? viewAuswertung() : viewTrainings()}`;
 }
@@ -1140,34 +1141,59 @@ function calCard() {
     <p class="note">Änderst du später die Tage, lösche die alten Termine im Kalender und übernimm sie neu.</p>`
     : '<p class="note">Noch kein Plan hat feste Tage. Lege sie unter Pläne → Bearbeiten fest.</p>'}</div>`;
 }
+// Mehr as in Henoch: tiles two side by side, each with its icon, title and a line of what it holds;
+// a tile opens its content beneath its row, one at a time, remembered on the device.
+const FICON = {
+  sunrise: '<path d="M7 17a5 5 0 0 1 10 0M2 17h20M12 4v4M9.5 6.5 12 4l2.5 2.5M4.5 10.5l1.6 1.2M19.5 10.5l-1.6 1.2"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
+  archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>'
+};
+const ficon = (n, size = 22) => `<svg class="flow-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FICON[n] || ICON[n]}</svg>`;
+function tileGroup(items) {
+  const openId = (S.settings.folds || {}).mehr || null;
+  let out = '';
+  for (let i = 0; i < items.length; i += 2) {
+    const row = items.slice(i, i + 2);
+    out += row.map(it => `<button class="tile-card${it.id === openId ? ' is-open' : ''}" data-a="tile" data-k="${it.id}" aria-expanded="${it.id === openId}">${ficon(it.icon)}<span class="tile-card-title">${it.title}</span><span class="tile-card-line">${it.line}</span><span class="tile-card-chev" aria-hidden="true">${ficon('chevronDown', 16)}</span></button>`).join('');
+    const o = row.find(it => it.id === openId);
+    if (o) out += `<div class="tile-panel"><div class="tile-panel-head"><h3 class="tile-panel-title">${o.title}</h3></div><div class="tile-panel-body">${o.body}</div></div>`;
+  }
+  return `<div class="tile-group" role="group" aria-label="Bereiche von Mehr">${out}</div>`;
+}
 function viewMehr() {
-  const ask = ui.ask;
-  return `<div><div class="eyebrow">Mehr</div><h1>Mehr</h1></div>
-  <div class="card" style="gap:14px"><div class="eyebrow">Darstellung</div>
-    <div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div><p class="note">„System“ folgt der Einstellung deines Geräts.</p></div>
-    <p class="note">Auf Heute stehen immer der Wochenspruch und das heutige Training. Darunter, in dieser Reihenfolge:</p>
+  const ask = ui.ask, st = S.settings, on = (k, l) => st[k] ? l : '';
+  const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Wochenspruch und Training';
+  const trainingLine = [on('before', 'Gebet'), on('sound', 'Ton'), on('warmup', 'Aufwärmen'), on('sundayRest', 'Sonntagsruhe')].filter(Boolean).join(', ') || 'Pause und Hinweise';
+  return `<div><h1>Mehr</h1><p class="top-line">Streiter – Krafttraining zu Henoch</p></div>
+  ${tileGroup([
+    { id: 'heute', title: 'Heute', icon: 'sunrise', line: heuteLine, body: `<p class="note">Auf Heute stehen immer der Wochenspruch und das heutige Training. Darunter, in dieser Reihenfolge:</p>
     ${sw('weight', 'Gewicht', 'aktuelles Gewicht, Ø der letzten sieben Tage, Tendenz, kleiner Graph')}
     ${sw('goals', 'Meine Ziele', 'bis zu drei Ziele mit dem aktuellen Stand')}
-    ${sw('review', 'Rückblick', 'die Woche und die letzten vier Wochen, eingeklappt')}</div>
-  <div class="card" style="gap:14px"><div class="eyebrow">Training</div>
-    ${sw('before', 'Vor der Übung', 'das Friedensgebet, bevor das Training beginnt')}
+    ${sw('review', 'Rückblick', 'die Woche und die letzten vier Wochen, eingeklappt')}` },
+    { id: 'training', title: 'Training', icon: 'uebungen', line: trainingLine, body: `${sw('before', 'Vor der Übung', 'das Friedensgebet, bevor das Training beginnt')}
     ${sw('verse', 'Wochenspruch in der Pause', 'unter der Pausenuhr')}
     ${sw('sundayRest', 'Sonntagsruhe', 'kein Training im Plan am Sonntag')}
     ${sw('sound', 'Ton am Ende der Pause', 'zwei leise Töne; im Lautlos-Modus bleibt das iPhone still und kann aus dem Browser nicht vibrieren')}
     <button class="link" data-a="testSound">Ton testen</button>
     <label class="sans" for="rest" style="display:grid;gap:6px"><span style="font-weight:600">Pause, wenn der Plan keine nennt (neue Übungen bekommen 1:00 bis 2:00 je nach Art)</span>
     <select id="rest" data-in="rest">${[60, 90, 120, 180].map(s => `<option value="${s}" ${S.settings.rest === s ? 'selected' : ''}>${clock(s * 1000)} Minuten</option>`).join('')}</select></label>
-    ${sw('warmup', 'Aufwärmsätze', 'vor schweren Langhantel-Übungen als Hinweis, ohne Eintrag')}</div>
-  ${calCard()}
-  <div class="card"><div class="eyebrow">Scheibenrechner</div><label class="sans small muted" for="plate">Zielgewicht mit 20-kg-Stange</label>
-    <input class="field num" id="plate" inputmode="decimal" data-in="plate" value="${esc(ui.plate)}"><p class="sans small">Je Seite:</p><div id="plateout">${plates(ui.plate)}</div></div>
-  <div class="card"><div class="eyebrow">Einrichtung</div><p class="note">Pläne, Tage und Ziele noch einmal in fünf Schritten festlegen.</p><button class="link" data-a="setupAgain">Einrichtung erneut durchgehen</button></div>
-  <div class="card"><div class="eyebrow">Daten</div><p class="note">Alles bleibt auf diesem Gerät. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
+    ${sw('warmup', 'Aufwärmsätze', 'vor schweren Langhantel-Übungen als Hinweis, ohne Eintrag')}` },
+    { id: 'erinnerung', title: 'Erinnerung', icon: 'clock', line: calPlans().length ? `Kalender, ${esc(st.calTime)} Uhr` : 'Termine für den Kalender', body: calCard() },
+    { id: 'scheiben', title: 'Scheibenrechner', icon: 'sliders', line: 'Scheiben je Seite', body: `<label class="sans small muted" for="plate">Zielgewicht mit 20-kg-Stange</label>
+    <input class="field num" id="plate" inputmode="decimal" data-in="plate" value="${esc(ui.plate)}"><p class="sans small">Je Seite:</p><div id="plateout">${plates(ui.plate)}</div>` },
+    { id: 'einrichtung', title: 'Einrichtung', icon: 'compass', line: 'Pläne, Tage und Ziele', body: `<p class="note">Pläne, Tage und Ziele noch einmal in fünf Schritten festlegen.</p><button class="link" data-a="setupAgain">Einrichtung erneut durchgehen</button>` },
+    { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div><p class="note">„System“ folgt der Einstellung deines Geräts.</p></div>
+    <p class="note">Alles bleibt auf diesem Gerät. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
     <div class="cardrow"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button></div>
     
-    ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>
-  <div class="card"><div class="eyebrow">Über Henoch Streiter</div><p class="sans small">Version ${__APP_VERSION__}${__PREVIEW__ ? ' · Vorschau' : ''} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
-    <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div></div>`;
+    ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}` },
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Version ${__APP_VERSION__}${__PREVIEW__ ? ' · Vorschau' : ''} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
+  ])}`;
 }
 
 /* ---------- Blätter: Übung wählen, eigene Übung ---------- */
@@ -1242,7 +1268,7 @@ function render() {
   fixRoute();
   const [r, arg] = route.split(':');
   const v = { setup: viewSetup, ziele: viewZiele, heute: viewHeute, plaene: viewPlaene, plan: () => viewPlan(arg), planedit: viewPlanEdit, training: viewTraining, vor: viewVor, satz: viewSatz, pause: viewPause, abschluss: viewAbschluss, uebungen: viewUebungen, uebung: () => viewUebung(arg), verlauf: viewVerlauf, mehr: viewMehr }[r] || viewHeute;
-  $('#view').innerHTML = v();
+  $('#view').innerHTML = v() + (FOCUS.includes(r) || r === 'setup' ? '' : SOLAS);
   const bar = { setup: barSetup, vor: barVor, satz: barSatz, pause: barPause, abschluss: barAbschluss }[r];
   $('#actionbar').innerHTML = bar ? `<div class="actionbar"><div>${bar()}</div></div>` : '';
   document.body.classList.toggle('focus', FOCUS.includes(r) || r === 'setup');
@@ -1386,6 +1412,7 @@ const A = {
   restAdj: d => { if (!S.rest) return; S.rest.end += +d.d * 1000; S.rest.total = Math.max(15, S.rest.total + +d.d); save(); tick(); },
   restSkip: () => { S.rest = null; save(); go(cur() ? 'satz' : 'abschluss'); },
   ask: d => { ui.ask = d.k || null; render(); },
+  tile: d => { S.settings.folds = S.settings.folds || {}; S.settings.folds.mehr = S.settings.folds.mehr === d.k ? null : d.k; save(); render(); },
   discardYes: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training verworfen'); },
   finish: () => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;
