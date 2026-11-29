@@ -646,7 +646,7 @@ function viewZiele() {
 
 // ---------- Einrichtung ----------
 const WIZ = 5;
-const initWiz = () => ({ henoch: !!S.settings.henoch, where: {}, days: [1, 3, 5], goals: [], startKg: '', goalKg: '', strength: '', km: '', week: '', weight: true, before: S.settings.before !== false, theme: S.settings.theme || 'system', keep: true });
+const initWiz = () => ({ henoch: !!S.settings.henoch, where: {}, days: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', strength: '', km: '', week: '', weight: true, before: S.settings.before !== false, theme: S.settings.theme || 'system', keep: true });
 function viewSetup() {
   const w = ui.wiz, st = ui.step;
   const head = `<div style="display:grid;gap:8px"><div class="eyebrow">Einrichtung · ${st + 1} von ${WIZ}</div><div class="progress" aria-hidden="true"><i style="width:${Math.round((st + 1) / WIZ * 100)}%"></i></div></div>`;
@@ -656,9 +656,15 @@ function viewSetup() {
     <div class="card" style="gap:12px"><div class="eyebrow">Henoch</div><p class="sans small">Nutzt du Henoch? Dann übernimmt Streiter Farbschema, Sonntagsruhe und Wochenspruch und hakt nach dem Training „Bewegung“ ab.</p>${wsw('henoch', 'Mit Henoch verbinden', 'beide Apps auf diesem Gerät')}<p class="note">In der Vorschau nur angedeutet: Die Verbindung braucht die App unter mein.henoch.app.</p></div>`;
   if (st === 1) return `${head}<h1>Wo trainierst du?</h1><p class="note">Mehreres geht. Daraus entstehen deine ersten Pläne.</p>
     ${opt('studio', 'Im Studio', 'Langhantel, Kurzhanteln, Geräte', w.where.studio)}${opt('zuhause', 'Zu Hause', 'ohne Geräte, als Zirkel', w.where.zuhause)}${opt('draussen', 'Draußen laufen', 'Strecke und Zeit', w.where.draussen)}`;
-  if (st === 2) return `${head}<h1>An welchen Tagen?</h1><p class="note">Tippe die Tage an, an denen du meistens Zeit hast. Fällt einer aus, rückt das Training einfach nach.</p>
-    <div class="days" role="group" aria-label="Wochentage">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="wday" data-k="${n}" aria-pressed="${w.days.includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('')}</div>
-    <p class="sans small muted">${pl(w.days.length, 'Tag', 'Tage')} in der Woche${S.settings.sundayRest ? ' · der Sonntag bleibt frei' : ''}</p>`;
+  if (st === 2) {
+    // Studio or at home together with running: one row of days each; a day may be in both.
+    const both = wizBoth(w);
+    const row = (f, label) => `<div style="display:grid;gap:6px">${label ? `<span style="font:600 15px var(--sans)">${label}</span>` : ''}<div class="days" role="group" aria-label="${label || 'Wochentage'}">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="wday" data-f="${f}" data-k="${n}" aria-pressed="${w[f].includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('')}</div></div>`;
+    return `${head}<h1>An welchen Tagen?</h1><p class="note">Tippe die Tage an, an denen du meistens Zeit hast. Fällt einer aus, rückt das Training einfach nach.</p>
+    ${both ? `${row('days', w.where.studio ? 'Krafttraining im Studio' : 'Krafttraining zu Hause')}${row('runDays', 'Laufen')}
+    <p class="sans small muted">Kraft ${pl(w.days.length, 'Tag', 'Tage')}, Laufen ${pl(w.runDays.length, 'Tag', 'Tage')} in der Woche · beides am selben Tag geht auch${S.settings.sundayRest ? ' · der Sonntag bleibt frei' : ''}</p>`
+    : `${row('days', '')}<p class="sans small muted">${pl(w.days.length, 'Tag', 'Tage')} in der Woche${S.settings.sundayRest ? ' · der Sonntag bleibt frei' : ''}</p>`}`;
+  }
   if (st === 3) {
     const sEx = w.where.studio ? exi('kniebeuge') : exi('liegestuetz'), g = k => w.goals.includes(k);
     const inp = (k, label, ph) => `<label class="sans small" style="display:grid;gap:4px;font-weight:600" for="wz-${k}">${label}<input class="field num" id="wz-${k}" inputmode="decimal" data-in="wz" data-k="${k}" value="${esc(w[k])}" placeholder="${ph}"></label>`;
@@ -673,8 +679,10 @@ function viewSetup() {
     <div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="wtheme" data-k="${k}" aria-pressed="${w.theme === k}">${l}</button>`).join('')}</div></div>
     ${wsw('keep', 'Beispieldaten behalten', 'nur in der Vorschau: Trainings und Gewichte der letzten Wochen zum Ansehen')}</div>`;
 }
+// Strength (studio or at home) and running both chosen: then each gets its own days.
+const wizBoth = w => !!((w.where.studio || w.where.zuhause) && w.where.draussen);
 function barSetup() {
-  const st = ui.step, w = ui.wiz, ok = st === 1 ? Object.values(w.where).some(Boolean) : st === 2 ? w.days.length > 0 : true;
+  const st = ui.step, w = ui.wiz, ok = st === 1 ? Object.values(w.where).some(Boolean) : st === 2 ? (wizBoth(w) ? w.days.length + w.runDays.length > 0 : w.days.length > 0) : true;
   if (st === 0) return `<button class="btn big" data-a="wnext">Los geht’s</button><button class="link quiet" data-a="wskip">Später einrichten</button>`;
   return `<button class="btn big" data-a="${st === WIZ - 1 ? 'wfinish' : 'wnext'}" ${ok ? '' : 'disabled'}>${st === WIZ - 1 ? 'Fertig' : 'Weiter'}</button><button class="link quiet" data-a="wback">Zurück</button>`;
 }
@@ -685,8 +693,12 @@ function finishSetup() {
   const Z = { id: 'zh', name: 'Zuhause', days: [], items: [{ ex: 'liegestuetz', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'ausfall', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'glute-bridge', sets: 3, reps: 12, kg: 0, rest: 60, link: true }, { ex: 'plank', sets: 3, reps: 30, kg: 0, rest: 60 }] };
   const L = { id: 'lauf', name: 'Laufen', days: [], items: [{ ex: 'laufen', sets: 1, reps: 30, kg: 0, rest: 60 }] };
   const strength = [...(w.where.studio ? [A, B] : []), ...(w.where.zuhause ? [Z] : [])], runs = w.where.draussen ? [L] : [];
-  let si = 0;
-  D.forEach((day, k) => { const p = strength.length && runs.length ? (k % 2 === 0 ? strength[si++ % strength.length] : runs[0]) : strength.length ? strength[k % strength.length] : runs[0]; if (p) p.days.push(day); });
+  const sortDays = x => x.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  if (wizBoth(w)) {
+    // Each kind on its own days: the strength plans take turns, running gets its days.
+    D.forEach((day, k) => strength[k % strength.length].days.push(day));
+    L.days = sortDays(w.runDays);
+  } else D.forEach((day, k) => { const p = strength.length ? strength[k % strength.length] : runs[0]; if (p) p.days.push(day); });
   const own = S.plans.filter(p => !['a', 'b', 'zh', 'lauf'].includes(p.id));
   S.plans = [...strength, ...runs, ...own];
   if (!w.keep) { S.workouts = S.workouts.filter(x => !x.example); S.weights = S.weights.filter(x => !x.example); }
@@ -696,7 +708,7 @@ function finishSetup() {
   if (w.goals.includes('abnehmen') && num(w.goalKg) >= 30) goals.push({ kind: 'gewicht', target: num(w.goalKg), start: startKg || null });
   if (w.goals.includes('staerke') && num(w.strength) > 0) goals.push({ kind: 'uebung', ex: sEx, target: num(w.strength) });
   if (w.goals.includes('ausdauer') && num(w.km) > 0) goals.push({ kind: 'uebung', ex: 'laufen', target: num(w.km) });
-  if (w.goals.includes('regel')) goals.push({ kind: 'woche', target: Math.min(7, Math.max(1, Math.round(num(w.week) || D.length || 3))) });
+  if (w.goals.includes('regel')) goals.push({ kind: 'woche', target: Math.min(7, Math.max(1, Math.round(num(w.week) || D.length + (wizBoth(w) ? w.runDays.length : 0) || 3))) });
   S.goals = goals;
   Object.assign(S.settings, { henoch: w.henoch, weight: w.weight, before: w.before, theme: w.theme });
   applyTheme(w.theme); S.setupDone = true; ui.wiz = null; save(); go('heute'); toast('Eingerichtet');
@@ -867,7 +879,9 @@ function viewHeute() {
     main = `<div class="card"><div class="eyebrow rub">Training läuft</div><h2>${esc(S.active.plan)}</h2><p class="sans muted small">seit ${hm(new Date(S.active.start))} · <span class="num" data-elapsed>${clock(Date.now() - S.active.start)}</span></p><button class="btn big" data-a="resume">Weiter</button></div>`;
   } else if (done.length) {
     const l = done[done.length - 1];
-    main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${Math.max(1, Math.round((l.end - l.start) / 60000))} Min. · ${pl(l.sets.length, 'Satz', 'Sätze')}</p>${sug ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>`;
+    // Gym and running on the same day: the other plan of today follows right away.
+    const doneIds = new Set(done.map(w => w.planId)), also = sunday ? null : S.plans.find(p => p.items.length && p.days.includes(wd) && !doneIds.has(p.id));
+    main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${Math.max(1, Math.round((l.end - l.start) / 60000))} Min. · ${pl(l.sets.length, 'Satz', 'Sätze')}</p>${sug && !also ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>${also && !S.active ? trainCard(also, 'Heute auch im Plan') : ''}`;
   } else if (sunday) {
     main = `<div class="card"><div class="eyebrow rub">Sonntagsruhe</div><h2>Heute ruht das Training.</h2><p class="sans muted small">Die Pläne lassen den Sonntag aus.</p></div>`;
   } else if (sug) {
@@ -1326,7 +1340,7 @@ function viewMehr() {
     <div class="cardrow"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button></div>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>
-  <div class="card"><div class="eyebrow">Über Henoch Streiter</div><p class="sans small">Vorschau 0.17 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+  <div class="card"><div class="eyebrow">Über Henoch Streiter</div><p class="sans small">Vorschau 0.18 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <p class="sans small muted">„Leide mit als ein guter Streiter Jesu Christi.“ 2. Timotheus 2,3</p></div>`;
 }
 
@@ -1597,7 +1611,7 @@ const A = {
     else { if (w.goals.includes(d.k)) w.goals = w.goals.filter(x => x !== d.k); else if (w.goals.length >= 3) { toast('Höchstens drei Ziele'); return; } else w.goals.push(d.k); }
     render();
   },
-  wday: d => { const k = +d.k, x = ui.wiz.days; ui.wiz.days = x.includes(k) ? x.filter(v => v !== k) : x.concat(k); render(); },
+  wday: d => { const k = +d.k, f = d.f === 'runDays' ? 'runDays' : 'days', x = ui.wiz[f] || []; ui.wiz[f] = x.includes(k) ? x.filter(v => v !== k) : x.concat(k); render(); },
   theme: d => { S.settings.theme = d.k; applyTheme(d.k); save(); render(); },
   wstep: d => { const el = $('#wval'); const v = Math.round((num(el ? el.value : ui.wVal) + +d.d * 0.1) * 10) / 10; ui.wVal = v; if (el) el.value = fmt1(v); },
   wedit: () => { ui.wEdit = true; render(); },
