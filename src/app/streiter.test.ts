@@ -87,7 +87,7 @@ describe.skipIf(!available)('Bible words against Luther 1912', () => {
   ];
   it.each(quotes)('%s is verbatim', (ref, book, c, v) => {
     const source = books[book]![c]![v]!;
-    const quoted = new RegExp(`(?:t: '|„)([^'“]+)(?:', r: '|“ )${ref.replace('.', '\\.')}`).exec(js)?.[1];
+    const quoted = new RegExp(`(?:t: '|„)([^'“]+)(?:', r: '|“[^<]*</p><p[^>]*>|“ )${ref.replace('.', '\\.')}`).exec(js)?.[1];
     expect(quoted, `${ref} not found in the app`).toBeTruthy();
     expect(source).toContain(quoted!.replace(/[.!]$/, ''));
   });
