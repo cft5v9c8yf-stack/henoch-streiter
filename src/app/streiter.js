@@ -762,18 +762,23 @@ function viewPlan(id) {
 function viewPlanEdit() {
   const d = ui.draft; if (!d) return viewPlaene();
   const days = [1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="pday" data-k="${n}" aria-pressed="${d.days.includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('');
-  const mini = (i, f, v, label) => `<div class="lbl">${label}<span class="mini"><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="-1" aria-label="${label} weniger">−</button><span>${v}</span><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="1" aria-label="${label} mehr">+</button></span></div>`;
+  const amountWord = ex => ({ gew: 'Wiederholungen', koerper: 'Wiederholungen', zeit: 'Sekunden', min: 'Minuten' }[ex.type]);
+  const mini = (i, f, v, label) => `<div class="row"><span>${label}</span><span class="mini"><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="-1" aria-label="${label} weniger">−</button><span>${v}</span><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="1" aria-label="${label} mehr">+</button></span></div>`;
   const gl = gLabels(d.items);
   const items = d.items.map((it, i) => { const ex = exi(it.ex), open = ui.peOpen === i;
     const head = `<button class="item ${gl[i] ? 'grp' : ''}" data-a="peOpen" data-i="${i}" aria-expanded="${open}"><span>${gl[i].trim() ? `<span class="tagg">${gl[i]}</span><br>` : ''}${i + 1}. ${esc(ex.name)}</span><span class="muted num">${repsText(it, ex)} · ${clock((it.rest || S.settings.rest) * 1000)} ${open ? '▴' : '▾'}</span></button>`;
-    if (!open) return `<div>${head}</div>`;
-    return `<div>${head}<div style="display:grid;gap:12px;padding-top:12px">
-    <div class="ptools">${mini(i, 'sets', it.sets, 'Sätze')}${it.repsBy ? '' : mini(i, 'reps', it.reps, amountLabel(ex))}
-      <label for="pr-${i}">Pause<select id="pr-${i}" data-in="prest" data-i="${i}">${[45, 60, 90, 120, 150, 180, 240].map(x => `<option value="${x}" ${(it.rest || S.settings.rest) === x ? 'selected' : ''}>${clock(x * 1000)}</option>`).join('')}</select></label></div>
-    ${it.repsBy ? `<div class="ptools">${it.repsBy.map((v, k) => mini(i, 'r' + k, v, `Satz ${k + 1}`)).join('')}</div>` : ''}
-    ${ex.type === 'min' || it.sets < 2 ? '' : `<button class="link" style="justify-self:start" data-a="prepsby" data-i="${i}">${it.repsBy ? `Alle Sätze gleich (${amountLabel(ex)})` : `${amountLabel(ex)} je Satz festlegen, etwa 8 · 10 · 12`}</button>`}
-    ${i < d.items.length - 1 ? `<button class="link" style="justify-self:start" data-a="plink" data-i="${i}">${it.link ? 'Von der nächsten Übung lösen' : 'Mit der nächsten Übung verbinden (Supersatz)'}</button>` : ''}
-    <div class="cardrow"><button class="link" data-a="pmove" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑ Nach oben</button><button class="link" data-a="pmove" data-i="${i}" data-d="1" ${i === d.items.length - 1 ? 'disabled' : ''}>↓ Nach unten</button><button class="link quiet" data-a="prm" data-i="${i}">Entfernen</button></div></div></div>`; }).join('');
+    // As in Henoch: opened, only the values to set; the rarer things behind the three dots, removing also by swiping.
+    const menu = [
+      ex.type === 'min' || it.sets < 2 ? null : { label: it.repsBy ? 'Alle Sätze gleich' : `${amountWord(ex)} je Satz`, a: 'peReps', id: i },
+      i < d.items.length - 1 ? { label: it.link ? 'Von der nächsten lösen' : 'Mit der nächsten verbinden (Supersatz)', a: 'peLink', id: i } : null,
+      i > 0 ? { label: 'Nach oben', a: 'peUp', id: i } : null,
+      i < d.items.length - 1 ? { label: 'Nach unten', a: 'peDown', id: i } : null,
+      { label: 'Aus dem Plan entfernen', a: 'peRm', id: i, confirm: 'Ja, aus dem Plan entfernen' }
+    ].filter(Boolean);
+    const row = swipeRow('pe-' + i, head, { left: [{ icon: 'trash', label: 'Entfernen', a: 'peRm', id: i, del: true, aria: `„${esc(ex.name)}“ aus dem Plan entfernen` }], menu });
+    if (!open) return `<div class="lrow">${row}</div>`;
+    return `<div class="lrow">${row}<div class="pedit">${mini(i, 'sets', it.sets, 'Sätze')}${it.repsBy ? it.repsBy.map((v, k) => mini(i, 'r' + k, v, `${k + 1}. Satz`)).join('') : mini(i, 'reps', it.reps, amountWord(ex))}
+      <div class="row"><label for="pr-${i}">Pause</label><select id="pr-${i}" data-in="prest" data-i="${i}">${[45, 60, 90, 120, 150, 180, 240].map(x => `<option value="${x}" ${(it.rest || S.settings.rest) === x ? 'selected' : ''}>${clock(x * 1000)}</option>`).join('')}</select></div></div></div>`; }).join('');
   const del = d.id === 'neu' ? '' : ui.ask === 'delPlan'
     ? '<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="delPlanYes">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>'
     : '<button class="link quiet" data-a="ask" data-k="delPlan">Plan löschen</button>';
@@ -781,7 +786,7 @@ function viewPlanEdit() {
   <div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1><p class="top-line">${pl(d.items.length, 'Übung', 'Übungen')}</p></div>
   <div class="card form"><label for="pname">Name<input class="field" id="pname" data-in="pname" value="${esc(d.name)}" placeholder="z. B. Oberkörper" autocomplete="off"></label>
     <div style="display:grid;gap:6px"><span style="font:600 14px var(--sans)">An welchen Tagen?</span><div class="days" role="group" aria-label="Wochentage">${days}</div>${S.settings.sundayRest ? '<p class="note">Sonntagsruhe ist eingeschaltet.</p>' : ''}</div></div>
-  <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div><p class="note">Tippe auf eine Übung für Sätze, Wiederholungen, Pause und Reihenfolge. Verbundene Übungen laufen reihum: zwei als Supersatz, mehr als Zirkel, Pause erst nach der Runde.</p>` : '<p class="note">Noch keine Übungen.</p>'}
+  <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div><p class="note">Tippe auf eine Übung für Sätze, Wiederholungen und Pause; alles Weitere hinter den drei Punkten.${d.items.some(x => x.link) ? ' Verbundene Übungen laufen reihum, die Pause kommt nach der Runde.' : ''}</p>` : '<p class="note">Noch keine Übungen.</p>'}
   <button class="btn ghost" data-a="openPicker" data-for="plan">Übungen hinzufügen</button></div>
   <p class="err" role="alert">${esc(ui.formErr)}</p>
   <button class="btn big" data-a="savePlan">Plan speichern</button>
@@ -1323,6 +1328,12 @@ const A = {
   go: d => go(d.r),
   startPlan: d => { const p = planById(d.id); start(p.name, p.items, p.id); },
   plink: d => { const it = ui.draft.items[+d.i]; it.link = !it.link; render(); },
+  // The three dots and the swipe of an exercise in the plan editor (their menu passes the exercise as id).
+  peReps: d => { closeRow(); A.prepsby({ i: d.id }); },
+  peLink: d => { closeRow(); A.plink({ i: d.id }); },
+  peUp: d => { closeRow(); A.pmove({ i: d.id, d: '-1' }); },
+  peDown: d => { closeRow(); A.pmove({ i: d.id, d: '1' }); },
+  peRm: d => { closeRow(); A.prm({ i: d.id }); },
   pcircuit: () => { const l = ui.draft.items, all = l.slice(0, -1).every(x => x.link); l.forEach((x, i) => { x.link = !all && i < l.length - 1; }); if (!all) l.forEach(x => { x.rest = Math.max(x.rest || 0, 60); }); render(); },
   link: d => { const E = S.active.exercises[+d.e]; E.link = !E.link; S.active.pin = null; save(); render(); },
   peOpen: d => { ui.peOpen = ui.peOpen === +d.i ? null : +d.i; render(); },
