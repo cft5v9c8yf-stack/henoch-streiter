@@ -19,6 +19,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The app is generated from the preview; both must match.
+      - name: App matches the preview
+        run: python3 scripts/uebernehmen.py && git diff --exit-code -- src/app index.html
       - name: Fetch Luther 1912
         run: |
           mkdir -p ../lut1912
