@@ -157,9 +157,9 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .link:disabled { opacity: .35; cursor: default; }
 .cardrow { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
-.ptools { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
-.ptools .lbl, .ptools label { display: grid; gap: 4px; font: 600 12px var(--sans); color: var(--muted); }
-.ptools select { width: auto; padding: 7px 8px; font-size: 15px; }
+.pedit { display: grid; gap: 8px; padding: 2px 0 14px; }
+.pedit .row { font: 16px var(--sans); }
+.pedit select { width: 122px; padding: 7px 8px; font-size: 16px; text-align-last: center; }
 .mini { display: inline-grid; grid-template-columns: 38px 44px 38px; align-items: center; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper); color: var(--ink); }
 .mini button { height: 38px; border: 0; background: none; font: 600 19px var(--sans); }
 .mini span { text-align: center; font: 600 16px var(--sans); font-variant-numeric: tabular-nums; }
