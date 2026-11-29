@@ -7,11 +7,15 @@
   :root:not([data-theme='light']) { --sun: #d9ae00; --way: #242832; --shadow: rgb(0 0 0 / 0.5); }
 }
 :root[data-theme='dark'] { --sun: #d9ae00; --way: #242832; --shadow: rgb(0 0 0 / 0.5); }
-body { background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--serif); -webkit-text-size-adjust: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+html { height: 100%; scroll-padding-top: var(--safe-top); }
+/* As in Henoch: on the home screen the status bar is translucent and the viewport reported short by its height;
+   a page never shorter than that keeps the fixed bars at the bottom edge. */
+body { margin: 0; min-height: calc(100% + var(--safe-top) + 1px); background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--serif); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 6px; }
-.app { max-width: 520px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); padding-block: 18px calc(170px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; }
+.app { max-width: 520px; margin: 0 auto; padding-left: max(18px, var(--safe-left)); padding-right: max(18px, var(--safe-right)); padding-top: calc(18px + var(--safe-top)); padding-bottom: calc(170px + var(--safe-bottom)); display: grid; gap: 12px; }
 .eyebrow { font: 600 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .eyebrow.rub { color: var(--rubric); }
 h1 { font: 600 30px/1.1 var(--serif); letter-spacing: -.01em; margin: 2px 0 4px; text-wrap: balance; }
@@ -47,7 +51,7 @@ p { margin: 0; }
 .dots i.t { box-shadow: 0 0 0 2px var(--sun); }
 /* Fokus: ein Satz */
 body.focus nav.tabs { display: none; }
-body.focus .app { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+body.focus .app { padding-bottom: calc(150px + var(--safe-bottom)); }
 .focus-name { font-size: 34px; margin-top: 6px; }
 .setdots { display: flex; gap: 8px; flex-wrap: wrap; }
 .setdots i { width: 14px; height: 14px; border-radius: 50%; background: var(--way); display: block; }
@@ -61,7 +65,7 @@ body.focus .app { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px))
 .stepper input { width: 100%; min-width: 0; text-align: center; border: 0; background: transparent; font: 600 42px/1.1 var(--sans); font-variant-numeric: tabular-nums; padding: 0; }
 .stepper input:focus { outline: none; }
 .stepper span { font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.actionbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule); padding: 12px max(18px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); z-index: 6; display: flex; justify-content: center; }
+.actionbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule); padding: 12px max(18px, var(--safe-right)) calc(12px + var(--safe-bottom)) max(18px, var(--safe-left)); z-index: 6; display: flex; justify-content: center; }
 .actionbar > div { width: 100%; max-width: 484px; display: grid; gap: 4px; justify-items: center; }
 .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 /* Übersicht im Training */
@@ -71,7 +75,7 @@ body.focus .app { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px))
 .srow.x { color: var(--muted); text-decoration: line-through; }
 /* Leisten */
 /* Untere Leiste wie in Henoch: eine schwebende Glaskapsel; der gewählte Bereich sitzt in einer Linse mit feinem Goldrand. */
-nav.tabs { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px)); z-index: 10; margin: 0 auto; max-width: 496px; border-radius: 30px; background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom)); -webkit-backdrop-filter: blur(7px) saturate(190%) brightness(1.04); backdrop-filter: blur(7px) saturate(190%) brightness(1.04); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-shine), 0 10px 30px var(--glass-shadow), 0 2px 6px var(--glass-shadow); }
+nav.tabs { position: fixed; left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); bottom: max(10px, calc(var(--safe-bottom) - 6px)); z-index: 10; margin: 0 auto; max-width: 496px; border-radius: 30px; background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom)); -webkit-backdrop-filter: blur(7px) saturate(190%) brightness(1.04); backdrop-filter: blur(7px) saturate(190%) brightness(1.04); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-shine), 0 10px 30px var(--glass-shadow), 0 2px 6px var(--glass-shadow); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { nav.tabs { background: var(--sheet); } }
 nav.tabs::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(120% 60% at 50% -10%, var(--glass-shine), transparent 60%); opacity: .6; }
 nav.tabs ul { position: relative; list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
@@ -81,7 +85,7 @@ nav.tabs .tab-icon { display: grid; place-items: center; width: 34px; height: 34
 nav.tabs .tab-icon svg { display: block; width: 34px; height: 34px; }
 nav.tabs a[aria-current='page'], nav.tabs a.on { color: var(--ink); background: linear-gradient(180deg, var(--lens-top), var(--lens-bottom)); box-shadow: inset 0 1px 0 var(--lens-edge), 0 0 0 1.5px var(--gold), 0 4px 12px var(--glass-shadow); }
 html.is-typing nav.tabs { visibility: hidden; opacity: 0; pointer-events: none; }
-.restbar { position: fixed; left: 0; right: 0; bottom: calc(94px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); z-index: 4; pointer-events: none; }
+.restbar { position: fixed; left: 0; right: 0; bottom: calc(94px + var(--safe-bottom)); display: flex; justify-content: center; padding-left: max(12px, var(--safe-left)); padding-right: max(12px, var(--safe-right)); z-index: 4; pointer-events: none; }
 .restbar > div { pointer-events: auto; width: 100%; max-width: 500px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 24px -14px var(--shadow); }
 .restbar .open { flex: 1; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; text-align: left; min-width: 0; }
 .restbar .open > span:last-child { min-width: 0; overflow: hidden; }
@@ -104,8 +108,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .switch[aria-checked="true"] .k { background: var(--accent); }
 .switch[aria-checked="true"] .k::after { transform: translateX(18px); }
 .sheet { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet > div { background: var(--paper); width: 100%; max-width: 520px; max-height: 86vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 16px max(18px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); display: grid; gap: 10px; align-content: start; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); background: var(--accent); color: var(--on-accent); font: 600 15px var(--sans); padding: 10px 16px; border-radius: 18px; z-index: 30; white-space: normal; text-align: center; width: max-content; max-width: min(480px, calc(100vw - 32px)); }
+.sheet > div { background: var(--paper); width: 100%; max-width: 520px; max-height: calc(100% - var(--safe-top) - 12px); overflow: auto; border-radius: 16px 16px 0 0; padding: 16px max(18px, var(--safe-right)) calc(18px + var(--safe-bottom)) max(18px, var(--safe-left)); display: grid; gap: 10px; align-content: start; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + var(--safe-bottom)); background: var(--accent); color: var(--on-accent); font: 600 15px var(--sans); padding: 10px 16px; border-radius: 18px; z-index: 30; white-space: normal; text-align: center; width: max-content; max-width: min(480px, calc(100vw - 32px)); }
 .confirm { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font: 15px var(--sans); }
 .chart { width: 100%; height: auto; display: block; }
 .plates { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -118,7 +122,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font: 13px/1.3 var(--sans); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
-body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+body.focus .toast { bottom: calc(150px + var(--safe-bottom)); }
 .link:disabled { opacity: .35; cursor: default; }
 .cardrow { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
 .ptools { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
@@ -187,10 +191,12 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .exrow:last-child { border-bottom: 0; }
 .exrow .g { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .exrow.add { justify-content: center; color: var(--link); font-weight: 600; border: 1px dashed var(--rule); border-radius: var(--r); margin-top: 10px; }
-.sheet > div.tall { height: 92vh; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.sheet > div.tall { height: calc(100% - var(--safe-top) - 12px); display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
 .sheet-head { display: grid; gap: 12px; }
 .scroll { flex: 1; min-height: 0; overflow: auto; display: grid; grid-auto-rows: max-content; gap: 4px; align-content: start; padding-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* The preview build: a band on top, so it is never mistaken for the app. */
-.preview-band { position: sticky; top: 0; z-index: 30; background: var(--gold-soft); color: var(--ink); font: 600 12px var(--sans); text-align: center; padding: calc(4px + env(safe-area-inset-top, 0px)) 8px 4px; }
+.preview-band { position: sticky; top: 0; z-index: 30; background: var(--gold-soft); color: var(--ink); font: 600 12px var(--sans); text-align: center; padding: calc(4px + var(--safe-top)) 8px 4px; }
+/* Below the preview band (which already makes room for the status bar), the page needs no more. */
+.preview-band + .app { padding-top: 18px; }

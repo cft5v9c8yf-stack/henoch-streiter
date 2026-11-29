@@ -1,6 +1,11 @@
 /** The versions, newest first, in the words of the app (shown under Mehr). */
 export const CHANGELOG: readonly { version: string; date: string; items: readonly string[] }[] = [
   {
+    version: '0.1.1',
+    date: '29.11.2026',
+    items: ['Auf dem iPhone beginnt jede Seite unter der Statusleiste; Blätter reichen nicht mehr darunter.'],
+  },
+  {
     version: '0.1.0',
     date: '29.11.2026',
     items: [
