@@ -154,6 +154,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font: 13px/1.3 var(--sans); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
+/* On a small iPhone four columns are too narrow for „Unterschied“: two by two. */
+@media (max-width: 380px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; } }
 body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .link:disabled { opacity: .35; cursor: default; }
 .cardrow { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
@@ -180,6 +182,8 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .fold.flat .fold-body { padding: 0 0 2px; }
 .app > * { min-width: 0; }
 .seg button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* On a small iPhone the words get the room they need, so „Gewicht“ and „3 Monate“ stay whole. */
+@media (max-width: 380px) { .seg { grid-auto-columns: auto; } .seg button { padding: 6px 6px; font-size: 0.8rem; } }
 .prow { display: flex; align-items: center; gap: 10px; }
 .prow .progress { flex: 1; }
 .prow span { font: 600 13px var(--sans); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
