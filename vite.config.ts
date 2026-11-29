@@ -5,9 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 import pkg from './package.json' with { type: 'json' };
 
-// Served beside Henoch at mein.henoch.app/streiter/ (same origin: Henoch reads whether a training was
-// finished). BASE_PATH builds for another path, e.g. the preview at /streiter/vorschau/.
-const base = process.env.BASE_PATH ?? '/streiter/';
+// Published on its own (GitHub Pages of this repository, .github/workflows/pages.yml), which sets BASE_PATH:
+// /henoch-streiter/ for the app, /henoch-streiter/vorschau/ for the preview. Locally it is served from the root.
+const base = process.env.BASE_PATH ?? '/';
 // The preview (PREVIEW=1): own name and database, so testing never touches real entries.
 const preview = process.env.PREVIEW === '1';
 
@@ -52,8 +52,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: `${base}index.html`,
-        // The preview under /streiter/vorschau/ has a service worker of its own.
-        navigateFallbackDenylist: base === '/streiter/' ? [/^\/streiter\/vorschau\//] : [],
+        // The preview under <base>vorschau/ has a service worker of its own; the app's must not answer for it.
+        navigateFallbackDenylist: preview ? [] : [new RegExp(`^${base}vorschau/`)],
         cleanupOutdatedCaches: true,
       },
     }),

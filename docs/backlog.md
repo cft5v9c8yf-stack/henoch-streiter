@@ -3,13 +3,13 @@
 Stand 29.11.2026, nach Portion 1. Die klickbare Vorschau (https://claude.ai/artifact/DogZVLhfK2ogNFuzvXJ6Jk)
 zeigt alles, was hier noch fehlt; sie ist die Vorlage.
 
-## Damit die App unter mein.henoch.app/streiter/ erscheint (Änderung in `tagzeiten`)
+## Veröffentlichung (Streiter läuft für sich, entschieden am 29.11.2026)
 
-- [ ] Henochs Pages-Lauf (`.github/workflows/pages.yml`) baut dieses Repository mit und kopiert `dist` nach
-      `dist/streiter/`, die Vorschau (Zweig `vorschau`, `BASE_PATH=/streiter/vorschau/ PREVIEW=1`) nach
-      `dist/streiter/vorschau/`. Ein Push hierher stößt den Lauf an (wie `vorschau.yml` in Henoch).
-- [ ] Henochs Service Worker lässt `/streiter/` in Ruhe (`navigateFallbackDenylist` in `vite.config.ts`).
-- [ ] Beides geht in Henoch über `vorschau` und `docs/freigabe.md`.
+- [ ] Einmalig in GitHub: Settings → Pages → Source: „GitHub Actions“.
+- [ ] Erste Version nach `main` (PR, den Andreas zusammenführt); danach Neuerungen über `vorschau`.
+- [ ] Später vielleicht eine eigene Adresse (etwa `streiter.henoch.app`): DNS-Eintrag beim Anbieter der Domain,
+      `public/CNAME`, `BASE_PATH: /` in `pages.yml`. Die Datenbank hängt an der Adresse: vorher eine Sicherung
+      erstellen und danach einspielen.
 
 ## Portion 2: Pläne und Brücke zu Henoch
 
@@ -18,7 +18,10 @@ zeigt alles, was hier noch fehlt; sie ist die Vorlage.
 - [ ] Steigerung im Plan: +2,5 kg, wenn alle Sätze geschafft; bei Körpergewicht +1 Wdh. bzw. +5 s;
       nach zweimal unter dem Ziel leichter.
 - [ ] Reiter „Pläne“ links in der Leiste; dann steht Heute wieder in der Mitte.
-- [ ] In Henoch hakt ein abgeschlossenes Training „Bewegung“ ab (liest `workouts` nach `start`).
+- [ ] Brücke zu Henoch, falls gewünscht: Streiter und Henoch liegen auf verschiedenen Adressen und sehen die
+      Daten des anderen nicht. Möglich wäre ein Knopf nach dem Training, der Henoch mit dem Tag öffnet
+      (z. B. `mein.henoch.app/?bewegung=2026-11-29`), und Henoch hakt „Bewegung“ ab; das wäre eine Änderung in
+      Henoch und geht dort über dessen Vorschau.
 - [ ] Notiz aus dem Abschluss in die Gebetskammer übernehmen (Schalter).
 
 ## Später (aus der Vorschau)

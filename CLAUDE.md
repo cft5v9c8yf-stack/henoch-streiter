@@ -50,17 +50,18 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 - **Ablauf wie in Henoch:** gearbeitet wird auf einem Arbeitszweig; Neuerungen kommen auf `vorschau`, Andreas
   testet, Freigabe nach `docs/freigabe.md`, dann PR nach `main`, den Andreas zusammenführt.
-- **Veröffentlicht** wird über Henochs Pages-Lauf (Repository `tagzeiten`): er baut dieses Repository mit und
-  legt es unter https://mein.henoch.app/streiter/ ab (gleicher Ursprung wie Henoch, siehe `docs/backlog.md`).
-  Die Vorschau liegt unter `/streiter/vorschau/` (Build mit `BASE_PATH=/streiter/vorschau/ PREVIEW=1`, eigene
-  Datenbank `henoch-streiter-vorschau`).
-- **Nie umbenennen:** die Datenbank `'henoch-streiter'` (`src/data/db.ts`), ihre Tabelle `workouts` mit dem
-  Index `start` (Henoch liest sie) und `BACKUP_FORMAT` `'henoch-streiter'` (`src/domain/backup.ts`).
+- **Streiter läuft für sich** (entschieden am 29.11.2026): eigenes Repository, eigene Veröffentlichung, eigene
+  Adresse; nichts davon geht über Henoch. Veröffentlicht wird nur von `main` über GitHub Pages dieses Repositorys
+  (`.github/workflows/pages.yml`) unter https://cft5v9c8yf-stack.github.io/henoch-streiter/. Die Vorschau
+  (Zweig `vorschau`) liegt unter `…/henoch-streiter/vorschau/`, mit eigenem Namen und eigener Datenbank
+  `henoch-streiter-vorschau`.
+- **Nie umbenennen:** die Datenbank `'henoch-streiter'` (`src/data/db.ts`) und `BACKUP_FORMAT`
+  `'henoch-streiter'` (`src/domain/backup.ts`). Sonst findet die App die Einträge und alte Sicherungen nicht mehr.
 - **Übungs-Ids nie ändern:** Trainings verweisen auf sie.
-- **Die App startet immer auf „Heute“.** Adressen laufen über `#/…`, damit Henochs Seiten auf derselben
-  Domain nie für Streiter antworten.
+- **Die App startet immer auf „Heute“.** Adressen laufen über `#/…`; so braucht GitHub Pages keine
+  Umleitungen.
 - **Vor jedem Push:** `npx vitest run`, `npm run build` (prüft auch die Typen) und
-  `BASE_PATH=/streiter/vorschau/ PREVIEW=1 npx vite build`. Schlägt etwas fehl, wird nicht gepusht.
+  `BASE_PATH=/henoch-streiter/vorschau/ PREVIEW=1 npx vite build`. Schlägt etwas fehl, wird nicht gepusht.
 - **Jede sichtbare Änderung bekommt eine Version:** `package.json` und `package-lock.json`, Eintrag oben in
   `src/content/changelog.ts`. Commit-Titel auf Deutsch mit der Version in Klammern.
 - **Die klickbare Vorschau** (Entwurf aller Funktionen, Stand 0.16):

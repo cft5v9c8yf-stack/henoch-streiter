@@ -14,7 +14,7 @@ import { TrainingPage } from '../features/training/TrainingPage';
 import { Layout } from './Layout';
 import { applyTheme } from './theme';
 
-// Hash routes: every address is /streiter/ itself, so Henoch's pages on the same domain never answer for one.
+// Hash routes: every address is the app's own page, so GitHub Pages needs no redirects for deep links.
 const router = createHashRouter([
   {
     element: <Layout />,

@@ -1,5 +1,5 @@
 # Checks every push: tests (with every Bible word against Luther 1912), the app and the preview build.
-# Publishing happens through Henoch's Pages workflow (repository tagzeiten), see docs/backlog.md.
+# Publishing is .github/workflows/pages.yml (GitHub Pages of this repository, from main only).
 name: Prüfung
 
 on:
@@ -33,5 +33,5 @@ jobs:
       - run: npm run build
       - run: npx vite build --outDir dist-vorschau
         env:
-          BASE_PATH: /streiter/vorschau/
+          BASE_PATH: /henoch-streiter/vorschau/
           PREVIEW: '1'

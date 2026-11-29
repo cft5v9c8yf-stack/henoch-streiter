@@ -1,7 +1,6 @@
 /**
  * IndexedDB schema (Dexie). Only this module and the store talk to the database.
- * Henoch reads the table "workouts" (by "start") to tick "Bewegung" on a day with a finished training;
- * that is the only link between the two apps, and Henoch never writes here.
+ * The database belongs to the address the app is served from; moving to another address needs a backup.
  */
 import Dexie, { type Table } from 'dexie';
 import type { ActiveTraining, CustomExercise, Settings, Workout } from '../domain/model';
