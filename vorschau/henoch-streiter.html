@@ -1622,7 +1622,7 @@ const A = {
   peRm: d => { closeRow(); A.prm({ i: d.id }); },
   pcircuit: () => { const l = ui.draft.items, all = l.slice(0, -1).every(x => x.link); l.forEach((x, i) => { x.link = !all && i < l.length - 1; }); if (!all) l.forEach(x => { x.rest = Math.max(x.rest || 0, 60); }); render(); },
   link: d => { const E = S.active.exercises[+d.e]; E.link = !E.link; S.active.pin = null; save(); render(); },
-  peOpen: d => { ui.peOpen = ui.peOpen === +d.i ? null : +d.i; render(); },
+  peOpen: d => { closeRow(); ui.peOpen = ui.peOpen === +d.i ? null : +d.i; render(); },
   startEmpty: () => start('Freies Training', [], null),
   cancelStart: () => { const id = S.active && S.active.planId; S.active = null; S.rest = null; save(); go(id ? 'plan:' + id : 'plaene'); },
   extra: () => { ui.extra = true; render(); },
