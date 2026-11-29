@@ -522,10 +522,10 @@ const roundTo = (v, st) => Math.max(0, Math.round(v / st) * st);
 function templateText(plans) {
   const used = new Set(plans.flatMap(p => p.items.map(i => i.ex)));
   const ex = S.custom.filter(c => used.has(c.id)).map(c => ({ id: c.id, n: c.name, g: c.group, a: c.gear, t: c.type }));
-  const data = { v: 2, plans: plans.map(p => ({ n: p.name, d: p.days, i: p.items.map(i => ({ e: i.ex, s: i.sets, r: i.reps, p: i.rest, l: i.link ? 1 : 0 })) })), ex };
+  const data = { v: 2, plans: plans.map(p => ({ n: p.name, d: p.days, i: p.items.map(i => ({ e: i.ex, s: i.sets, r: i.reps, ...(i.repsBy ? { b: i.repsBy } : {}), p: i.rest, l: i.link ? 1 : 0 })) })), ex };
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   const unit = e => e.type === 'zeit' ? ' s' : e.type === 'min' ? ' Min.' : '';
-  const lines = plans.map(p => `${p.name}${p.days.length ? ' (' + p.days.map(d => DAYS[d]).join(', ') + ')' : ''}\n${p.items.map((i, n) => `${n + 1}. ${exi(i.ex).name}: ${i.sets} × ${i.reps}${unit(exi(i.ex))}${i.link ? ', mit der nächsten verbunden' : ''}`).join('\n')}`).join('\n\n');
+  const lines = plans.map(p => `${p.name}${p.days.length ? ' (' + p.days.map(d => DAYS[d]).join(', ') + ')' : ''}\n${p.items.map((i, n) => `${n + 1}. ${exi(i.ex).name}: ${i.repsBy ? i.repsBy.join(' · ') : `${i.sets} × ${i.reps}`}${unit(exi(i.ex))}${i.link ? ', mit der nächsten verbunden' : ''}`).join('\n')}`).join('\n\n');
   return `${plans.length === 1 ? 'Plan' : 'Schablone mit ' + plans.length + ' Plänen'} aus Henoch Streiter\n\n${lines}\n\nDie Gewichte trägt jeder selbst ein.\n\nCode zum Einspielen (in Henoch Streiter unter Pläne → „Schablone einspielen“):\nHS2:${code}`;
 }
 function parseTemplate(text) {
@@ -546,7 +546,10 @@ function importTemplate(data, keepDays) {
   });
   const known = id => BUILTIN[id] || S.custom.some(c => c.id === id && !c.hidden);
   (data.plans || []).forEach((p, k) => {
-    const items = (p.i || []).map(i => ({ ex: idMap[i.e] || i.e, sets: Math.min(10, Math.max(1, Math.round(+i.s) || 3)), reps: Math.max(1, Math.round(+i.r) || 8), kg: 0, rest: Math.min(600, Math.max(15, +i.p || S.settings.rest)), link: !!i.l })).filter(i => known(i.ex) || (skipped++, false));
+    const items = (p.i || []).map(i => {
+      const sets = Math.min(10, Math.max(1, Math.round(+i.s) || 3)), b = Array.isArray(i.b) && i.b.length === sets ? i.b.map(v => Math.max(1, Math.round(+v) || 1)) : null;
+      return { ex: idMap[i.e] || i.e, sets, reps: b ? b[0] : Math.max(1, Math.round(+i.r) || 8), ...(b && !sameReps(b) ? { repsBy: b } : {}), kg: 0, rest: Math.min(600, Math.max(15, +i.p || S.settings.rest)), link: !!i.l };
+    }).filter(i => known(i.ex) || (skipped++, false));
     if (!items.length) return;
     items[items.length - 1].link = false;
     let name = String(p.n || 'Geteilter Plan').slice(0, 60); if (S.plans.some(x => x.name === name)) name += ' (geteilt)';
@@ -562,23 +565,28 @@ function lastSets(ex) {
   for (let i = S.workouts.length - 1; i >= 0; i--) { const s = S.workouts[i].sets.filter(x => x.ex === ex); if (s.length) return s; }
   return [];
 }
+// A plan may name the repetitions set by set (8, 10, 12); otherwise every set has the same target.
+const repsAt = (it, i) => it.repsBy && it.repsBy[i] != null ? it.repsBy[i] : it.reps;
+const repsText = (it, ex) => (it.repsBy ? it.repsBy.join(' · ') : `${it.sets} × ${it.reps}`) + (ex.type === 'zeit' ? ' s' : '');
+const sameReps = l => l.every(v => v === l[0]);
 function newExercise(exId, plan) {
   const ex = exi(exId), prev = lastSets(exId);
   const it = plan || { sets: 3, reps: ex.type === 'zeit' ? 30 : ex.type === 'min' ? 20 : 8, kg: 0 };
-  let up = plan && ex.type === 'gew' && prev.length >= it.sets && prev.every(x => x.reps >= it.reps && x.kg > 0) ? kgStep(ex) : 0;
+  let up = plan && ex.type === 'gew' && prev.length >= it.sets && prev.every((x, i) => x.reps >= repsAt(it, Math.min(i, it.sets - 1)) && x.kg > 0) ? kgStep(ex) : 0;
   const base = prev.length ? Math.max(...prev.map(x => x.kg)) : it.kg;
   const lastMin = prev.length ? Math.min(...prev.map(x => x.reps)) : 0;
-  let upR = plan && (ex.type === 'koerper' || ex.type === 'zeit') && prev.length >= it.sets && lastMin >= it.reps ? amountStep(ex) : 0;
+  let upR = plan && (ex.type === 'koerper' || ex.type === 'zeit') && prev.length >= it.sets && prev.every((x, i) => x.reps >= repsAt(it, Math.min(i, it.sets - 1))) ? amountStep(ex) : 0;
   // Nach zwei Wochen Pause oder zweimal unter dem Ziel: zehn Prozent leichter vorschlagen, statt Frust aufzubauen.
   const hist = historyOf(exId, 2), longBreak = hist.length && Date.now() - hist[0].start > 14 * 864e5;
-  const missed = plan && hist.length === 2 && hist.every(h => Math.min(...h.sets.map(x => x.reps)) < it.reps);
+  const missed = plan && hist.length === 2 && hist.every(h => h.sets.some((x, i) => x.reps < repsAt(it, Math.min(i, it.sets - 1))));
   const down = ex.type === 'gew' && base > 0 && (longBreak ? 'pause' : missed ? 'miss' : '');
   if (down || longBreak) { up = 0; upR = 0; }
   const downKg = down ? roundTo(base * 0.9, kgStep(ex)) : 0;
   const sets = [];
   for (let i = 0; i < Math.max(it.sets, 1); i++) {
     const p = prev[i] || prev[prev.length - 1];
-    sets.push({ kg: down ? downKg : up ? base + up : p ? p.kg : it.kg, reps: upR ? lastMin + upR : plan ? it.reps : p ? p.reps : it.reps, target: plan ? it.reps : null, up, upR, down, prev: p ? valText(ex, p) : '', done: false, skipped: false });
+    const t = repsAt(it, i);
+    sets.push({ kg: down ? downKg : up ? base + up : p ? p.kg : it.kg, reps: upR ? (it.repsBy && p ? p.reps : lastMin) + upR : plan ? t : p ? p.reps : it.reps, target: plan ? t : null, up, upR, down, prev: p ? valText(ex, p) : '', done: false, skipped: false });
   }
   return { ex: exId, rest: it.rest || (plan ? S.settings.rest : restFor(ex)), link: !!(plan && plan.link), sets };
 }
@@ -636,7 +644,7 @@ function tabs() {
 function gLabels(items) { const out = items.map(() => ''); groupsOf(items).forEach(g => { if (g.length > 1) g.forEach((i, k) => { out[i] = k === 0 ? `${groupName(g.length)} · ${Math.max(...g.map(j => setsOf(items[j])))} Runden` : ' '; }); }); return out; }
 function trainCard(p, why, showList) {
   const gl = gLabels(p.items);
-  const list = p.items.map((i, n) => { const ex = exi(i.ex); return `<div class="crow ${gl[n] ? 'grp' : ''}"><span>${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}</span><span>${i.sets} × ${i.reps}${ex.type === 'zeit' ? ' s' : ''}</span></div>`; }).join('');
+  const list = p.items.map((i, n) => { const ex = exi(i.ex); return `<div class="crow ${gl[n] ? 'grp' : ''}"><span>${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}</span><span>${repsText(i, ex)}</span></div>`; }).join('');
   return `<div class="card"><div class="eyebrow rub">${why}</div><h2>${esc(p.name)}</h2>
     <button class="btn big" data-a="startPlan" data-id="${p.id}" ${S.active ? 'disabled' : ''}>Beginnen</button>
     ${showList === false || p.items.length < 2 ? '' : fold('uebungen', 'Übungen', pl(p.items.length, 'Übung', 'Übungen'), list, 'flat')}</div>`;
@@ -741,7 +749,7 @@ function viewPlan(id) {
   const p = planById(id); if (!p) return viewPlaene();
   const gl = gLabels(p.items);
   const rows = p.items.map((i, n) => { const ex = exi(i.ex), prev = lastSets(i.ex);
-    return `<div class="crow ${gl[n] ? 'grp' : ''}"><span>${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}<br><span class="muted small">${prev.length ? 'zuletzt ' + valText(ex, prev[0]) : 'noch nicht trainiert'}</span></span><span>${i.sets} × ${i.reps}${ex.type === 'zeit' ? ' s' : ''}<br><span class="small">Pause ${clock((i.rest || S.settings.rest) * 1000)}</span></span></div>`; }).join('');
+    return `<div class="crow ${gl[n] ? 'grp' : ''}"><span>${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}<br><span class="muted small">${prev.length ? 'zuletzt ' + valText(ex, prev[0]) : 'noch nicht trainiert'}</span></span><span>${repsText(i, ex)}<br><span class="small">Pause ${clock((i.rest || S.settings.rest) * 1000)}</span></span></div>`; }).join('');
   return `<div class="topline"><button class="link" data-a="go" data-r="plaene">‹ Pläne</button><span class="iconrow">${p.archivedAt ? '' : ibtn('pin', p.pinnedAt ? 'Lösen' : 'Anheften', 'planPin', p.id, !!p.pinnedAt)}${p.archivedAt ? ibtn('unarchive', 'Zurückholen', 'planRestore', p.id) : ibtn('archive', 'Archivieren', 'planArchive', p.id)}${ibtn('trash', 'Löschen', 'ask', p.id, null, 'delplan' + p.id)}</span></div>
   ${ui.ask === 'delplan' + p.id ? `<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="planDel" data-id="${p.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : ''}
   ${p.archivedAt ? `<p class="note">Archiviert. Der Plan zählt nicht für Heute; zurückholen geht oben.</p>` : ''}
@@ -757,11 +765,13 @@ function viewPlanEdit() {
   const mini = (i, f, v, label) => `<div class="lbl">${label}<span class="mini"><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="-1" aria-label="${label} weniger">−</button><span>${v}</span><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="1" aria-label="${label} mehr">+</button></span></div>`;
   const gl = gLabels(d.items);
   const items = d.items.map((it, i) => { const ex = exi(it.ex), open = ui.peOpen === i;
-    const head = `<button class="item ${gl[i] ? 'grp' : ''}" data-a="peOpen" data-i="${i}" aria-expanded="${open}"><span>${gl[i].trim() ? `<span class="tagg">${gl[i]}</span><br>` : ''}${i + 1}. ${esc(ex.name)}</span><span class="muted num">${it.sets} × ${it.reps}${ex.type === 'zeit' ? ' s' : ''} · ${clock((it.rest || S.settings.rest) * 1000)} ${open ? '▴' : '▾'}</span></button>`;
+    const head = `<button class="item ${gl[i] ? 'grp' : ''}" data-a="peOpen" data-i="${i}" aria-expanded="${open}"><span>${gl[i].trim() ? `<span class="tagg">${gl[i]}</span><br>` : ''}${i + 1}. ${esc(ex.name)}</span><span class="muted num">${repsText(it, ex)} · ${clock((it.rest || S.settings.rest) * 1000)} ${open ? '▴' : '▾'}</span></button>`;
     if (!open) return `<div>${head}</div>`;
     return `<div>${head}<div style="display:grid;gap:12px;padding-top:12px">
-    <div class="ptools">${mini(i, 'sets', it.sets, 'Sätze')}${mini(i, 'reps', it.reps, amountLabel(ex))}
+    <div class="ptools">${mini(i, 'sets', it.sets, 'Sätze')}${it.repsBy ? '' : mini(i, 'reps', it.reps, amountLabel(ex))}
       <label for="pr-${i}">Pause<select id="pr-${i}" data-in="prest" data-i="${i}">${[45, 60, 90, 120, 150, 180, 240].map(x => `<option value="${x}" ${(it.rest || S.settings.rest) === x ? 'selected' : ''}>${clock(x * 1000)}</option>`).join('')}</select></label></div>
+    ${it.repsBy ? `<div class="ptools">${it.repsBy.map((v, k) => mini(i, 'r' + k, v, `Satz ${k + 1}`)).join('')}</div>` : ''}
+    ${ex.type === 'min' || it.sets < 2 ? '' : `<button class="link" style="justify-self:start" data-a="prepsby" data-i="${i}">${it.repsBy ? `Alle Sätze gleich (${amountLabel(ex)})` : `${amountLabel(ex)} je Satz festlegen, etwa 8 · 10 · 12`}</button>`}
     ${i < d.items.length - 1 ? `<button class="link" style="justify-self:start" data-a="plink" data-i="${i}">${it.link ? 'Von der nächsten Übung lösen' : 'Mit der nächsten Übung verbinden (Supersatz)'}</button>` : ''}
     <div class="cardrow"><button class="link" data-a="pmove" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑ Nach oben</button><button class="link" data-a="pmove" data-i="${i}" data-d="1" ${i === d.items.length - 1 ? 'disabled' : ''}>↓ Nach unten</button><button class="link quiet" data-a="prm" data-i="${i}">Entfernen</button></div></div></div>`; }).join('');
   const del = d.id === 'neu' ? '' : ui.ask === 'delPlan'
@@ -1344,7 +1354,17 @@ const A = {
   newPlan: () => { ui.draft = { id: 'neu', name: '', days: [], items: [] }; ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   editPlan: d => { ui.draft = JSON.parse(JSON.stringify(planById(d.id))); ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   pday: d => { const k = +d.k, x = ui.draft.days; ui.draft.days = (x.includes(k) ? x.filter(v => v !== k) : x.concat(k)).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)); render(); },
-  pstep: d => { const it = ui.draft.items[+d.i], ex = exi(it.ex); if (d.f === 'sets') it.sets = Math.min(10, Math.max(1, it.sets + +d.d)); else it.reps = Math.max(1, it.reps + +d.d * amountStep(ex)); render(); },
+  pstep: d => {
+    const it = ui.draft.items[+d.i], ex = exi(it.ex);
+    if (d.f === 'sets') {
+      it.sets = Math.min(10, Math.max(1, it.sets + +d.d));
+      // Set by set: a new set takes the last one's number; with one set left there is nothing to vary.
+      if (it.repsBy) { while (it.repsBy.length < it.sets) it.repsBy.push(it.repsBy[it.repsBy.length - 1]); it.repsBy.length = it.sets; if (it.sets < 2) { it.reps = it.repsBy[0]; delete it.repsBy; } }
+    } else if (d.f[0] === 'r' && it.repsBy) { const k = +d.f.slice(1); it.repsBy[k] = Math.max(1, it.repsBy[k] + +d.d * amountStep(ex)); it.reps = it.repsBy[0]; }
+    else it.reps = Math.max(1, it.reps + +d.d * amountStep(ex));
+    render();
+  },
+  prepsby: d => { const it = ui.draft.items[+d.i]; if (it.repsBy) { it.reps = it.repsBy[0]; delete it.repsBy; } else it.repsBy = Array.from({ length: it.sets }, () => it.reps); render(); },
   pmove: d => { const i = +d.i, j = i + +d.d, l = ui.draft.items; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; ui.peOpen = j; render(); },
   prm: d => { const l = ui.draft.items; l.splice(+d.i, 1); if (l.length) l[l.length - 1].link = false; ui.peOpen = null; render(); },
   cancelPlan: () => { const id = ui.draft && ui.draft.id; ui.draft = null; ui.formErr = ''; go(id && id !== 'neu' ? 'plan:' + id : 'plaene'); },
@@ -1353,6 +1373,8 @@ const A = {
     if (!name) { ui.formErr = 'Gib dem Plan einen Namen.'; render(); return; }
     if (!d.items.length) { ui.formErr = 'Füge mindestens eine Übung hinzu.'; render(); return; }
     d.name = name;
+    // All sets alike again: then it is simply sets × repetitions.
+    d.items.forEach(it => { if (it.repsBy && sameReps(it.repsBy)) { it.reps = it.repsBy[0]; delete it.repsBy; } });
     if (d.id === 'neu') { d.id = 'p' + Date.now(); S.plans.push(d); } else S.plans[S.plans.findIndex(p => p.id === d.id)] = d;
     ui.draft = null; ui.formErr = ''; save(); go('plan:' + d.id); toast('Plan gespeichert');
   },
@@ -1364,8 +1386,8 @@ const A = {
     readFocusInputs();
     if (d.f === 'kg') s.kg = Math.max(0, Math.round((num(s.kg) + +d.d * kgStep(ex)) * 100) / 100);
     else { s.reps = Math.max(0, Math.round(num(s.reps)) + +d.d * amountStep(ex)); s.manual = true; }
-    // Die folgenden offenen Sätze übernehmen den neuen Wert.
-    if (!(S.active.pin && S.active.pin.edit)) E.sets.forEach((x, i) => { if (i > c.s && !x.done && !x.skipped) x[d.f] = s[d.f]; });
+    // Die folgenden offenen Sätze übernehmen den neuen Wert; Wiederholungen nur, wo der Plan dasselbe Ziel nennt (nicht bei 8 · 10 · 12).
+    if (!(S.active.pin && S.active.pin.edit)) E.sets.forEach((x, i) => { if (i > c.s && !x.done && !x.skipped && (d.f === 'kg' || x.target === s.target)) x[d.f] = s[d.f]; });
     save(); const el = $('#f-' + d.f); if (el) el.value = d.f === 'kg' ? fmt(s.kg) : s.reps;
   },
   doneSet: () => {
@@ -1417,7 +1439,7 @@ const A = {
   finish: () => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;
     S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), sets, note: (a.note || '').trim() });
-    if (a.asPlan) S.plans.push({ id: 'p' + Date.now(), name: (a.planName || '').trim() || 'Mein Plan ' + (S.plans.length + 1), days: [], items: a.exercises.filter(E => E.sets.some(s => s.done)).map(E => { const d = E.sets.filter(s => s.done), l = d[d.length - 1]; return { ex: E.ex, sets: d.length, reps: Math.round(num(l.reps)), kg: num(l.kg), rest: E.rest }; }) });
+    if (a.asPlan) S.plans.push({ id: 'p' + Date.now(), name: (a.planName || '').trim() || 'Mein Plan ' + (S.plans.length + 1), days: [], items: a.exercises.filter(E => E.sets.some(s => s.done)).map(E => { const d = E.sets.filter(s => s.done), l = d[d.length - 1], r = d.map(s => Math.round(num(s.reps))); return { ex: E.ex, sets: d.length, reps: Math.round(num(l.reps)), ...(sameReps(r) ? {} : { repsBy: r }), kg: num(l.kg), rest: E.rest }; }) });
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
     go('heute'); toast(a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen');
   },
