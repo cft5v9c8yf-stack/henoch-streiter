@@ -160,6 +160,10 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .ptools { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
 .ptools .lbl, .ptools label { display: grid; gap: 4px; font: 600 12px var(--sans); color: var(--muted); }
 .ptools select { width: auto; padding: 7px 8px; font-size: 15px; }
+.ptools.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ptools.three .mini { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; width: 100%; }
+.perow { display: flex; align-items: center; gap: 4px; }
+.perow > .item { flex: 1; min-width: 0; }
 .mini { display: inline-grid; grid-template-columns: 38px 44px 38px; align-items: center; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper); color: var(--ink); }
 .mini button { height: 38px; border: 0; background: none; font: 600 19px var(--sans); }
 .mini span { text-align: center; font: 600 16px var(--sans); font-variant-numeric: tabular-nums; }

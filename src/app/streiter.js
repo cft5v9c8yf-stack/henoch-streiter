@@ -767,13 +767,22 @@ function viewPlanEdit() {
   const items = d.items.map((it, i) => { const ex = exi(it.ex), open = ui.peOpen === i;
     const head = `<button class="item ${gl[i] ? 'grp' : ''}" data-a="peOpen" data-i="${i}" aria-expanded="${open}"><span>${gl[i].trim() ? `<span class="tagg">${gl[i]}</span><br>` : ''}${i + 1}. ${esc(ex.name)}</span><span class="muted num">${repsText(it, ex)} · ${clock((it.rest || S.settings.rest) * 1000)} ${open ? '▴' : '▾'}</span></button>`;
     if (!open) return `<div>${head}</div>`;
-    return `<div>${head}<div style="display:grid;gap:12px;padding-top:12px">
-    <div class="ptools">${mini(i, 'sets', it.sets, 'Sätze')}${it.repsBy ? '' : mini(i, 'reps', it.reps, amountLabel(ex))}
-      <label for="pr-${i}">Pause<select id="pr-${i}" data-in="prest" data-i="${i}">${[45, 60, 90, 120, 150, 180, 240].map(x => `<option value="${x}" ${(it.rest || S.settings.rest) === x ? 'selected' : ''}>${clock(x * 1000)}</option>`).join('')}</select></label></div>
-    ${it.repsBy ? `<div class="ptools">${it.repsBy.map((v, k) => mini(i, 'r' + k, v, `Satz ${k + 1}`)).join('')}</div>` : ''}
-    ${ex.type === 'min' || it.sets < 2 ? '' : `<button class="link" style="justify-self:start" data-a="prepsby" data-i="${i}">${it.repsBy ? `Alle Sätze gleich (${amountLabel(ex)})` : `${amountLabel(ex)} je Satz festlegen, etwa 8 · 10 · 12`}</button>`}
-    ${i < d.items.length - 1 ? `<button class="link" style="justify-self:start" data-a="plink" data-i="${i}">${it.link ? 'Von der nächsten Übung lösen' : 'Mit der nächsten Übung verbinden (Supersatz)'}</button>` : ''}
-    <div class="cardrow"><button class="link" data-a="pmove" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑ Nach oben</button><button class="link" data-a="pmove" data-i="${i}" data-d="1" ${i === d.items.length - 1 ? 'disabled' : ''}>↓ Nach unten</button><button class="link quiet" data-a="prm" data-i="${i}">Entfernen</button></div></div></div>`; }).join('');
+    // Everything rare lives in the three dots; the open row shows only the three numbers.
+    const key = 'pe' + i, mOpen = ui.menu === key, last = i === d.items.length - 1;
+    const acts = [
+      ex.type === 'min' || it.sets < 2 ? null : [`data-a="prepsby" data-i="${i}"`, it.repsBy ? 'Alle Sätze gleich' : `${amountLabel(ex)} je Satz festlegen`],
+      last ? null : [`data-a="plink" data-i="${i}"`, it.link ? 'Von der nächsten Übung lösen' : 'Mit der nächsten verbinden'],
+      i === 0 ? null : [`data-a="pmove" data-i="${i}" data-d="-1"`, 'Nach oben'],
+      last ? null : [`data-a="pmove" data-i="${i}" data-d="1"`, 'Nach unten'],
+      [`data-a="menuAsk" data-i="0"`, 'Entfernen']].filter(Boolean);
+    const list = !mOpen ? '' : `<div class="emenu-list" role="menu">${ui.menuAsk != null
+      ? `<button role="menuitem" data-a="prm" data-i="${i}">Ja, entfernen</button><button role="menuitem" data-a="menuClose">Abbrechen</button>`
+      : acts.map(([at, l]) => `<button role="menuitem" ${at}>${l}</button>`).join('')}</div>`;
+    const menu = `<div class="emenu"><button class="emenu-toggle" data-a="menu" data-k="${key}" aria-label="Weitere Einstellungen" aria-haspopup="menu" aria-expanded="${mOpen}">${aico('dots')}</button>${list}</div>`;
+    const restStep = `<div class="lbl">Pause<span class="mini"><button data-a="prstep" data-i="${i}" data-d="-1" aria-label="Kürzere Pause">−</button><span>${clock((it.rest || S.settings.rest) * 1000)}</span><button data-a="prstep" data-i="${i}" data-d="1" aria-label="Längere Pause">+</button></span></div>`;
+    return `<div><div class="perow">${head}${menu}</div><div style="display:grid;gap:10px;padding-top:12px">
+    <div class="ptools three">${mini(i, 'sets', it.sets, 'Sätze')}${it.repsBy ? '<span></span>' : mini(i, 'reps', it.reps, amountLabel(ex))}${restStep}</div>
+    ${it.repsBy ? `<div class="ptools three">${it.repsBy.map((v, k) => mini(i, 'r' + k, v, `Satz ${k + 1}`)).join('')}</div>` : ''}</div></div>`; }).join('');
   const del = d.id === 'neu' ? '' : ui.ask === 'delPlan'
     ? '<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="delPlanYes">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>'
     : '<button class="link quiet" data-a="ask" data-k="delPlan">Plan löschen</button>';
@@ -781,7 +790,7 @@ function viewPlanEdit() {
   <div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1><p class="top-line">${pl(d.items.length, 'Übung', 'Übungen')}</p></div>
   <div class="card form"><label for="pname">Name<input class="field" id="pname" data-in="pname" value="${esc(d.name)}" placeholder="z. B. Oberkörper" autocomplete="off"></label>
     <div style="display:grid;gap:6px"><span style="font:600 14px var(--sans)">An welchen Tagen?</span><div class="days" role="group" aria-label="Wochentage">${days}</div>${S.settings.sundayRest ? '<p class="note">Sonntagsruhe ist eingeschaltet.</p>' : ''}</div></div>
-  <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div><p class="note">Tippe auf eine Übung für Sätze, Wiederholungen, Pause und Reihenfolge. Verbundene Übungen laufen reihum: zwei als Supersatz, mehr als Zirkel, Pause erst nach der Runde.</p>` : '<p class="note">Noch keine Übungen.</p>'}
+  <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div>` : '<p class="note">Noch keine Übungen.</p>'}
   <button class="btn ghost" data-a="openPicker" data-for="plan">Übungen hinzufügen</button></div>
   <p class="err" role="alert">${esc(ui.formErr)}</p>
   <button class="btn big" data-a="savePlan">Plan speichern</button>
@@ -1322,10 +1331,10 @@ function readFocusInputs() {
 const A = {
   go: d => go(d.r),
   startPlan: d => { const p = planById(d.id); start(p.name, p.items, p.id); },
-  plink: d => { const it = ui.draft.items[+d.i]; it.link = !it.link; render(); },
+  plink: d => { closeRow(); const it = ui.draft.items[+d.i]; it.link = !it.link; render(); },
   pcircuit: () => { const l = ui.draft.items, all = l.slice(0, -1).every(x => x.link); l.forEach((x, i) => { x.link = !all && i < l.length - 1; }); if (!all) l.forEach(x => { x.rest = Math.max(x.rest || 0, 60); }); render(); },
   link: d => { const E = S.active.exercises[+d.e]; E.link = !E.link; S.active.pin = null; save(); render(); },
-  peOpen: d => { ui.peOpen = ui.peOpen === +d.i ? null : +d.i; render(); },
+  peOpen: d => { closeRow(); ui.peOpen = ui.peOpen === +d.i ? null : +d.i; render(); },
   startEmpty: () => start('Freies Training', [], null),
   cancelStart: () => { const id = S.active && S.active.planId; S.active = null; S.rest = null; save(); go(id ? 'plan:' + id : 'plaene'); },
   extra: () => { ui.extra = true; render(); },
@@ -1364,9 +1373,12 @@ const A = {
     else it.reps = Math.max(1, it.reps + +d.d * amountStep(ex));
     render();
   },
-  prepsby: d => { const it = ui.draft.items[+d.i]; if (it.repsBy) { it.reps = it.repsBy[0]; delete it.repsBy; } else it.repsBy = Array.from({ length: it.sets }, () => it.reps); render(); },
-  pmove: d => { const i = +d.i, j = i + +d.d, l = ui.draft.items; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; ui.peOpen = j; render(); },
-  prm: d => { const l = ui.draft.items; l.splice(+d.i, 1); if (l.length) l[l.length - 1].link = false; ui.peOpen = null; render(); },
+  prstep: d => { const it = ui.draft.items[+d.i], R = [45, 60, 90, 120, 150, 180, 240], cur = it.rest || S.settings.rest;
+    let k = R.findIndex(x => x >= cur); if (k < 0) k = R.length - 1; if (R[k] !== cur && +d.d > 0) k--;
+    it.rest = R[Math.min(R.length - 1, Math.max(0, k + +d.d))]; render(); },
+  prepsby: d => { closeRow(); const it = ui.draft.items[+d.i]; if (it.repsBy) { it.reps = it.repsBy[0]; delete it.repsBy; } else it.repsBy = Array.from({ length: it.sets }, () => it.reps); render(); },
+  pmove: d => { closeRow(); const i = +d.i, j = i + +d.d, l = ui.draft.items; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; ui.peOpen = j; render(); },
+  prm: d => { closeRow(); const l = ui.draft.items; l.splice(+d.i, 1); if (l.length) l[l.length - 1].link = false; ui.peOpen = null; render(); },
   cancelPlan: () => { const id = ui.draft && ui.draft.id; ui.draft = null; ui.formErr = ''; go(id && id !== 'neu' ? 'plan:' + id : 'plaene'); },
   savePlan: () => {
     const d = ui.draft, name = d.name.trim();
