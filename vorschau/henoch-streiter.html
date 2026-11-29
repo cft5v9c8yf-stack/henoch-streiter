@@ -10,19 +10,21 @@
   --sun: #c49c00; --way: #e8e3db; --gold-soft: #f7efd6; --gold: #7f6200;
   --shadow: rgb(29 35 48 / 0.18);
   --icon-gold: #a78100;
+  --control-line: #8a8578; --done: #4f7a17;
   /* Das Glas der Leiste, wie in Henoch: eine helle, durchscheinende Kapsel. */
   --glass-top: rgba(255, 255, 255, 0.38); --glass-bottom: rgba(255, 255, 255, 0.14);
   --glass-shine: rgba(255, 255, 255, 0.7); --glass-edge: rgba(255, 255, 255, 0.9); --glass-shadow: rgba(40, 30, 10, 0.18);
   --lens-top: rgba(255, 255, 255, 0.62); --lens-bottom: rgba(255, 255, 255, 0.22); --lens-edge: #ffffff;
   --serif: 'Literata', Georgia, 'Times New Roman', serif;
   --sans: 'Source Sans 3', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
-  --r: 12px;
+  --r: 14px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #131a26; --sheet: #1b2432; --ink: #e8e3d8; --muted: #9aa2af; --rule: #2c3748;
   --rubric: #e07a6e; --accent: #d8d0c0; --on-accent: #131a26; --link: #e0b93a;
   --sun: #d9ae00; --way: #242832; --gold-soft: #2e2a1c; --gold: #e0b93a; --shadow: rgb(0 0 0 / 0.5);
   --icon-gold: #d9ae00;
+  --control-line: #66707f; --done: #9acd32;
   --glass-top: rgba(60, 64, 74, 0.55); --glass-bottom: rgba(27, 36, 50, 0.4);
   --glass-shine: rgba(255, 255, 255, 0.18); --glass-edge: rgba(255, 255, 255, 0.25); --glass-shadow: rgba(0, 0, 0, 0.5);
   --lens-top: rgba(255, 255, 255, 0.18); --lens-bottom: rgba(255, 255, 255, 0.06); --lens-edge: rgba(255, 255, 255, 0.3);
@@ -32,43 +34,49 @@
   --rubric: #e07a6e; --accent: #d8d0c0; --on-accent: #131a26; --link: #e0b93a;
   --sun: #d9ae00; --way: #242832; --gold-soft: #2e2a1c; --gold: #e0b93a; --shadow: rgb(0 0 0 / 0.5);
   --icon-gold: #d9ae00;
+  --control-line: #66707f; --done: #9acd32;
   --glass-top: rgba(60, 64, 74, 0.55); --glass-bottom: rgba(27, 36, 50, 0.4);
   --glass-shine: rgba(255, 255, 255, 0.18); --glass-edge: rgba(255, 255, 255, 0.25); --glass-shadow: rgba(0, 0, 0, 0.5);
   --lens-top: rgba(255, 255, 255, 0.18); --lens-bottom: rgba(255, 255, 255, 0.06); --lens-edge: rgba(255, 255, 255, 0.3);
   color-scheme: dark; }
 * { box-sizing: border-box; }
 html { height: 100%; }
-body { margin: 0; min-height: calc(100% + env(safe-area-inset-top, 0px) + 1px); background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--serif); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: calc(100% + env(safe-area-inset-top, 0px) + 1px); background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--serif); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 6px; }
 .app { max-width: 520px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); padding-top: calc(18px + env(safe-area-inset-top, 0px)); padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; }
 .eyebrow { font: 600 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .eyebrow.rub { color: var(--rubric); }
-h1 { font: 600 30px/1.1 var(--serif); letter-spacing: -.01em; margin: 2px 0 4px; text-wrap: balance; }
+/* The head of every page as in Henoch: the title, under it one quiet line; on Heute the date as a heading. */
+h1 { font: 600 1.45rem/1.25 var(--serif); margin: 0; text-wrap: balance; }
+.top-line { margin: 2px 0 0; font: 0.9rem/1.4 var(--sans); color: var(--muted); }
+h2.day { font: 600 1.45rem/1.25 var(--serif); margin: 2px 0 0; }
 h2 { font: 600 19px/1.25 var(--serif); margin: 0; text-wrap: balance; }
 p { margin: 0; }
 .sans { font-family: var(--sans); }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
 .num { font-family: var(--sans); font-variant-numeric: tabular-nums; }
-.card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 8px; min-width: 0; }
+.card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px; display: grid; gap: 8px; min-width: 0; }
 .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .chip { font: 600 12px var(--sans); background: var(--gold-soft); color: var(--ink); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .chip.line { background: transparent; border: 1px solid var(--rule); color: var(--muted); }
-.btn { display: block; width: 100%; border: 0; border-radius: var(--r); padding: 13px 16px; background: var(--accent); color: var(--on-accent); font: 600 17px var(--sans); text-align: center; min-height: 48px; }
-.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
-.btn.small { width: auto; display: inline-block; padding: 8px 14px; font-size: 15px; min-height: 40px; }
-.btn.big { min-height: 60px; font-size: 19px; }
-.btn:disabled { opacity: .45; cursor: default; }
+.btn { display: block; width: 100%; border: 1px solid var(--accent); border-radius: 10px; padding: 8px 14px; background: var(--accent); color: var(--on-accent); font: 600 0.92rem var(--sans); text-align: center; min-height: 44px; }
+/* Henoch's outlined button: the sheet with the line of a control. */
+.btn.ghost { background: var(--sheet); color: var(--ink); border: 1px solid var(--control-line); }
+.btn.small { width: auto; display: inline-block; padding: 8px 14px; font-size: 0.92rem; min-height: 44px; }
+/* The one action of a focus screen: Henoch's button, a little taller for the hand at the bar. */
+.btn.big { min-height: 52px; font-size: 1rem; }
+.btn:disabled { opacity: .5; cursor: default; }
 .link { background: none; border: 0; padding: 6px 0; color: var(--link); font: 600 15px var(--sans); text-align: left; }
 .link.quiet { color: var(--muted); }
 .list { display: grid; }
 .list > * { padding: 11px 0; border-bottom: 1px solid var(--rule); }
 .list > *:last-child { border-bottom: 0; }
 .item { display: flex; justify-content: space-between; gap: 12px; align-items: center; width: 100%; background: none; border: 0; padding: 0; text-align: left; font-family: var(--sans); }
-.note { font: 14px/1.45 var(--sans); color: var(--muted); }
+.note { font: italic 0.92rem/1.45 var(--serif); color: var(--muted); }
 .verse { font-style: italic; font-size: 18px; line-height: 1.5; }
 .rubric { color: var(--rubric); font-style: italic; }
 .placeholder { color: var(--muted); }
@@ -130,9 +138,9 @@ input[type=search], input.field, select { width: 100%; border: 1px solid var(--r
 label.check { display: flex; gap: 10px; align-items: center; font: 15px var(--sans); }
 label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .switch { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; background: none; border: 0; padding: 0; text-align: left; font-family: var(--sans); }
-.switch .k { width: 46px; height: 28px; border-radius: 999px; background: var(--way); position: relative; flex: none; transition: background .15s; }
-.switch .k::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--sheet); box-shadow: 0 1px 2px var(--shadow); transition: transform .15s; }
-.switch[aria-checked="true"] .k { background: var(--accent); }
+.switch .k { width: 44px; height: 26px; border-radius: 13px; background: var(--rule); position: relative; flex: none; transition: background .15s; }
+.switch .k::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--sheet); transition: transform .15s; }
+.switch[aria-checked="true"] .k { background: var(--done); }
 .switch[aria-checked="true"] .k::after { transform: translateX(18px); }
 .sheet { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
 .sheet > div { background: var(--paper); width: 100%; max-width: 520px; max-height: calc(100% - env(safe-area-inset-top, 0px) - 12px); overflow: auto; border-radius: 16px 16px 0 0; padding: 16px max(18px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); display: grid; gap: 10px; align-content: start; }
@@ -141,9 +149,10 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .chart { width: 100%; height: auto; display: block; }
 .plates { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Verlauf: Reiter, Auswahl, Graphen */
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--way); border-radius: 10px; padding: 3px; gap: 2px; }
-.seg button { border: 0; background: none; padding: 8px 4px; border-radius: 8px; font: 600 14px var(--sans); color: var(--muted); white-space: nowrap; }
-.seg button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }
+/* Henoch's segmented control: a quiet capsule, the chosen option in the gold of the rose. */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 10px; min-height: 36px; border-radius: 999px; font: 600 0.86rem var(--sans); color: var(--muted); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--gold-soft); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--gold); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pick { border: 1px solid var(--rule); background: var(--sheet); border-radius: 999px; padding: 7px 12px; font: 600 14px var(--sans); color: var(--ink); }
 .pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -251,6 +260,24 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .iconrow { display: flex; gap: 2px; align-items: center; }
 .ibtn[aria-pressed="true"] { color: var(--gold); }
 .ktag { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin-left: 8px; white-space: nowrap; }
+/* Henoch's tile group (pages.css): two tiles to a row, the open one's content beneath its row. */
+.tile-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile-card { appearance: none; position: relative; display: grid; grid-template-columns: auto 1fr; align-content: start; align-items: center; column-gap: 10px; row-gap: 6px; min-height: 104px; padding: 14px; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); color: var(--ink); font: inherit; text-align: left; }
+.tile-card .flow-icon { color: var(--icon-gold); flex: none; }
+.tile-card-title { font: 600 1.05rem/1.25 var(--serif); -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+.tile-card-chev { position: absolute; right: 10px; bottom: 10px; color: var(--muted); display: inline-flex; transition: transform .15s; }
+.tile-card.is-open .tile-card-chev { transform: rotate(180deg); }
+.tile-card-line { grid-column: 1 / -1; padding-right: 20px; font: 0.82rem/1.35 var(--sans); color: var(--muted); }
+.tile-card.is-open { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.tile-panel { grid-column: 1 / -1; min-width: 0; padding: 12px 16px 16px; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); display: grid; gap: 12px; }
+.tile-panel-title { margin: 0; font: 600 1.05rem/1.25 var(--serif); }
+.tile-panel-body { display: grid; gap: 14px; }
+/* A card inside a tile panel needs no second frame. */
+.tile-panel .card { border: 0; border-radius: 0; background: transparent; padding: 0; }
+.tile-panel .card > .eyebrow:first-child { display: none; }
+/* The four solas of the Reformation, a quiet colophon at the end of every page, as in Henoch. */
+.solas { margin: 28px 0 0; text-align: center; font: italic 0.75rem/1.7 var(--serif); letter-spacing: .04em; color: var(--gold); text-wrap: balance; }
+.solas span { white-space: nowrap; }
 </style>
 
 <div class="app" id="view" aria-live="polite"></div>
@@ -882,6 +909,7 @@ function ring(size, frac, stroke) {
 
 /* ---------- Ansichten ---------- */
 const FOCUS = ['vor', 'satz', 'pause', 'abschluss'];
+const SOLAS = '<footer class="solas" lang="la"><span>Sola scriptura</span> · <span>Sola gratia</span> · <span>Sola fide</span> · <span>Solus Christus</span></footer>';
 const APPICON = '<svg class="appicon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2E4057"/><path d="M21 32a11 11 0 0 1 22 0z" fill="#D9AE00"/><path d="M32 32C30 42 22 50 10 60H54C44 50 34 42 32 32Z" fill="#F6F4EF" fill-opacity=".18"/><path d="M10 60C22 50 30 42 32 32C34 42 44 50 54 60" fill="none" stroke="#F6F4EF" stroke-width="2.2"/><path d="M9 32H47" stroke="#F6F4EF" stroke-width="2.2"/><circle cx="9" cy="32" r="1.8" fill="#F6F4EF"/><path d="M50 27.5a4.5 4.5 0 0 0 0 9z" fill="#F6F4EF"/><rect x="50" y="30.6" width="7" height="2.8" rx="1" fill="#F6F4EF"/><circle cx="58.5" cy="32" r="1.8" fill="#F6F4EF"/></svg>';
 function tabs() {
   const r = route.split(':')[0];
@@ -927,7 +955,7 @@ function viewHeute() {
   let dots = '';
   for (let i = 0; i < 28; i++) { const d = new Date(first); d.setDate(d.getDate() + i); const k = keyOf(d); dots += `<i class="${trained.has(k) ? 'f' : ''} ${k === keyOf(now) ? 't' : ''}" title="${short(d)}"></i>`; }
   const v = verse();
-  return `<div><div class="eyebrow">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}</div><h1>Heute</h1></div>
+  return `<div><h1>Heute</h1></div><h2 class="day">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}</h2>
   ${v.text ? `<div class="card"><div class="eyebrow">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}
   ${main}
   ${weightCard()}
@@ -986,7 +1014,7 @@ function viewPlaene() {
   // Pinned first (in the order they were pinned), then the others; archived ones below, folded away.
   const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt);
   const rows = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...live.filter(p => !p.pinnedAt)].map(planRow).join('');
-  return `<div class="head"><div><div class="eyebrow">Pläne</div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
+  return `<div class="head"><div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
   ${rows ? `<div class="card"><div class="list">${rows}</div></div><p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
   ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div><p class="note">Archivierte Pläne zählen nicht für Heute. Nach links wischen holt zurück oder löscht.</p>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
@@ -1026,7 +1054,7 @@ function viewPlanEdit() {
     ? '<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="delPlanYes">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>'
     : '<button class="link quiet" data-a="ask" data-k="delPlan">Plan löschen</button>';
   return `<div class="topline"><button class="link" data-a="cancelPlan">Abbrechen</button><button class="link" data-a="savePlan">Speichern</button></div>
-  <div><div class="eyebrow">${pl(d.items.length, 'Übung', 'Übungen')}</div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1></div>
+  <div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1><p class="top-line">${pl(d.items.length, 'Übung', 'Übungen')}</p></div>
   <div class="card form"><label for="pname">Name<input class="field" id="pname" data-in="pname" value="${esc(d.name)}" placeholder="z. B. Oberkörper" autocomplete="off"></label>
     <div style="display:grid;gap:6px"><span style="font:600 14px var(--sans)">An welchen Tagen?</span><div class="days" role="group" aria-label="Wochentage">${days}</div>${S.settings.sundayRest ? '<p class="note">Sonntagsruhe ist eingeschaltet.</p>' : ''}</div></div>
   <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div><p class="note">Tippe auf eine Übung für Sätze, Wiederholungen, Pause und Reihenfolge. Verbundene Übungen laufen reihum: zwei als Supersatz, mehr als Zirkel, Pause erst nach der Runde.</p>` : '<p class="note">Noch keine Übungen.</p>'}
@@ -1134,7 +1162,7 @@ function viewTraining() {
     ? `<div class="confirm"><span>Training verwerfen? Nichts wird gespeichert.</span><button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
     : `<button class="link quiet" data-a="ask" data-k="discard">Training verwerfen</button>`;
   const anyDone = a.exercises.some(E => E.sets.some(s => s.done)), next = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
-  return `<div><div class="eyebrow">${esc(a.plan)} · ${hm(new Date(a.start))} · <span class="num" data-elapsed></span></div><h1>Übersicht</h1></div>
+  return `<div><h1>Übersicht</h1><p class="top-line">${esc(a.plan)} · ${hm(new Date(a.start))} · <span class="num" data-elapsed></span></p></div>
   ${next ? `<button class="btn big" data-a="resume">${anyDone ? 'Weiter mit dem nächsten Satz' : 'Mit dem ersten Satz beginnen'}</button>` : ''}
   ${blocks || '<p class="note">Noch keine Übung. Füge die erste hinzu.</p>'}
   <button class="btn ghost" data-a="openPicker">Übung hinzufügen</button>
@@ -1220,7 +1248,7 @@ function exResults(g, q, action) {
   return out + `<button class="exrow add" data-a="newEx" data-from="${action === 'pick' ? 'picker' : ''}">+ Eigene Übung anlegen</button>`;
 }
 function viewUebungen() {
-  return `<div class="head"><div><div class="eyebrow">${allEx().length} Übungen</div><h1>Übungen</h1></div><button class="btn small ghost" data-a="newEx">Eigene anlegen</button></div>
+  return `<div class="head"><div><h1>Übungen</h1><p class="top-line">${allEx().length} Übungen</p></div><button class="btn small ghost" data-a="newEx">Eigene anlegen</button></div>
   <input type="search" id="exq" data-in="exq" placeholder="Suchen" value="${esc(ui.exq)}" aria-label="Übungen durchsuchen">
   ${tiles(ui.eg, 'egroup')}
   <div id="exlist" style="display:grid;gap:4px">${exResults(ui.eg, ui.exq, 'go')}</div>`;
@@ -1249,7 +1277,7 @@ function viewUebung(id) {
     ? `<div class="confirm"><span>${hist.length ? 'Die Übung verschwindet aus der Liste; frühere Trainings behalten sie.' : 'Übung löschen?'}</span><button class="btn small ghost" data-a="delExYes" data-id="${ex.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>`
     : `<button class="link quiet" data-a="ask" data-k="delEx">Eigene Übung löschen</button>`;
   return `<button class="link" data-a="go" data-r="uebungen">‹ Übungen</button>
-  <div><div class="eyebrow">${ex.group} · ${ex.gear}${ex.own ? ' · eigene' : ''}</div><h1>${esc(ex.name)}</h1><p class="sans small muted">${TYPES[ex.type]}</p></div>
+  <div><h1>${esc(ex.name)}</h1><p class="top-line">${ex.group} · ${ex.gear}${ex.own ? ' · eigene' : ''} · ${TYPES[ex.type]}</p></div>
   ${chart}
   ${HOW[id] ? `<div class="card"><div class="eyebrow">So geht’s</div>${howList(id)}</div>` : ''}
   ${heavy ? `<p class="sans small">Schwerster Satz: <span class="num">${fmt(heavy.kg)} kg × ${heavy.reps}</span> <span class="muted">am ${short(heavy.d)}</span></p>` : ''}
@@ -1349,7 +1377,7 @@ function viewTrainings() {
     return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; }).join('')}</div></div>`).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
 }
 function viewVerlauf() {
-  return `<div><div class="eyebrow">Verlauf</div><h1>Verlauf</h1></div>
+  return `<div><h1>Verlauf</h1></div>
   <div class="seg" role="group" aria-label="Ansicht"><button data-a="vtab" data-k="auswertung" aria-pressed="${ui.vtab === 'auswertung'}">Auswertung</button><button data-a="vtab" data-k="trainings" aria-pressed="${ui.vtab === 'trainings'}">Trainings</button></div>
   ${ui.vtab === 'auswertung' ? viewAuswertung() : viewTrainings()}`;
 }
@@ -1399,34 +1427,59 @@ function calCard() {
     <p class="note">Änderst du später die Tage, lösche die alten Termine im Kalender und übernimm sie neu.</p>`
     : '<p class="note">Noch kein Plan hat feste Tage. Lege sie unter Pläne → Bearbeiten fest.</p>'}</div>`;
 }
+// Mehr as in Henoch: tiles two side by side, each with its icon, title and a line of what it holds;
+// a tile opens its content beneath its row, one at a time, remembered on the device.
+const FICON = {
+  sunrise: '<path d="M7 17a5 5 0 0 1 10 0M2 17h20M12 4v4M9.5 6.5 12 4l2.5 2.5M4.5 10.5l1.6 1.2M19.5 10.5l-1.6 1.2"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
+  archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>'
+};
+const ficon = (n, size = 22) => `<svg class="flow-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FICON[n] || ICON[n]}</svg>`;
+function tileGroup(items) {
+  const openId = (S.settings.folds || {}).mehr || null;
+  let out = '';
+  for (let i = 0; i < items.length; i += 2) {
+    const row = items.slice(i, i + 2);
+    out += row.map(it => `<button class="tile-card${it.id === openId ? ' is-open' : ''}" data-a="tile" data-k="${it.id}" aria-expanded="${it.id === openId}">${ficon(it.icon)}<span class="tile-card-title">${it.title}</span><span class="tile-card-line">${it.line}</span><span class="tile-card-chev" aria-hidden="true">${ficon('chevronDown', 16)}</span></button>`).join('');
+    const o = row.find(it => it.id === openId);
+    if (o) out += `<div class="tile-panel"><div class="tile-panel-head"><h3 class="tile-panel-title">${o.title}</h3></div><div class="tile-panel-body">${o.body}</div></div>`;
+  }
+  return `<div class="tile-group" role="group" aria-label="Bereiche von Mehr">${out}</div>`;
+}
 function viewMehr() {
-  const ask = ui.ask;
-  return `<div><div class="eyebrow">Mehr</div><h1>Mehr</h1></div>
-  <div class="card" style="gap:14px"><div class="eyebrow">Darstellung</div>
-    <div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div><p class="note">„System“ folgt der Einstellung deines Geräts.</p></div>
-    <p class="note">Auf Heute stehen immer der Wochenspruch und das heutige Training. Darunter, in dieser Reihenfolge:</p>
+  const ask = ui.ask, st = S.settings, on = (k, l) => st[k] ? l : '';
+  const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Wochenspruch und Training';
+  const trainingLine = [on('before', 'Gebet'), on('sound', 'Ton'), on('warmup', 'Aufwärmen'), on('sundayRest', 'Sonntagsruhe')].filter(Boolean).join(', ') || 'Pause und Hinweise';
+  return `<div><h1>Mehr</h1><p class="top-line">Streiter – Krafttraining zu Henoch</p></div>
+  ${tileGroup([
+    { id: 'heute', title: 'Heute', icon: 'sunrise', line: heuteLine, body: `<p class="note">Auf Heute stehen immer der Wochenspruch und das heutige Training. Darunter, in dieser Reihenfolge:</p>
     ${sw('weight', 'Gewicht', 'aktuelles Gewicht, Ø der letzten sieben Tage, Tendenz, kleiner Graph')}
     ${sw('goals', 'Meine Ziele', 'bis zu drei Ziele mit dem aktuellen Stand')}
-    ${sw('review', 'Rückblick', 'die Woche und die letzten vier Wochen, eingeklappt')}</div>
-  <div class="card" style="gap:14px"><div class="eyebrow">Training</div>
-    ${sw('before', 'Vor der Übung', 'das Friedensgebet, bevor das Training beginnt')}
+    ${sw('review', 'Rückblick', 'die Woche und die letzten vier Wochen, eingeklappt')}` },
+    { id: 'training', title: 'Training', icon: 'uebungen', line: trainingLine, body: `${sw('before', 'Vor der Übung', 'das Friedensgebet, bevor das Training beginnt')}
     ${sw('verse', 'Wochenspruch in der Pause', 'unter der Pausenuhr')}
     ${sw('sundayRest', 'Sonntagsruhe', 'kein Training im Plan am Sonntag')}
     ${sw('sound', 'Ton am Ende der Pause', 'zwei leise Töne; im Lautlos-Modus bleibt das iPhone still und kann aus dem Browser nicht vibrieren')}
     <button class="link" data-a="testSound">Ton testen</button>
     <label class="sans" for="rest" style="display:grid;gap:6px"><span style="font-weight:600">Pause, wenn der Plan keine nennt (neue Übungen bekommen 1:00 bis 2:00 je nach Art)</span>
     <select id="rest" data-in="rest">${[60, 90, 120, 180].map(s => `<option value="${s}" ${S.settings.rest === s ? 'selected' : ''}>${clock(s * 1000)} Minuten</option>`).join('')}</select></label>
-    ${sw('warmup', 'Aufwärmsätze', 'vor schweren Langhantel-Übungen als Hinweis, ohne Eintrag')}</div>
-  ${calCard()}
-  <div class="card"><div class="eyebrow">Scheibenrechner</div><label class="sans small muted" for="plate">Zielgewicht mit 20-kg-Stange</label>
-    <input class="field num" id="plate" inputmode="decimal" data-in="plate" value="${esc(ui.plate)}"><p class="sans small">Je Seite:</p><div id="plateout">${plates(ui.plate)}</div></div>
-  <div class="card"><div class="eyebrow">Einrichtung</div><p class="note">Pläne, Tage und Ziele noch einmal in fünf Schritten festlegen.</p><button class="link" data-a="setupAgain">Einrichtung erneut durchgehen</button></div>
-  <div class="card"><div class="eyebrow">Daten</div><p class="note">Alles bleibt in diesem Browser. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
+    ${sw('warmup', 'Aufwärmsätze', 'vor schweren Langhantel-Übungen als Hinweis, ohne Eintrag')}` },
+    { id: 'erinnerung', title: 'Erinnerung', icon: 'clock', line: calPlans().length ? `Kalender, ${esc(st.calTime)} Uhr` : 'Termine für den Kalender', body: calCard() },
+    { id: 'scheiben', title: 'Scheibenrechner', icon: 'sliders', line: 'Scheiben je Seite', body: `<label class="sans small muted" for="plate">Zielgewicht mit 20-kg-Stange</label>
+    <input class="field num" id="plate" inputmode="decimal" data-in="plate" value="${esc(ui.plate)}"><p class="sans small">Je Seite:</p><div id="plateout">${plates(ui.plate)}</div>` },
+    { id: 'einrichtung', title: 'Einrichtung', icon: 'compass', line: 'Pläne, Tage und Ziele', body: `<p class="note">Pläne, Tage und Ziele noch einmal in fünf Schritten festlegen.</p><button class="link" data-a="setupAgain">Einrichtung erneut durchgehen</button>` },
+    { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div><p class="note">„System“ folgt der Einstellung deines Geräts.</p></div>
+    <p class="note">Alles bleibt in diesem Browser. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
     <div class="cardrow"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button></div>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
-    ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>
-  <div class="card"><div class="eyebrow">Über Henoch Streiter</div><p class="sans small">Vorschau 0.19 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
-    <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div></div>`;
+    ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}` },
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.20 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
+  ])}`;
 }
 
 /* ---------- Blätter: Übung wählen, eigene Übung ---------- */
@@ -1501,7 +1554,7 @@ function render() {
   fixRoute();
   const [r, arg] = route.split(':');
   const v = { setup: viewSetup, ziele: viewZiele, heute: viewHeute, plaene: viewPlaene, plan: () => viewPlan(arg), planedit: viewPlanEdit, training: viewTraining, vor: viewVor, satz: viewSatz, pause: viewPause, abschluss: viewAbschluss, uebungen: viewUebungen, uebung: () => viewUebung(arg), verlauf: viewVerlauf, mehr: viewMehr }[r] || viewHeute;
-  $('#view').innerHTML = v();
+  $('#view').innerHTML = v() + (FOCUS.includes(r) || r === 'setup' ? '' : SOLAS);
   const bar = { setup: barSetup, vor: barVor, satz: barSatz, pause: barPause, abschluss: barAbschluss }[r];
   $('#actionbar').innerHTML = bar ? `<div class="actionbar"><div>${bar()}</div></div>` : '';
   document.body.classList.toggle('focus', FOCUS.includes(r) || r === 'setup');
@@ -1645,6 +1698,7 @@ const A = {
   restAdj: d => { if (!S.rest) return; S.rest.end += +d.d * 1000; S.rest.total = Math.max(15, S.rest.total + +d.d); save(); tick(); },
   restSkip: () => { S.rest = null; save(); go(cur() ? 'satz' : 'abschluss'); },
   ask: d => { ui.ask = d.k || null; render(); },
+  tile: d => { S.settings.folds = S.settings.folds || {}; S.settings.folds.mehr = S.settings.folds.mehr === d.k ? null : d.k; save(); render(); },
   discardYes: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training verworfen'); },
   finish: () => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;

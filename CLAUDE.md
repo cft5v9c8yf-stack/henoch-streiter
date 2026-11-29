@@ -59,6 +59,11 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 - **Speicher:** `localStorage` unter `'henoch-streiter'` (Vorschau-Build: `'henoch-streiter-vorschau'`), mit
   `navigator.storage.persist()`. Sicherung als Datei im Format `app: 'henoch-streiter'`.
 - **Gebaut** mit Vite und `vite-plugin-pwa` (offline, installierbar); Schriften eingebaut wie in Henoch.
+- **Gestaltung: Henoch ist führend** (festgelegt am 29.11.2026). Schrift, Seitenkopf, Knöpfe, Auswahlkapsel,
+  Schalter, Karten, Kachelgruppen, Wischen, Menü und Symbole folgen Henoch (`tagzeiten/src/styles/tokens.css`,
+  `base.css`, `pages.css`, `fold.css`; `src/ui/TileGroup.tsx`, `useSwipeActions.ts`, `EntryMenu.tsx`, `FlowIcon.tsx`).
+  Weicht Streiter ab, wird Streiter angepasst, nie Henoch. Eigenes nur im Training selbst (ein Satz, große Zahlen,
+  ein etwas höherer Knopf unten).
 
 ## Arbeitsweise in Claude-Sitzungen
 
