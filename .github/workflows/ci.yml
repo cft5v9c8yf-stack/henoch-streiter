@@ -1,0 +1,37 @@
+# Checks every push: tests (with every Bible word against Luther 1912), the app and the preview build.
+# Publishing happens through Henoch's Pages workflow (repository tagzeiten), see docs/backlog.md.
+name: Prüfung
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch Luther 1912
+        run: |
+          mkdir -p ../lut1912
+          cd ../lut1912
+          npm pack xmlbible-lut1912
+          tar xzf xmlbible-lut1912-*.tgz
+          chmod -R u+rwX package
+          test "$(ls package/text | wc -l)" -gt 60
+      - run: npm test
+        env:
+          LUT1912_DIR: ../lut1912/package/text
+      - run: npm run build
+      - run: npx vite build --outDir dist-vorschau
+        env:
+          BASE_PATH: /streiter/vorschau/
+          PREVIEW: '1'

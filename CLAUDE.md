@@ -1,0 +1,68 @@
+# CLAUDE.md – Dauerhafte Regeln für „Henoch Streiter"
+
+Henoch Streiter ist die Ergänzung zu Henoch für das Krafttraining: eine eigene App, die Henochs Gestaltung,
+Regeln und Technik teilt. Diese Regeln gelten für jede Zeile Code und jeden Text. Wenn eine Anforderung mit
+ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Repository `tagzeiten`).
+
+## Leitsatz
+
+- **Das Training steht im Fokus, die App unterstützt.** Andreas will die Lust an der App nie verlieren. Im
+  Training zeigt der Bildschirm einen Satz und einen Knopf; nichts muss ausgefüllt werden, was die App selbst
+  weiß (Vorwert vom letzten Mal, folgende Sätze übernehmen den Wert).
+
+## Gesetz und Evangelium, Ordnung
+
+2. **Gottes Wort steht vorn.** Auf „Heute“ steht der Wochenspruch vor dem Training; vor der Übung das Gebet,
+   danach der Dank.
+3. **Ein nicht erreichtes Ziel ist keine Sünde** und wird nie so behandelt. Ein ausgelassener Satz ist neutral.
+18. **Gott, Familie (Haus), Gemeinde, Arbeit, ich.** Das Training gehört zu „ich“ und steht überall zuletzt.
+
+## Keine Leistungsmechanik
+
+4. **Keine Serien, Ketten, Abzeichen, Punkte, Ranglisten**, auch nicht dezent. Kein „Neuer Bestwert“; der
+   schwerste Satz steht nur als Angabe bei der Übung. Fortschritt wird dokumentiert, nie bewertet.
+5. **Kein Rot für Versäumtes.** Rot (`--rubric`) ist für Rubriken reserviert.
+6. **Kein Rückstand.** Wer zwei Wochen aussetzt, bekommt zehn Prozent weniger vorgeschlagen, keinen Vorwurf.
+7. **Erinnerungen nie mit Schuldgefühl**, nur an die Zeit.
+
+## Privatsphäre
+
+10. **Lokal zuerst.** Alles liegt nur auf dem Gerät (IndexedDB `henoch-streiter`). Keine Analytik, keine
+    Tracker, keine Skripte von außen außer Schriften (die hier eingebaut sind).
+11. **Export gehört dem Nutzer:** Sicherung als JSON, Export als Markdown, vollständiges Löschen.
+
+## Texte
+
+12. **Nur gemeinfreie Texte**, wortgetreu. *Ausnahme auf ausdrücklichen Wunsch (29.11.2026):* das
+    Friedensgebet „Vor der Übung“ (Frankreich 1912); die Rechte der deutschen Fassung sind noch zu klären
+    (`docs/backlog.md`).
+- **Bibelworte** Wort für Wort gegen Luther 1912 (`src/content/scripture.source.test.ts`, mit `LUT1912_DIR`).
+- **Geistliche Texte schreibt Claude nicht.** Fehlt ein Text, steht ein Platzhalter `[TEXT VON ANDREAS: …]`.
+
+## Sprache und Ton
+
+15. Oberfläche Deutsch, Anrede **du**. Code, Bezeichner und Kommentare Englisch.
+16. Nüchtern, warm, ohne Motivationsvokabular und ohne Emojis (`src/domain/rules.test.ts` prüft es).
+17. Knöpfe sagen, was passiert („Satz abschließen“, „Training abschließen“).
+19. Fürwörter für Gott in eigenen Texten groß; Zitate wie in der Quelle.
+
+## Arbeitsweise in Claude-Sitzungen
+
+- **Ablauf wie in Henoch:** gearbeitet wird auf einem Arbeitszweig; Neuerungen kommen auf `vorschau`, Andreas
+  testet, Freigabe nach `docs/freigabe.md`, dann PR nach `main`, den Andreas zusammenführt.
+- **Veröffentlicht** wird über Henochs Pages-Lauf (Repository `tagzeiten`): er baut dieses Repository mit und
+  legt es unter https://mein.henoch.app/streiter/ ab (gleicher Ursprung wie Henoch, siehe `docs/backlog.md`).
+  Die Vorschau liegt unter `/streiter/vorschau/` (Build mit `BASE_PATH=/streiter/vorschau/ PREVIEW=1`, eigene
+  Datenbank `henoch-streiter-vorschau`).
+- **Nie umbenennen:** die Datenbank `'henoch-streiter'` (`src/data/db.ts`), ihre Tabelle `workouts` mit dem
+  Index `start` (Henoch liest sie) und `BACKUP_FORMAT` `'henoch-streiter'` (`src/domain/backup.ts`).
+- **Übungs-Ids nie ändern:** Trainings verweisen auf sie.
+- **Die App startet immer auf „Heute“.** Adressen laufen über `#/…`, damit Henochs Seiten auf derselben
+  Domain nie für Streiter antworten.
+- **Vor jedem Push:** `npx vitest run`, `npm run build` (prüft auch die Typen) und
+  `BASE_PATH=/streiter/vorschau/ PREVIEW=1 npx vite build`. Schlägt etwas fehl, wird nicht gepusht.
+- **Jede sichtbare Änderung bekommt eine Version:** `package.json` und `package-lock.json`, Eintrag oben in
+  `src/content/changelog.ts`. Commit-Titel auf Deutsch mit der Version in Klammern.
+- **Die klickbare Vorschau** (Entwurf aller Funktionen, Stand 0.16):
+  https://claude.ai/artifact/DogZVLhfK2ogNFuzvXJ6Jk · **Konzept:** https://claude.ai/artifact/8RboT43LP7pki7Q9icpQi8
+- **Kleine Diffs**, gutes, natürliches Deutsch.

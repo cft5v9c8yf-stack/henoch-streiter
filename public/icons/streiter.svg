@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="236 160 700 700">
+<defs><linearGradient id="way" x1="0" y1="455" x2="0" y2="850" gradientUnits="userSpaceOnUse"><stop offset="0.55" stop-color="#F6F4EF" stop-opacity="0.18"/><stop offset="1" stop-color="#F6F4EF" stop-opacity="0"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="455" x2="0" y2="850" gradientUnits="userSpaceOnUse"><stop offset="0.6" stop-color="#F6F4EF"/><stop offset="1" stop-color="#F6F4EF" stop-opacity="0"/></linearGradient></defs>
+<rect x="236" y="160" width="700" height="700" fill="#2E4057"/>
+<g fill="none" stroke-width="3" stroke="#425672"><path d="M443 455a143 143 0 0 1 286 0M390 455a196 196 0 0 1 392 0M336 455a250 250 0 0 1 500 0"/><path d="M236 475H936M236 507H936M236 557H936M236 636H936M236 750H936"/></g>
+
+<path fill="#D9AE00" d="M500 455a86 86 0 0 1 172 0Z"/>
+<path d="M586 455C560 540 530 610 440 680C370 735 270 790 195 850H905C870 760 820 700 740 630C660 560 600 520 586 455Z" fill="url(#way)"/>
+<path d="M195 850C270 790 370 735 440 680C530 610 560 540 586 455C600 520 660 560 740 630C820 700 870 760 905 850" fill="none" stroke="url(#edge)" stroke-width="4"/>
+<g fill="#F6F4EF"><path d="M236 455H250"/><polygon points="262,452.5 812,449 812,461 262,457.5"/><circle cx="262" cy="455" r="7"/>
+<path d="M842 418A38 38 0 0 0 842 492Z"/><rect x="842" y="446" width="66" height="18" rx="6"/><circle cx="918" cy="455" r="11"/></g></svg>
