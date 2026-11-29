@@ -10,8 +10,8 @@ ausgefüllten Liste → Andreas führt zusammen. Ein nicht erfüllter Parameter 
 |---|-----------|---------------|
 | A1 | Stand des Zweigs | Arbeitsverzeichnis sauber, `main` ist in `vorschau` enthalten |
 | A2 | Version | höher als auf `main`, in `package.json` und `package-lock.json` gleich |
-| A3 | Namen, die nie wechseln | Datenbank `'henoch-streiter'` und `BACKUP_FORMAT` unverändert |
-| A4 | Tests | `npx vitest run` mit `LUT1912_DIR` ohne Fehler |
+| A3 | Namen, die nie wechseln | Speicherschlüssel `'henoch-streiter'` und Sicherungsformat unverändert |
+| A4 | Tests | `python3 scripts/uebernehmen.py` ändert nichts; `npx vitest run` mit `LUT1912_DIR` ohne Fehler |
 | A5 | Bau der App | `npm run build` |
 | A6 | Bau der Vorschau | `BASE_PATH=/henoch-streiter/vorschau/ PREVIEW=1 npx vite build` |
 | A7 | Lauf auf GitHub | die Läufe „Prüfung“ und „Pages“ für diesen Stand sind grün |

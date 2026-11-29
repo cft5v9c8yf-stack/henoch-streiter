@@ -1,14 +1,13 @@
 /**
- * Every Bible word in the app against Luther 1912 (Zefania XML, CC0, npm package "xmlbible-lut1912").
+ * The weekly verses (from Henoch) against Luther 1912 (Zefania XML, CC0, npm package "xmlbible-lut1912").
  * Runs when the source is present, and must on the build server:
  *
  *   npm pack xmlbible-lut1912 && tar xzf xmlbible-lut1912-*.tgz
- *   LUT1912_DIR=package/text npx vitest run src/content/scripture.source.test.ts
+ *   LUT1912_DIR=package/text npx vitest run src/content
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MOTTO, THANKS } from './prayers';
 import { CORRECTIONS, FEAST_VERSES, WEEKLY_VERSES } from './weeklyVerses';
 
 const dir = process.env.LUT1912_DIR;
@@ -51,12 +50,5 @@ describe.skipIf(!available)('Bible words against Luther 1912', () => {
       const variants = [part, part[0]!.toUpperCase() + part.slice(1), part[0]!.toLowerCase() + part.slice(1)];
       expect(variants.some((p) => t.includes(p)), part).toBe(true);
     }
-  });
-
-  // A quotation may close with a full stop where the verse runs on (Ps 103,2 ends with a colon).
-  it.each([...THANKS, MOTTO].map((s) => [s.ref, s] as const))('%s is verbatim', (_ref, s) => {
-    const t = text(s.source);
-    expect(t, `source ${s.source} not found`).not.toBe('');
-    expect(t).toContain(s.text.replace(/[.!]$/, ''));
   });
 });

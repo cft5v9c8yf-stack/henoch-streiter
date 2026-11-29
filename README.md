@@ -5,10 +5,16 @@ nächste Satz. Vor der Übung ein Gebet, danach der Dank, dazwischen der Wochens
 
 „Leide mit als ein guter Streiter Jesu Christi.“ 2. Timotheus 2,3
 
+## Aufbau
+
+Die App ist die klickbare Vorschau: `vorschau/henoch-streiter.html` ist die einzige Quelle, `scripts/uebernehmen.py`
+macht daraus `src/app/` und `index.html`. Nur die Vorschau ändern, dann das Skript ausführen.
+
 ## Entwickeln
 
 ```sh
 npm install
+python3 scripts/uebernehmen.py   # App aus der Vorschau erzeugen
 npm run dev          # http://localhost:5173/
 npx vitest run       # Tests
 npm run build        # Typen und Bau nach dist/
@@ -24,5 +30,5 @@ LUT1912_DIR=package/text npx vitest run src/content
 Veröffentlicht unter https://cft5v9c8yf-stack.github.io/henoch-streiter/ (nur von `main`), die Vorschau
 vom Zweig `vorschau` unter `…/vorschau/`.
 
-Technik wie Henoch: React 18, Vite, `vite-plugin-pwa`, Dexie, Vitest. Regeln in `CLAUDE.md`, offene Punkte in
+Technik: Vite, `vite-plugin-pwa`, Vitest; Schriften und Wochensprüche wie in Henoch. Regeln in `CLAUDE.md`, offene Punkte in
 `docs/backlog.md`.

@@ -27,7 +27,7 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 ## Privatsphäre
 
-10. **Lokal zuerst.** Alles liegt nur auf dem Gerät (IndexedDB `henoch-streiter`). Keine Analytik, keine
+10. **Lokal zuerst.** Alles liegt nur auf dem Gerät (`localStorage` `henoch-streiter`). Keine Analytik, keine
     Tracker, keine Skripte von außen außer Schriften (die hier eingebaut sind).
 11. **Export gehört dem Nutzer:** Sicherung als JSON, Export als Markdown, vollständiges Löschen.
 
@@ -46,6 +46,20 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 17. Knöpfe sagen, was passiert („Satz abschließen“, „Training abschließen“).
 19. Fürwörter für Gott in eigenen Texten groß; Zitate wie in der Quelle.
 
+## Aufbau: die App ist die Vorschau (entschieden am 29.11.2026)
+
+- **Eine Quelle:** `vorschau/henoch-streiter.html` ist die klickbare Vorschau, wie sie als Claude-Artefakt
+  veröffentlicht ist (https://claude.ai/artifact/DogZVLhfK2ogNFuzvXJ6Jk). Die App entsteht daraus 1:1 mit
+  `python3 scripts/uebernehmen.py` (schreibt `src/app/streiter.js`, `src/app/streiter.css`, `index.html`).
+- **Nur dort ändern:** Änderungen kommen in `vorschau/henoch-streiter.html`, dann das Skript ausführen und beides
+  committen; das Artefakt mit derselben Datei neu veröffentlichen. Die erzeugten Dateien nie von Hand ändern;
+  die Prüfung auf GitHub schlägt fehl, wenn sie nicht zur Vorschau passen.
+- **Was das Skript für die App ändert** (und sonst nichts): eigener Speicher, leer beginnen statt Beispieldaten,
+  Wochenspruch aus Henochs Kirchenjahr (`src/domain/weeklyVerse.ts`) für jedes Jahr, Hinweise zu Henoch, Version.
+- **Speicher:** `localStorage` unter `'henoch-streiter'` (Vorschau-Build: `'henoch-streiter-vorschau'`), mit
+  `navigator.storage.persist()`. Sicherung als Datei im Format `app: 'henoch-streiter'`.
+- **Gebaut** mit Vite und `vite-plugin-pwa` (offline, installierbar); Schriften eingebaut wie in Henoch.
+
 ## Arbeitsweise in Claude-Sitzungen
 
 - **Ablauf wie in Henoch:** gearbeitet wird auf einem Arbeitszweig; Neuerungen kommen auf `vorschau`, Andreas
@@ -55,15 +69,14 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
   (`.github/workflows/pages.yml`) unter https://cft5v9c8yf-stack.github.io/henoch-streiter/. Die Vorschau
   (Zweig `vorschau`) liegt unter `…/henoch-streiter/vorschau/`, mit eigenem Namen und eigener Datenbank
   `henoch-streiter-vorschau`.
-- **Nie umbenennen:** die Datenbank `'henoch-streiter'` (`src/data/db.ts`) und `BACKUP_FORMAT`
-  `'henoch-streiter'` (`src/domain/backup.ts`). Sonst findet die App die Einträge und alte Sicherungen nicht mehr.
+- **Nie umbenennen:** den Speicherschlüssel `'henoch-streiter'` und das Sicherungsformat `app: 'henoch-streiter'`.
+  Sonst findet die App die Einträge und alte Sicherungen nicht mehr.
 - **Übungs-Ids nie ändern:** Trainings verweisen auf sie.
-- **Die App startet immer auf „Heute“.** Adressen laufen über `#/…`; so braucht GitHub Pages keine
-  Umleitungen.
-- **Vor jedem Push:** `npx vitest run`, `npm run build` (prüft auch die Typen) und
+- **Die App startet immer auf „Heute“** (oder in der Einrichtung beim ersten Start). Adressen laufen über `#…`;
+  so braucht GitHub Pages keine Umleitungen.
+- **Vor jedem Push:** `python3 scripts/uebernehmen.py`, `npx vitest run`, `npm run build` (prüft auch die Typen) und
   `BASE_PATH=/henoch-streiter/vorschau/ PREVIEW=1 npx vite build`. Schlägt etwas fehl, wird nicht gepusht.
-- **Jede sichtbare Änderung bekommt eine Version:** `package.json` und `package-lock.json`, Eintrag oben in
-  `src/content/changelog.ts`. Commit-Titel auf Deutsch mit der Version in Klammern.
-- **Die klickbare Vorschau** (Entwurf aller Funktionen, Stand 0.16):
-  https://claude.ai/artifact/DogZVLhfK2ogNFuzvXJ6Jk · **Konzept:** https://claude.ai/artifact/8RboT43LP7pki7Q9icpQi8
+- **Jede sichtbare Änderung bekommt eine Version:** `package.json` und `package-lock.json`; in der Vorschau die
+  Nummer unter Mehr („Vorschau 0.x“). Commit-Titel auf Deutsch mit der Version in Klammern.
+- **Konzept, Testberichte, Texte:** https://claude.ai/artifact/8RboT43LP7pki7Q9icpQi8
 - **Kleine Diffs**, gutes, natürliches Deutsch.
