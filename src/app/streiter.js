@@ -329,7 +329,7 @@ S.settings.folds = S.settings.folds || {};
 S.workouts.forEach(w => { if (!w.planId) { const p = S.plans.find(x => w.plan && w.plan.startsWith(x.name)); if (p) w.planId = p.id; } });
 S.settings.chart = S.settings.chart || { ex: ['kniebeuge', 'bank'], metric: 'gew', range: '3m' };
 let route = (location.hash || '#heute').slice(1);
-let ui = { gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', plate: '100', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
+let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', plate: '100', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 const planById = id => S.plans.find(p => p.id === id);
@@ -343,7 +343,7 @@ const planMinutes = p => est(p.items);
 // Kürzt einen Plan auf die verfügbare Zeit: erst die Pausen, dann Sätze der Nebenübungen, dann Übungen von hinten.
 // Was ist dran? Der erste geplante Termin nach dem letzten Training. Fällt ein Tag aus, rückt er nach: nach Fortschritt, nicht nach Datum.
 function suggestPlan() {
-  const usable = S.plans.filter(p => p.items.length); if (!usable.length) return null;
+  const usable = S.plans.filter(p => p.items.length && !p.archivedAt); if (!usable.length) return null;
   const sched = usable.filter(p => p.days.length), anchor = sched.length ? sched : usable;
   // Maßgeblich sind nur Trainings aus Plänen, die noch im Wochenplan stehen; ein neu übernommener Split beginnt so beim heutigen Plan.
   const last = S.workouts.filter(w => w.planId && anchor.some(p => p.id === w.planId)).sort((a, b) => b.start - a.start)[0];
@@ -417,7 +417,7 @@ function viewZiele() {
 
 // ---------- Einrichtung ----------
 const WIZ = 5;
-const initWiz = () => ({ henoch: !!S.settings.henoch, where: {}, days: [1, 3, 5], goals: [], startKg: '', goalKg: '', strength: '', km: '', week: '', weight: true, before: S.settings.before !== false, theme: S.settings.theme || 'system', keep: true });
+const initWiz = () => ({ henoch: !!S.settings.henoch, where: {}, days: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', strength: '', km: '', week: '', weight: true, before: S.settings.before !== false, theme: S.settings.theme || 'system', keep: true });
 function viewSetup() {
   const w = ui.wiz, st = ui.step;
   const head = `<div style="display:grid;gap:8px"><div class="eyebrow">Einrichtung · ${st + 1} von ${WIZ}</div><div class="progress" aria-hidden="true"><i style="width:${Math.round((st + 1) / WIZ * 100)}%"></i></div></div>`;
@@ -427,9 +427,15 @@ function viewSetup() {
     <div class="card" style="gap:12px"><div class="eyebrow">Henoch</div><p class="sans small">Nutzt du Henoch? Dann übernimmt Streiter Farbschema, Sonntagsruhe und Wochenspruch und hakt nach dem Training „Bewegung“ ab.</p>${wsw('henoch', 'Mit Henoch verbinden', 'beide Apps auf diesem Gerät')}<p class="note">Die Verbindung zu Henoch folgt in einer späteren Version.</p></div>`;
   if (st === 1) return `${head}<h1>Wo trainierst du?</h1><p class="note">Mehreres geht. Daraus entstehen deine ersten Pläne.</p>
     ${opt('studio', 'Im Studio', 'Langhantel, Kurzhanteln, Geräte', w.where.studio)}${opt('zuhause', 'Zu Hause', 'ohne Geräte, als Zirkel', w.where.zuhause)}${opt('draussen', 'Draußen laufen', 'Strecke und Zeit', w.where.draussen)}`;
-  if (st === 2) return `${head}<h1>An welchen Tagen?</h1><p class="note">Tippe die Tage an, an denen du meistens Zeit hast. Fällt einer aus, rückt das Training einfach nach.</p>
-    <div class="days" role="group" aria-label="Wochentage">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="wday" data-k="${n}" aria-pressed="${w.days.includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('')}</div>
-    <p class="sans small muted">${pl(w.days.length, 'Tag', 'Tage')} in der Woche${S.settings.sundayRest ? ' · der Sonntag bleibt frei' : ''}</p>`;
+  if (st === 2) {
+    // Studio or at home together with running: one row of days each; a day may be in both.
+    const both = wizBoth(w);
+    const row = (f, label) => `<div style="display:grid;gap:6px">${label ? `<span style="font:600 15px var(--sans)">${label}</span>` : ''}<div class="days" role="group" aria-label="${label || 'Wochentage'}">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="wday" data-f="${f}" data-k="${n}" aria-pressed="${w[f].includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('')}</div></div>`;
+    return `${head}<h1>An welchen Tagen?</h1><p class="note">Tippe die Tage an, an denen du meistens Zeit hast. Fällt einer aus, rückt das Training einfach nach.</p>
+    ${both ? `${row('days', w.where.studio ? 'Krafttraining im Studio' : 'Krafttraining zu Hause')}${row('runDays', 'Laufen')}
+    <p class="sans small muted">Kraft ${pl(w.days.length, 'Tag', 'Tage')}, Laufen ${pl(w.runDays.length, 'Tag', 'Tage')} in der Woche · beides am selben Tag geht auch${S.settings.sundayRest ? ' · der Sonntag bleibt frei' : ''}</p>`
+    : `${row('days', '')}<p class="sans small muted">${pl(w.days.length, 'Tag', 'Tage')} in der Woche${S.settings.sundayRest ? ' · der Sonntag bleibt frei' : ''}</p>`}`;
+  }
   if (st === 3) {
     const sEx = w.where.studio ? exi('kniebeuge') : exi('liegestuetz'), g = k => w.goals.includes(k);
     const inp = (k, label, ph) => `<label class="sans small" style="display:grid;gap:4px;font-weight:600" for="wz-${k}">${label}<input class="field num" id="wz-${k}" inputmode="decimal" data-in="wz" data-k="${k}" value="${esc(w[k])}" placeholder="${ph}"></label>`;
@@ -444,8 +450,10 @@ function viewSetup() {
     <div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="wtheme" data-k="${k}" aria-pressed="${w.theme === k}">${l}</button>`).join('')}</div></div>
     </div>`;
 }
+// Strength (studio or at home) and running both chosen: then each gets its own days.
+const wizBoth = w => !!((w.where.studio || w.where.zuhause) && w.where.draussen);
 function barSetup() {
-  const st = ui.step, w = ui.wiz, ok = st === 1 ? Object.values(w.where).some(Boolean) : st === 2 ? w.days.length > 0 : true;
+  const st = ui.step, w = ui.wiz, ok = st === 1 ? Object.values(w.where).some(Boolean) : st === 2 ? (wizBoth(w) ? w.days.length + w.runDays.length > 0 : w.days.length > 0) : true;
   if (st === 0) return `<button class="btn big" data-a="wnext">Los geht’s</button><button class="link quiet" data-a="wskip">Später einrichten</button>`;
   return `<button class="btn big" data-a="${st === WIZ - 1 ? 'wfinish' : 'wnext'}" ${ok ? '' : 'disabled'}>${st === WIZ - 1 ? 'Fertig' : 'Weiter'}</button><button class="link quiet" data-a="wback">Zurück</button>`;
 }
@@ -456,8 +464,12 @@ function finishSetup() {
   const Z = { id: 'zh', name: 'Zuhause', days: [], items: [{ ex: 'liegestuetz', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'ausfall', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'glute-bridge', sets: 3, reps: 12, kg: 0, rest: 60, link: true }, { ex: 'plank', sets: 3, reps: 30, kg: 0, rest: 60 }] };
   const L = { id: 'lauf', name: 'Laufen', days: [], items: [{ ex: 'laufen', sets: 1, reps: 30, kg: 0, rest: 60 }] };
   const strength = [...(w.where.studio ? [A, B] : []), ...(w.where.zuhause ? [Z] : [])], runs = w.where.draussen ? [L] : [];
-  let si = 0;
-  D.forEach((day, k) => { const p = strength.length && runs.length ? (k % 2 === 0 ? strength[si++ % strength.length] : runs[0]) : strength.length ? strength[k % strength.length] : runs[0]; if (p) p.days.push(day); });
+  const sortDays = x => x.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  if (wizBoth(w)) {
+    // Each kind on its own days: the strength plans take turns, running gets its days.
+    D.forEach((day, k) => strength[k % strength.length].days.push(day));
+    L.days = sortDays(w.runDays);
+  } else D.forEach((day, k) => { const p = strength.length ? strength[k % strength.length] : runs[0]; if (p) p.days.push(day); });
   const own = S.plans.filter(p => !['a', 'b', 'zh', 'lauf'].includes(p.id));
   S.plans = [...strength, ...runs, ...own];
   if (!w.keep) { S.workouts = S.workouts.filter(x => !x.example); S.weights = S.weights.filter(x => !x.example); }
@@ -467,7 +479,7 @@ function finishSetup() {
   if (w.goals.includes('abnehmen') && num(w.goalKg) >= 30) goals.push({ kind: 'gewicht', target: num(w.goalKg), start: startKg || null });
   if (w.goals.includes('staerke') && num(w.strength) > 0) goals.push({ kind: 'uebung', ex: sEx, target: num(w.strength) });
   if (w.goals.includes('ausdauer') && num(w.km) > 0) goals.push({ kind: 'uebung', ex: 'laufen', target: num(w.km) });
-  if (w.goals.includes('regel')) goals.push({ kind: 'woche', target: Math.min(7, Math.max(1, Math.round(num(w.week) || D.length || 3))) });
+  if (w.goals.includes('regel')) goals.push({ kind: 'woche', target: Math.min(7, Math.max(1, Math.round(num(w.week) || D.length + (wizBoth(w) ? w.runDays.length : 0) || 3))) });
   S.goals = goals;
   Object.assign(S.settings, { henoch: w.henoch, weight: w.weight, before: w.before, theme: w.theme });
   applyTheme(w.theme); S.setupDone = true; ui.wiz = null; save(); go('heute'); toast('Eingerichtet');
@@ -637,7 +649,9 @@ function viewHeute() {
     main = `<div class="card"><div class="eyebrow rub">Training läuft</div><h2>${esc(S.active.plan)}</h2><p class="sans muted small">seit ${hm(new Date(S.active.start))} · <span class="num" data-elapsed>${clock(Date.now() - S.active.start)}</span></p><button class="btn big" data-a="resume">Weiter</button></div>`;
   } else if (done.length) {
     const l = done[done.length - 1];
-    main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${Math.max(1, Math.round((l.end - l.start) / 60000))} Min. · ${pl(l.sets.length, 'Satz', 'Sätze')}</p>${sug ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>`;
+    // Gym and running on the same day: the other plan of today follows right away.
+    const doneIds = new Set(done.map(w => w.planId)), also = sunday ? null : S.plans.find(p => p.items.length && !p.archivedAt && p.days.includes(wd) && !doneIds.has(p.id));
+    main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${Math.max(1, Math.round((l.end - l.start) / 60000))} Min. · ${pl(l.sets.length, 'Satz', 'Sätze')}</p>${sug && !also ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>${also && !S.active ? trainCard(also, 'Heute auch im Plan') : ''}`;
   } else if (sunday) {
     main = `<div class="card"><div class="eyebrow rub">Sonntagsruhe</div><h2>Heute ruht das Training.</h2><p class="sans muted small">Die Pläne lassen den Sonntag aus.</p></div>`;
   } else if (sug) {
@@ -662,14 +676,64 @@ function viewHeute() {
   ${!S.settings.review ? '' : fold('woche', 'Rückblick', wk.length ? `diese Woche ${pl(wk.length, 'Training', 'Trainings')} · ${mins} Min.${wkm ? ' · ' + fmt(wkm) + ' km' : ''}` : 'diese Woche noch kein Training', `<div class="dots" aria-label="Trainingstage der letzten vier Wochen">${dots}</div><p class="note">Die letzten vier Wochen, Montag bis Sonntag. Ein leerer Punkt ist kein Urteil.</p>`)}`;
 }
 
+/* ---------- Wischen, drei Punkte und Symbole wie in Henoch ---------- */
+// Henoch's icons (FlowIcon): pin, archive, unarchive, trash, dots.
+const AICON = {
+  pin: '<path d="M9 3.5h6M10 3.5v6.5L7 13.5h10l-3-3.5V3.5M12 13.5v7"/>',
+  archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
+  unarchive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M12 17.5v-6M9.5 14 12 11.5l2.5 2.5"/>',
+  trash: '<path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5M10.5 10.5v6M13.5 10.5v6"/>',
+  dots: '<circle cx="6" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.3" fill="currentColor" stroke="none"/>'
+};
+const aico = n => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AICON[n]}</svg>`;
+const ibtn = (icon, label, a, id, pressed, k) => `<button class="ibtn" data-a="${a}" data-id="${id}"${k ? ` data-k="${k}"` : ''} aria-label="${label}"${pressed != null ? ` aria-pressed="${pressed}"` : ''}>${aico(icon)}</button>`;
+const PIN_MAX = 3;
+function closeRow() { ui.swiped = null; ui.swAsk = null; ui.menu = null; ui.menuAsk = null; }
+/** The three dots beside a row: the same actions as the swipe; deleting asks once more. */
+function emenu(key, items) {
+  const open = ui.menu === key, ask = open && ui.menuAsk != null ? items[ui.menuAsk] : null;
+  const list = !open ? '' : `<div class="emenu-list" role="menu">${ask
+    ? `<button role="menuitem" data-a="${ask.a}" data-id="${ask.id}">${ask.confirm}</button><button role="menuitem" data-a="menuClose">Abbrechen</button>`
+    : items.map((it, i) => `<button role="menuitem" data-a="${it.confirm ? 'menuAsk' : it.a}" data-i="${i}" data-id="${it.id}">${it.label}</button>`).join('')}</div>`;
+  return `<div class="emenu"><button class="emenu-toggle" data-a="menu" data-k="${key}" aria-label="Aktionen" aria-haspopup="menu" aria-expanded="${open}">${aico('dots')}</button>${list}</div>`;
+}
+/**
+ * A row swiped as in Henoch: to the right it is pinned or the pin taken off, to the left its buttons
+ * stand behind it (deleting asks once more). Only a sideways move counts, so the page still scrolls.
+ */
+function swipeRow(key, inner, o) {
+  const W = o.left.length * 66, rev = ui.swiped === key;
+  const btns = o.left.map(b => b.del && ui.swAsk === key
+    ? `<button class="swipe-btn is-delete is-asking" data-a="${b.a}" data-id="${b.id}" aria-label="Ja, ${b.aria}"><span>Ja, löschen</span></button>`
+    : `<button class="swipe-btn${b.del ? ' is-delete' : ''}" data-a="${b.del ? 'swAsk' : b.a}" data-k="${key}" data-id="${b.id}" aria-label="${b.aria}" tabindex="${rev ? 0 : -1}">${aico(b.icon)}<span>${b.label}</span></button>`).join('');
+  return `<div class="swipe${rev ? ' is-left' : ''}${ui.menu === key ? ' is-menu' : ''}" data-swipe="${key}" data-w="${W}"${o.pin ? ` data-pin-a="${o.pin.a}" data-pin-id="${o.pin.id}"` : ''}>
+    ${o.pin ? `<div class="swipe-pin" aria-hidden="true">${aico('pin')}<span>${o.pin.on ? 'Lösen' : 'Anheften'}</span></div>` : ''}
+    <div class="swipe-actions" style="width:${W}px;grid-template-columns:repeat(${o.left.length},1fr)" aria-hidden="${!rev}">${btns}</div>
+    <div class="swipe-line" style="transform:translateX(${rev ? -W : 0}px)">${inner}${emenu(key, o.menu)}</div></div>`;
+}
+const planDays = p => p.days.length ? p.days.map(d => DAYS[d]).join(' · ') : 'ohne festen Tag';
+function planRow(p) {
+  const name = esc(p.name), aria = `„${name}“`;
+  const inner = `<button class="item" data-a="go" data-r="plan:${p.id}"><span><span style="font:600 17px var(--serif)">${name}</span>${p.pinnedAt ? '<span class="ktag">Angeheftet</span>' : ''}<br><span class="muted small">${planDays(p)} · ${pl(p.items.length, 'Übung', 'Übungen')}</span></span></button>`;
+  if (p.archivedAt) return swipeRow('plan-' + p.id, inner, {
+    left: [{ icon: 'unarchive', label: 'Zurück', a: 'planRestore', id: p.id, aria: `${aria} zurückholen` }, { icon: 'trash', label: 'Löschen', a: 'planDel', id: p.id, del: true, aria: `${aria} löschen` }],
+    menu: [{ label: 'Zurückholen', a: 'planRestore', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
+  return swipeRow('plan-' + p.id, inner, {
+    pin: { on: !!p.pinnedAt, a: 'planPin', id: p.id },
+    left: [{ icon: 'archive', label: 'Archiv', a: 'planArchive', id: p.id, aria: `${aria} archivieren` }, { icon: 'trash', label: 'Löschen', a: 'planDel', id: p.id, del: true, aria: `${aria} löschen` }],
+    menu: [{ label: p.pinnedAt ? 'Nicht mehr anheften' : 'Oben anheften', a: 'planPin', id: p.id }, { label: 'Teilen', a: 'share', id: p.id }, { label: 'Plan archivieren', a: 'planArchive', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
+}
 function viewPlaene() {
-  const rows = S.plans.map(p => `<button class="item" data-a="go" data-r="plan:${p.id}"><span><span style="font:600 17px var(--serif)">${esc(p.name)}</span><br><span class="muted small">${p.days.length ? p.days.map(d => DAYS[d]).join(' · ') : 'ohne festen Tag'} · ${pl(p.items.length, 'Übung', 'Übungen')}</span></span><span class="muted">›</span></button>`).join('');
+  // Pinned first (in the order they were pinned), then the others; archived ones below, folded away.
+  const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt);
+  const rows = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...live.filter(p => !p.pinnedAt)].map(planRow).join('');
   return `<div class="head"><div><div class="eyebrow">Pläne</div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
-  ${rows ? `<div class="card"><div class="list">${rows}</div></div>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
+  ${rows ? `<div class="card"><div class="list">${rows}</div></div><p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
+  ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div><p class="note">Archivierte Pläne zählen nicht für Heute. Nach links wischen holt zurück oder löscht.</p>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
   <div class="cardrow" style="justify-content:center">${S.plans.length ? '<button class="link" data-a="splitshare">Pläne teilen</button>' : ''}<button class="link" data-a="planimport">Schablone einspielen</button></div>
   <p class="note" style="text-align:center">Für Trainingspartner: Übungen, Sätze und Tage gehen mit, die Gewichte trägt jeder selbst ein.</p>
-  <p class="note">Pläne wechseln sich ab: Fällt ein Tag aus, schlägt Heute einfach den nächsten vor.${S.settings.sundayRest ? ' Der Sonntag bleibt frei.' : ''}</p>`;
+  <p class="note" style="text-align:center">Pläne wechseln sich ab: Fällt ein Tag aus, schlägt Heute einfach den nächsten vor.${S.settings.sundayRest ? ' Der Sonntag bleibt frei.' : ''}</p>`;
 }
 
 function viewPlan(id) {
@@ -677,7 +741,10 @@ function viewPlan(id) {
   const gl = gLabels(p.items);
   const rows = p.items.map((i, n) => { const ex = exi(i.ex), prev = lastSets(i.ex);
     return `<div class="crow ${gl[n] ? 'grp' : ''}"><span>${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}<br><span class="muted small">${prev.length ? 'zuletzt ' + valText(ex, prev[0]) : 'noch nicht trainiert'}</span></span><span>${i.sets} × ${i.reps}${ex.type === 'zeit' ? ' s' : ''}<br><span class="small">Pause ${clock((i.rest || S.settings.rest) * 1000)}</span></span></div>`; }).join('');
-  return `<div class="topline"><button class="link" data-a="go" data-r="plaene">‹ Pläne</button><span class="cardrow"><button class="link" data-a="share" data-id="${p.id}">Teilen</button><button class="link" data-a="editPlan" data-id="${p.id}">Bearbeiten</button></span></div>
+  return `<div class="topline"><button class="link" data-a="go" data-r="plaene">‹ Pläne</button><span class="iconrow">${p.archivedAt ? '' : ibtn('pin', p.pinnedAt ? 'Lösen' : 'Anheften', 'planPin', p.id, !!p.pinnedAt)}${p.archivedAt ? ibtn('unarchive', 'Zurückholen', 'planRestore', p.id) : ibtn('archive', 'Archivieren', 'planArchive', p.id)}${ibtn('trash', 'Löschen', 'ask', p.id, null, 'delplan' + p.id)}</span></div>
+  ${ui.ask === 'delplan' + p.id ? `<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="planDel" data-id="${p.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : ''}
+  ${p.archivedAt ? `<p class="note">Archiviert. Der Plan zählt nicht für Heute; zurückholen geht oben.</p>` : ''}
+  <div class="cardrow" style="justify-content:flex-end;margin-top:-6px"><button class="link" data-a="share" data-id="${p.id}">Teilen</button><button class="link" data-a="editPlan" data-id="${p.id}">Bearbeiten</button></div>
   ${S.active ? `<div class="card"><h2>${esc(p.name)}</h2><p class="note">Es läuft schon ein Training.</p><button class="btn" data-a="resume">Laufendes Training fortsetzen</button></div>`
     : p.items.length ? trainCard(p, p.days.length ? joinDe(p.days.map(d => DAYS_LONG[d])) : 'Ohne festen Tag', false) : `<div class="card"><h2>${esc(p.name)}</h2><p class="note">Dieser Plan hat noch keine Übungen.</p><button class="btn ghost" data-a="editPlan" data-id="${p.id}">Übungen hinzufügen</button></div>`}
   ${rows ? `<div class="card"><div class="eyebrow">Übungen</div><div>${rows}</div></div>` : ''}`;
@@ -876,7 +943,9 @@ function recent() {
 }
 function rows(list, action) {
   const inUse = action === 'pick' && ui.pickFor !== 'goal' && ui.pickFor !== 'swap' ? new Set(ui.pickFor === 'plan' ? (ui.draft ? ui.draft.items.map(i => i.ex) : []) : (S.active ? S.active.exercises.map(E => E.ex) : [])) : null;
-  return `<div class="exlist">${list.map(e => `<button class="exrow" data-a="${action}" data-id="${e.id}" data-r="uebung:${e.id}"><span>${esc(e.name)}</span><span class="g">${inUse && inUse.has(e.id) ? `<span class="in">${ui.pickFor === 'plan' ? '✓ im Plan' : 'schon dabei'} · </span>` : ''}${e.gear}${e.own ? ' · eigene' : ''}</span></button>`).join('')}</div>`;
+  const row = e => `<button class="exrow" data-a="${action}" data-id="${e.id}" data-r="uebung:${e.id}"><span>${esc(e.name)}</span><span class="g">${inUse && inUse.has(e.id) ? `<span class="in">${ui.pickFor === 'plan' ? '✓ im Plan' : 'schon dabei'} · </span>` : ''}${e.gear}${e.own ? ' · eigene' : ''}</span></button>`;
+  // In the list of exercises (not when picking) one's own can be swiped away; earlier trainings keep them.
+  return `<div class="exlist">${list.map(e => action === 'go' && e.own ? swipeRow('ex-' + e.id, row(e), { left: [{ icon: 'trash', label: 'Löschen', a: 'exDel', id: e.id, del: true, aria: `„${esc(e.name)}“ löschen` }], menu: [{ label: 'Übung löschen', a: 'exDel', id: e.id, confirm: 'Ja, Übung löschen' }] }) : row(e)).join('')}</div>`;
 }
 function exResults(g, q, action) {
   q = q.trim().toLowerCase();
@@ -1017,7 +1086,8 @@ function viewTrainings() {
     const open = ui.expanded === w.id;
     const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => valText(ex, x)).join('<br>')}</span></div>`; }).join('')}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
     const wkm = w.sets.reduce((t, x) => t + (exi(x.ex).type === 'min' ? x.kg : 0), 0), allRun = w.sets.every(x => exi(x.ex).type === 'min');
-    return `<div><button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${Math.max(1, Math.round((w.end - w.start) / 60000))} Min. · ${allRun && wkm ? fmt(wkm) + ' km' : pl(w.sets.length, 'Satz', 'Sätze')}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>${detail}</div>`; }).join('')}</div></div>`).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
+    const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${Math.max(1, Math.round((w.end - w.start) / 60000))} Min. · ${allRun && wkm ? fmt(wkm) + ' km' : pl(w.sets.length, 'Satz', 'Sätze')}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
+    return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; }).join('')}</div></div>`).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
 }
 function viewVerlauf() {
   return `<div><div class="eyebrow">Verlauf</div><h1>Verlauf</h1></div>
@@ -1040,7 +1110,7 @@ function calMinutes(p) {
 }
 const icsEsc = t => String(t).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
 const icsFold = l => { const out = []; let rest = l; while (rest.length > 60) { out.push(rest.slice(0, 60)); rest = rest.slice(60); } out.push(rest); return out.join('\r\n '); };
-function calPlans() { return S.plans.filter(p => p.days.length && p.items.length); }
+function calPlans() { return S.plans.filter(p => p.days.length && p.items.length && !p.archivedAt); }
 function icsText(time) {
   const [h, m] = (time || '18:00').split(':').map(Number), pad = n => String(n).padStart(2, '0');
   const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
@@ -1097,7 +1167,7 @@ function viewMehr() {
     
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>
   <div class="card"><div class="eyebrow">Über Henoch Streiter</div><p class="sans small">Version ${__APP_VERSION__}${__PREVIEW__ ? ' · Vorschau' : ''} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
-    <p class="sans small muted">„Leide mit als ein guter Streiter Jesu Christi.“ 2. Timotheus 2,3</p></div>`;
+    <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div></div>`;
 }
 
 /* ---------- Blätter: Übung wählen, eigene Übung ---------- */
@@ -1177,6 +1247,8 @@ function render() {
   $('#actionbar').innerHTML = bar ? `<div class="actionbar"><div>${bar()}</div></div>` : '';
   document.body.classList.toggle('focus', FOCUS.includes(r) || r === 'setup');
   tabs(); restbar(); tick();
+  // Near the bottom the menu opens upwards, so the tab bar does not cover it (as in Henoch).
+  const ml = document.querySelector('.emenu-list'); if (ml) { const nav = document.querySelector('nav.tabs'), top = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight; if (ml.getBoundingClientRect().bottom > top - 8) ml.classList.add('up'); }
   const want = ['heute', 'plaene', 'uebungen', 'verlauf', 'mehr'].includes(r) ? '#' + r : '';
   if (want && location.hash !== want) { try { history.replaceState(null, '', want); } catch (e) {} }
 }
@@ -1227,7 +1299,22 @@ const A = {
   testSound: () => { primeAudio(); setTimeout(() => chime(true), 60); },
   // In der Claude-Vorschau (eingebettet) sind Dateien gesperrt; dort nur zeigen, was die Datei enthielte.
   calfile: () => { if (!calPlans().length) return; if (window.self !== window.top) { ui.sheet = 'cal'; sheet(); return; } download('streiter-trainingstage.ics', icsText(S.settings.calTime), 'text/calendar'); toast('Kalenderdatei erstellt. Öffne sie, um die Termine zu übernehmen.'); },
-  delW: d => { S.workouts = S.workouts.filter(w => w.id !== d.id); ui.ask = null; ui.expanded = null; save(); render(); toast('Training gelöscht'); },
+  delW: d => { S.workouts = S.workouts.filter(w => w.id !== d.id); ui.ask = null; ui.expanded = null; closeRow(); save(); render(); toast('Training gelöscht'); },
+  menu: d => { const k = ui.menu === d.k ? null : d.k; closeRow(); ui.menu = k; render(); },
+  menuAsk: d => { ui.menuAsk = +d.i; render(); },
+  menuClose: () => { closeRow(); render(); },
+  swAsk: d => { ui.swAsk = d.k; render(); },
+  planPin: d => {
+    const p = planById(d.id); if (!p) return; closeRow();
+    if (p.pinnedAt) { delete p.pinnedAt; toast('Nicht mehr angeheftet'); }
+    else if (S.plans.filter(x => x.pinnedAt && !x.archivedAt).length >= PIN_MAX) toast('Oben stehen schon drei Pläne. Löse zuerst einen davon.');
+    else { p.pinnedAt = Date.now(); toast('Steht jetzt oben in den Plänen'); }
+    save(); render();
+  },
+  planArchive: d => { const p = planById(d.id); if (!p) return; closeRow(); p.archivedAt = Date.now(); delete p.pinnedAt; save(); render(); toast('Plan archiviert – unten unter „Archiviert“'); },
+  planRestore: d => { const p = planById(d.id); if (!p) return; closeRow(); delete p.archivedAt; save(); render(); toast('Plan zurückgeholt'); },
+  planDel: d => { closeRow(); ui.ask = null; S.plans = S.plans.filter(p => p.id !== d.id); save(); if (route.startsWith('plan:')) go('plaene'); else render(); toast('Plan gelöscht'); },
+  exDel: d => { const c = S.custom.find(x => x.id === d.id); if (c) c.hidden = true; closeRow(); save(); render(); toast('Übung gelöscht'); },
   newPlan: () => { ui.draft = { id: 'neu', name: '', days: [], items: [] }; ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   editPlan: d => { ui.draft = JSON.parse(JSON.stringify(planById(d.id))); ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   pday: d => { const k = +d.k, x = ui.draft.days; ui.draft.days = (x.includes(k) ? x.filter(v => v !== k) : x.concat(k)).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)); render(); },
@@ -1367,7 +1454,7 @@ const A = {
     else { if (w.goals.includes(d.k)) w.goals = w.goals.filter(x => x !== d.k); else if (w.goals.length >= 3) { toast('Höchstens drei Ziele'); return; } else w.goals.push(d.k); }
     render();
   },
-  wday: d => { const k = +d.k, x = ui.wiz.days; ui.wiz.days = x.includes(k) ? x.filter(v => v !== k) : x.concat(k); render(); },
+  wday: d => { const k = +d.k, f = d.f === 'runDays' ? 'runDays' : 'days', x = ui.wiz[f] || []; ui.wiz[f] = x.includes(k) ? x.filter(v => v !== k) : x.concat(k); render(); },
   theme: d => { S.settings.theme = d.k; applyTheme(d.k); save(); render(); },
   wstep: d => { const el = $('#wval'); const v = Math.round((num(el ? el.value : ui.wVal) + +d.d * 0.1) * 10) / 10; ui.wVal = v; if (el) el.value = fmt1(v); },
   wedit: () => { ui.wEdit = true; render(); },
@@ -1380,6 +1467,44 @@ const A = {
 };
 
 /* ---------- Ereignisse ---------- */
+/* The swipe itself (as useSwipeActions in Henoch): only a sideways move counts, so the page still scrolls. */
+let swS = null, swMoved = false;
+document.addEventListener('pointerdown', e => {
+  swMoved = false;
+  const line = e.target.closest && e.target.closest('.swipe-line');
+  if (!line || e.target.closest('.emenu') || (e.pointerType === 'mouse' && e.button !== 0)) { swS = null; return; }
+  const row = line.parentElement, W = +row.dataset.w;
+  swS = { x: e.clientX, y: e.clientY, id: e.pointerId, row, line, W, base: ui.swiped === row.dataset.swipe ? -W : 0, active: false, at: 0, pin: !!row.dataset.pinA };
+});
+document.addEventListener('pointermove', e => {
+  const s = swS; if (!s || e.pointerId !== s.id) return;
+  const dx = e.clientX - s.x;
+  if (!s.active) {
+    if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.5) return;
+    s.active = true; s.line.classList.add('is-swiping');
+    try { s.line.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  swMoved = true;
+  s.at = Math.max(-s.W, Math.min(s.pin ? 88 : 0, s.base + dx));
+  s.line.style.transform = `translateX(${s.at}px)`;
+  s.row.classList.toggle('is-moving', s.at !== 0); s.row.classList.toggle('is-left', s.at < 0);
+});
+document.addEventListener('pointerup', () => {
+  const s = swS; swS = null; if (!s || !s.active) return;
+  s.line.classList.remove('is-swiping');
+  if (s.pin && s.at > 88 * 0.6) { A[s.row.dataset.pinA]({ id: s.row.dataset.pinId }); return; }
+  const key = s.row.dataset.swipe, open = s.at < -s.W / 2;
+  if (ui.swiped !== key || !open) ui.swAsk = null;
+  ui.swiped = open ? key : null; ui.menu = null; render();
+});
+document.addEventListener('pointercancel', () => { if (swS && swS.active) { swS = null; render(); } else swS = null; });
+// After a swipe the tap that follows is swallowed; a tap on an open row closes it; a tap outside an open menu closes the menu.
+document.addEventListener('click', e => {
+  if (swMoved) { swMoved = false; e.stopPropagation(); e.preventDefault(); return; }
+  const line = e.target.closest('.swipe-line');
+  if (line && ui.swiped === line.parentElement.dataset.swipe && !e.target.closest('.emenu')) { e.stopPropagation(); e.preventDefault(); closeRow(); render(); return; }
+  if (ui.menu && !e.target.closest('.emenu')) { ui.menu = null; ui.menuAsk = null; if (!e.target.closest('[data-a]')) render(); }
+}, true);
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return;
   if (b.classList.contains('sheet') && ev.target.closest('[data-stop]')) return;

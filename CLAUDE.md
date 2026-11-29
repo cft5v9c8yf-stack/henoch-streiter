@@ -36,13 +36,13 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 12. **Nur gemeinfreie Texte**, wortgetreu. *Ausnahme auf ausdrücklichen Wunsch (29.11.2026):* das
     Friedensgebet „Vor der Übung“ (Frankreich 1912); die Rechte der deutschen Fassung sind noch zu klären
     (`docs/backlog.md`).
-- **Bibelworte** Wort für Wort gegen Luther 1912 (`src/content/scripture.source.test.ts`, mit `LUT1912_DIR`).
+- **Bibelworte** Wort für Wort gegen Luther 1912 (`src/app/streiter.test.ts` und `src/content/weeklyVerses.source.test.ts`, mit `LUT1912_DIR`).
 - **Geistliche Texte schreibt Claude nicht.** Fehlt ein Text, steht ein Platzhalter `[TEXT VON ANDREAS: …]`.
 
 ## Sprache und Ton
 
 15. Oberfläche Deutsch, Anrede **du**. Code, Bezeichner und Kommentare Englisch.
-16. Nüchtern, warm, ohne Motivationsvokabular und ohne Emojis (`src/domain/rules.test.ts` prüft es).
+16. Nüchtern, warm, ohne Motivationsvokabular und ohne Emojis (`src/app/streiter.test.ts` prüft es).
 17. Knöpfe sagen, was passiert („Satz abschließen“, „Training abschließen“).
 19. Fürwörter für Gott in eigenen Texten groß; Zitate wie in der Quelle.
 
