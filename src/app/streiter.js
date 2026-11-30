@@ -696,7 +696,7 @@ function viewHeute() {
     main = `<div class="card"><div class="eyebrow rub">Sonntagsruhe</div><h2>Heute ruht das Training.</h2><p class="sans muted small">Die Pläne lassen den Sonntag aus.</p></div>`;
   } else if (sug) {
     const t = keyOf(now), mv = movedTo(sug.plan.id, t), nd = nextDay(), canMove = sug.diff === 0 && plansOn(t).includes(sug.plan);
-    main = trainCard(sug.plan, sug.why + (mv && sug.diff === 0 ? ` · verschoben ${fromDay(mv.from)}` : '')) + `<div class="day-acts">${canMove ? `<div class="cardrow"><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~${nd}">Auf ${dayName(nd)} verschieben</button><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~">Ausfallen lassen</button></div>` : ''}<button class="link" data-a="go" data-r="plaene">Anderen Plan wählen</button></div>`;
+    main = trainCard(sug.plan, sug.why) + `<div class="day-acts">${canMove ? `<div class="cardrow"><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~${nd}">Auf ${dayName(nd)} verschieben</button><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~">Ausfallen lassen</button></div>` : ''}<button class="link" data-a="go" data-r="plaene">Anderen Plan wählen</button></div>`;
   } else {
     main = `<div class="card"><h2>Noch kein Plan.</h2><p class="sans muted small">Lege einen Plan an oder beginne einfach.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn small ghost" data-a="newPlan">Plan anlegen</button><button class="btn small ghost" data-a="startEmpty">Leeres Training</button></div></div>`;
   }
@@ -719,8 +719,6 @@ function viewHeute() {
 }
 
 /* ---------- Wochenübersicht: der Streifen der Woche wie Henochs Gewohnheiten, darunter die Trainings des Tages ---------- */
-// „vom Montag“, but „von heute“.
-const fromDay = k => { const n = dayName(k); return /^(heute|morgen|gestern)$/.test(n) ? `von ${n}` : `vom ${n}`; };
 const dayName = k => { const d = new Date(k + 'T12:00:00'), t = keyOf(new Date()); return k === t ? 'heute' : k === addDaysKey(t, 1) ? 'morgen' : k === addDaysKey(t, -1) ? 'gestern' : DAYS_LONG[d.getDay()]; };
 function weekCard() {
   const t = keyOf(new Date()), mon = addDaysKey(t, -((new Date().getDay() + 6) % 7)), week = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(mon, i));
@@ -737,10 +735,10 @@ function weekCard() {
         .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > week[6] ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
         .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
       const quick = sel === t ? nextDay() : sel < t ? t : null;
-      return `<div class="wk-row"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">${mv ? `verschoben ${fromDay(mv.from)}` : 'geplant'}</span></span></button>${quick ? `<button class="wk-pill" data-a="wkMove" data-id="${p.id}~${from}~${quick}" aria-label="${esc(p.name)} auf ${dayName(quick)} verschieben">Auf ${dayName(quick)}</button>` : ''}${emenu('wk-' + p.id, items)}</div>`; }))
-    // Moved away from this day, or left out (a move with no day): it says so, and can come back. Left out is no verdict.
-    .concat((S.moves || []).filter(m => m.from === sel && m.to !== sel).map(m => ({ m, p: S.plans.find(x => x.id === m.id) })).filter(x => x.p && !x.p.archivedAt && !doneIds.has(x.p.id)).map(({ m, p }) =>
-      `<div class="wk-row is-moved"><button class="wk-item" ${m.to ? `data-a="wkday" data-k="${m.to}"` : `data-a="go" data-r="plan:${p.id}"`}><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">${m.to ? `verschoben auf ${dayName(m.to)}` : 'fällt aus'}</span></span></button>${emenu('wkm-' + p.id, [{ label: m.to ? `Zurück auf ${dayName(sel)}` : 'Wieder einplanen', a: 'wkMove', id: `${p.id}~${sel}~${sel}` }])}</div>`)).join('');
+      return `<div class="wk-row"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">geplant</span></span></button>${quick ? `<button class="wk-pill" data-a="wkMove" data-id="${p.id}~${from}~${quick}" aria-label="${esc(p.name)} auf ${dayName(quick)} verschieben">Auf ${dayName(quick)}</button>` : ''}${emenu('wk-' + p.id, items)}</div>`; }))
+    // Left out (a move with no day): it says so quietly, and can be planned again. No verdict. Moved ones stand only on their new day.
+    .concat((S.moves || []).filter(m => m.from === sel && !m.to).map(m => ({ m, p: S.plans.find(x => x.id === m.id) })).filter(x => x.p && !x.p.archivedAt && !doneIds.has(x.p.id)).map(({ m, p }) =>
+      `<div class="wk-row is-moved"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">fällt aus</span></span></button>${emenu('wkm-' + p.id, [{ label: 'Wieder einplanen', a: 'wkMove', id: `${p.id}~${sel}~${sel}` }])}</div>`)).join('');
   const d = new Date(sel + 'T12:00:00'), title = sel === t ? 'Heute' : sel === addDaysKey(t, 1) ? 'Morgen' : sel === addDaysKey(t, -1) ? 'Gestern' : `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
   return `<section class="wk"><h3 class="wk-h">Wochenübersicht</h3><div class="card"><div class="day-strip" role="group" aria-label="Tag der Woche wählen">${strip}</div>
     <h4 class="wk-day">${title}</h4>${rows ? `<div>${rows}</div>` : `<p class="sans muted small">${rest(sel) ? 'Sonntagsruhe. Die Pläne lassen den Sonntag aus.' : 'Kein Training geplant.'}</p>`}</div></section>`;
