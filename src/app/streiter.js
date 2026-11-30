@@ -525,8 +525,9 @@ function weightCard() {
     <div class="wrow"><div class="wnum"><b>${last ? fmt1(last.kg) : '–'}</b><span> kg</span><div class="sans small muted">Ø 7 Tage: ${avg != null ? fmt1(avg) + ' kg' : '–'}</div>${trend ? `<div class="sans small" style="font-weight:600">Tendenz: ${trend}</div>` : ''}</div>${sparkline(ws.filter(w => w.d >= addDaysKey(today, -29)))}</div>
     ${entry}</div>`;
 }
-function fold(id, title, sum, body, cls) {
-  return `<details class="fold ${cls || ''}" data-fold="${id}" ${S.settings.folds[id] ? 'open' : ''}><summary><span>${title}</span><span class="sum">${sum || ''}</span></summary><div class="fold-body">${body}</div></details>`;
+function fold(id, title, sum, body, cls, openFirst) {
+  const open = S.settings.folds[id] === undefined ? !!openFirst : S.settings.folds[id];
+  return `<details class="fold ${cls || ''}" data-fold="${id}" ${open ? 'open' : ''}><summary><span>${title}</span><span class="sum">${sum || ''}</span></summary><div class="fold-body">${body}</div></details>`;
 }
 function remaining() {
   let secs = 0, done = 0; const ord = order(), total = ord.length;
@@ -1037,8 +1038,8 @@ const GICON = {
   Ausdauer: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 12.5h3.2l1.6-3 2.2 6 1.5-3h4.5" stroke="var(--hl)" stroke-width="2.2"/></svg>',
   Eigene: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M12 8v8M8 12h8" stroke="var(--hl)" stroke-width="2.4"/></svg>'
 };
-function tiles(sel, action) {
-  return `<div class="gtiles" role="group" aria-label="Nach Muskelgruppe filtern">${TILES.map(g => `<button class="gtile" data-a="${action}" data-g="${g}" aria-pressed="${sel === g}"><span class="ic">${GICON[g]}</span>${g}</button>`).join('')}</div>`;
+function tiles(sel, action, only) {
+  return `<div class="gtiles" role="group" aria-label="Nach Muskelgruppe filtern">${(only || TILES).map(g => `<button class="gtile" data-a="${action}" data-g="${g}" aria-pressed="${sel === g}"><span class="ic">${GICON[g]}</span>${g}</button>`).join('')}</div>`;
 }
 function recent() {
   const out = [];
@@ -1075,18 +1076,8 @@ function viewUebung(id) {
   const ex = exi(id);
   const hist = S.workouts.filter(w => w.sets.some(s => s.ex === id)).map(w => { const s = w.sets.filter(x => x.ex === id); return { w, s, best: Math.max(...s.map(x => e1rm(x.kg, x.reps))), top: s.reduce((a, b) => (b.kg > a.kg || (b.kg === a.kg && b.reps > a.reps)) ? b : a) }; });
   const weighted = ex.type === 'gew' && hist.some(h => h.top.kg > 0);
-  let chart = '';
-  if (hist.length >= 2 && weighted) {
-    const vals = hist.map(h => h.best), lo = Math.floor(Math.min(...vals) / 5) * 5, hi = Math.max(Math.ceil(Math.max(...vals) / 5) * 5, lo + 5);
-    const X = i => 44 + i * (276 / (hist.length - 1)), Y = v => 140 - (v - lo) / (hi - lo) * 110;
-    const first = new Date(hist[0].w.start), last = new Date(hist[hist.length - 1].w.start);
-    chart = `<div class="card"><p class="sans muted small">Geschätztes Maximum für eine Wiederholung (kg)</p>
-      <svg class="chart" viewBox="0 0 340 170" role="img" aria-label="Verlauf ${esc(ex.name)}">
-      <g stroke="var(--rule)"><line x1="44" x2="330" y1="30" y2="30"/><line x1="44" x2="330" y1="85" y2="85"/><line x1="44" x2="330" y1="140" y2="140"/></g>
-      <g font-family="Source Sans 3, sans-serif" font-size="11" fill="var(--muted)"><text x="36" y="34" text-anchor="end">${fmt(hi)}</text><text x="36" y="89" text-anchor="end">${fmt((hi + lo) / 2)}</text><text x="36" y="144" text-anchor="end">${fmt(lo)}</text>
-      <text x="44" y="162">${first.getDate()}. ${MON[first.getMonth()]}</text><text x="330" y="162" text-anchor="end">${last.getDate()}. ${MON[last.getMonth()]}</text></g>
-      <polyline points="${vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>${vals.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="var(--accent)"/>`).join('')}</svg></div>`;
-  }
+  // Its curves with the measures chosen for it, over all trainings.
+  const chart = hist.length ? `<div class="card">${exChart(id, 0)}</div>` : '';
   const heavy = weighted ? hist.map(h => ({ ...h.top, d: new Date(h.w.start) })).reduce((a, b) => (b.kg > a.kg || (b.kg === a.kg && b.reps > a.reps)) ? b : a) : null;
   const rows = hist.slice().reverse().map(h => `<div class="row sans"><span>${short(new Date(h.w.start))}</span><span class="num">${h.s.length} × ${valText(ex, h.top)}</span></div>`).join('');
   let own = '';
@@ -1103,12 +1094,11 @@ function viewUebung(id) {
 }
 
 const METRICS = { gew: 'Gewicht', wdh: 'Wiederholungen', vol: 'Volumen', max: 'Maximum' };
-const METRICS_SHORT = { gew: 'Gewicht', wdh: 'Wdh.', vol: 'Volumen', max: 'Maximum' };
 const RANGES = { '4w': ['4 Wochen', 28], '3m': ['3 Monate', 91], '1j': ['1 Jahr', 365], alle: ['Alles', 0] };
 const METRIC_HINT = { gew: 'schwerster Satz je Training', wdh: 'meiste Wiederholungen in einem Satz', vol: 'Gewicht × Wiederholungen, alle Sätze eines Trainings', max: 'geschätzt für eine Wiederholung' };
 function since() { const days = RANGES[S.settings.chart.range][1]; return days ? Date.now() - days * 864e5 : 0; }
-function series(exId, metric) {
-  const ex = exi(exId), t0 = since();
+function series(exId, metric, from) {
+  const ex = exi(exId), t0 = from == null ? since() : from;
   return S.workouts.filter(w => w.start >= t0 && w.sets.some(s => s.ex === exId)).sort((a, b) => a.start - b.start).map(w => {
     const ss = w.sets.filter(s => s.ex === exId);
     const v = ex.type === 'min' ? (metric === 'wdh' ? Math.max(...ss.map(s => s.reps)) : metric === 'vol' ? ss.reduce((t, s) => t + s.kg, 0) : Math.max(...ss.map(s => s.kg)))
@@ -1150,30 +1140,57 @@ function exCandidates() {
   const n = {}; S.workouts.forEach(w => new Set(w.sets.map(s => s.ex)).forEach(e => n[e] = (n[e] || 0) + 1));
   return Object.keys(n).sort((a, b) => n[b] - n[a]);
 }
+// The curves of one exercise with the measures chosen for it (the same in „Verlauf“ and on the exercise's page).
+function exChart(id, from) {
+    const ex = exi(id), run = ex.type === 'min', opts = metricOpts(ex, id), chosen = metricsFor(id);
+    const parts = chosen.map(m => {
+      let metric = m, note = '';
+      if (!run && metric !== 'wdh' && !series(id, metric, from).length && series(id, 'wdh', from).length) { metric = 'wdh'; if (ex.type === 'gew') note = 'Ohne Gewicht erfasst, darum hier die Wiederholungen.'; }
+      const unit = run ? (metric === 'wdh' ? 'Min.' : 'km') : metric === 'wdh' ? amountLabel(ex) : 'kg', pts = series(id, metric, from);
+      let body;
+      if (pts.length < 2) body = `<p class="note">${pts.length ? 'Ein Training in diesem Zeitraum; für einen Verlauf braucht es mindestens zwei.' : 'Kein Training mit dieser Übung in diesem Zeitraum.'}</p>`;
+      else {
+        const first = pts[0].v, last = pts[pts.length - 1].v, best = Math.max(...pts.map(p => p.v)), diff = Math.round((last - first) * 100) / 100;
+        body = `<div class="figs"><span><b>${fmt(first)}</b><span class="muted">Anfang</span></span><span><b>${fmt(last)}</b><span class="muted">zuletzt</span></span><span><b>${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmt(Math.abs(diff))}</b><span class="muted">Unterschied</span></span><span><b>${fmt(best)}</b><span class="muted">höchster</span></span></div>
+      ${lineChart(pts, unit, ex.name + ', ' + (opts[m] || METRICS[metric]))}`;
+      }
+      const label = run ? (metric === 'wdh' ? 'Dauer in Min.' : 'Strecke in km') : (metric === 'wdh' ? (ex.type === 'zeit' ? 'Sekunden' : 'Wiederholungen') : METRICS[metric] + ' in kg');
+      return `<div class="msec"><div class="row"><span class="eyebrow">${label}</span><span class="sans muted small">${pts.length}×</span></div><p class="mhint">${run ? (metric === 'wdh' ? 'Minuten je Lauf' : 'Kilometer je Lauf') : METRIC_HINT[metric]}</p>${note ? `<p class="note">${note}</p>` : ''}${body}</div>`;
+    }).join('');
+    const pick = Object.keys(opts).length > 1 ? `<div class="seg mseg" role="group" aria-label="Kennzahlen für ${esc(ex.name)}">${Object.entries(opts).map(([k, v]) => `<button data-a="cmet" data-id="${id}" data-k="${k}" aria-pressed="${chosen.includes(k)}">${v}</button>`).join('')}</div>` : '';
+  return pick + parts;
+}
+// The measures that fit an exercise; with body weight or on time only where weights were entered.
+function metricOpts(ex, id) {
+  const kg = S.workouts.some(w => w.sets.some(s => s.ex === id && s.kg > 0));
+  if (ex.type === 'min') return { gew: 'Strecke', wdh: 'Dauer' };
+  if (ex.type === 'zeit') return kg ? { wdh: 'Sekunden', gew: 'Gewicht' } : { wdh: 'Sekunden' };
+  if (ex.type === 'koerper') return kg ? { wdh: 'Wdh.', gew: 'Gewicht', vol: 'Volumen' } : { wdh: 'Wdh.' };
+  return { gew: 'Gewicht', wdh: 'Wdh.', vol: 'Volumen', max: 'Maximum' };
+}
+function metricsFor(id) {
+  const opts = metricOpts(exi(id), id), l = ((S.settings.chart.by || {})[id] || []).filter(k => k in opts);
+  return l.length ? l : [Object.keys(opts)[0]];
+}
 function viewAuswertung() {
-  const c = S.settings.chart, t0 = since(), inRange = S.workouts.filter(w => w.start >= t0);
+  // Also after restoring an older backup: the chart settings, with the measures chosen per exercise.
+  const c = S.settings.chart = S.settings.chart || { ex: [], metric: 'gew', range: '3m' }; c.by = c.by || {};
+  const t0 = since(), inRange = S.workouts.filter(w => w.start >= t0);
   // Nur Übungen mit eigenen Trainings; fehlt jede, die zwei häufigsten.
   const cand = exCandidates(); c.ex = c.ex.filter(id => cand.includes(id)); if (!c.ex.length) c.ex = cand.slice(0, 2);
   const sets = inRange.reduce((t, w) => t + w.sets.length, 0), vol = inRange.reduce((t, w) => t + w.sets.reduce((u, s) => u + (exi(s.ex).type === 'min' ? 0 : s.kg * s.reps), 0), 0);
-  const seg = (map, cur, action) => `<div class="seg" role="group">${Object.entries(map).map(([k, v]) => `<button data-a="${action}" data-k="${k}" aria-pressed="${cur === k}">${Array.isArray(v) ? v[0] : v}</button>`).join('')}</div>`;
-  const chips = exCandidates().map(id => `<button class="pick" data-a="cex" data-id="${id}" aria-pressed="${c.ex.includes(id)}">${esc(exi(id).name)}</button>`).join('');
-  const charts = c.ex.map(id => {
-    const ex = exi(id); let metric = c.metric, note = '';
-    const run = ex.type === 'min';
-    if (!run && metric !== 'wdh' && !series(id, metric).length && series(id, 'wdh').length) { metric = 'wdh'; if (ex.type === 'gew') note = 'Ohne Gewicht erfasst, darum hier die Wiederholungen.'; }
-    const unit = run ? (metric === 'wdh' ? 'Min.' : 'km') : metric === 'wdh' ? amountLabel(ex) : 'kg', pts = series(id, metric);
-    let body;
-    if (pts.length < 2) body = `<p class="note">${pts.length ? 'Ein Training in diesem Zeitraum; für einen Verlauf braucht es mindestens zwei.' : 'Kein Training mit dieser Übung in diesem Zeitraum.'}</p>`;
-    else {
-      const first = pts[0].v, last = pts[pts.length - 1].v, best = Math.max(...pts.map(p => p.v)), diff = Math.round((last - first) * 100) / 100;
-      body = `<div class="figs"><span><b>${fmt(first)}</b><span class="muted">Anfang</span></span><span><b>${fmt(last)}</b><span class="muted">zuletzt</span></span><span><b>${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmt(Math.abs(diff))}</b><span class="muted">Unterschied</span></span><span><b>${fmt(best)}</b><span class="muted">höchster</span></span></div>
-      ${lineChart(pts, unit, ex.name + ', ' + METRICS[metric])}`;
-    }
-    return `<div class="card"><div class="row"><h2>${esc(ex.name)}</h2><span class="sans muted small">${run ? (metric === 'wdh' ? 'Dauer in Min.' : 'Strecke in km') : METRICS[metric] + (unit === 'kg' ? ' in kg' : '')} · ${pts.length}×</span></div>${note ? `<p class="note">${note}</p>` : ''}${body}</div>`;
-  }).join('');
-  const names = c.ex.map(id => exi(id).name), sumTxt = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ' +' + (names.length - 2) : ''}${names.length ? ' · ' : ''}${METRICS[c.metric]} · ${RANGES[c.range][0]}`;
-  const body = `<div class="eyebrow">Übungen, bis zu vier</div><div class="chips">${chips || '<p class="note">Noch keine Trainings.</p>'}</div>
-  <div class="eyebrow" style="margin-top:6px">Kennzahl</div>${seg(METRICS_SHORT, c.metric, 'cmetric')}<p class="note">${METRICS[c.metric]}: ${METRIC_HINT[c.metric]}.</p>
+  const seg = (map, cur, action) => `<div class="seg" role="group">${Object.entries(map).map(([k, v]) => `<button data-a="${action}" data-k="${k}" aria-pressed="${Array.isArray(cur) ? cur.includes(k) : cur === k}">${Array.isArray(v) ? v[0] : v}</button>`).join('')}</div>`;
+  // The exercises by muscle group, as in „Übungen“: a filter of the groups trained, then the names, A to Z.
+  const have = TILES.filter(g => g === 'Alle' || cand.some(id => g === 'Eigene' ? exi(id).own : exi(id).group === g)), cg = have.includes(ui.cg) ? ui.cg : 'Alle';
+  const chip = id => `<button class="pick" data-a="cex" data-id="${id}" aria-pressed="${c.ex.includes(id)}">${esc(exi(id).name)}</button>`, az = l => l.sort((a, b) => exi(a).name.localeCompare(exi(b).name, 'de'));
+  const chips = !cand.length ? '' : cg === 'Alle'
+    ? GROUPS.concat(['Sonstiges']).map(g => { const l = az(cand.filter(id => exi(id).group === g)); return l.length ? `<div class="sec">${g}</div><div class="chips">${l.map(chip).join('')}</div>` : ''; }).join('')
+    : `<div class="chips" style="margin-top:6px">${az(cand.filter(id => cg === 'Eigene' ? exi(id).own : exi(id).group === cg)).map(chip).join('')}</div>`;
+  // One card per exercise, each with its own measures (chosen in the card); one curve per measure.
+  const charts = c.ex.map(id => `<div class="card"><h2>${esc(exi(id).name)}</h2>${exChart(id)}</div>`).join('');
+  const names = c.ex.map(id => exi(id).name), sumTxt = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ' +' + (names.length - 2) : ''}${names.length ? ' · ' : ''}${RANGES[c.range][0]}`;
+  const body = `<div class="eyebrow">Übungen, bis zu vier</div>${chips ? `${have.length > 2 ? tiles(cg, 'cgroup', have) : ''}<div>${chips}</div>` : '<p class="note">Noch keine Trainings.</p>'}
+  <p class="note">Die Kennzahlen wählst du in jeder Übung selbst, auch mehrere.</p>
   <div class="eyebrow" style="margin-top:6px">Zeitraum</div>${seg(RANGES, c.range, 'crange')}`;
   const mon = dayStart(new Date()); mon.setDate(mon.getDate() - ((new Date().getDay() + 6) % 7));
   const wk = S.workouts.filter(w => w.start >= mon.getTime()), wmin = wk.reduce((t, w) => t + wMin(w), 0);
@@ -1184,13 +1201,20 @@ function viewAuswertung() {
   ${charts || '<p class="note">Öffne „Auswahl“ und wähle eine Übung.</p>'}`;
 }
 function viewTrainings() {
-  const byWeek = new Map();
-  S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => { const d = new Date(w.start), k = `${d.getFullYear()}-${isoWeek(d)}`; if (!byWeek.has(k)) byWeek.set(k, { n: isoWeek(d), list: [] }); byWeek.get(k).list.push(w); });
-  return [...byWeek.values()].map(g => `<div class="eyebrow" style="margin-top:6px">Woche ${g.n}</div><div class="card"><div class="list">${g.list.map(w => {
+  // By month, each to fold up; the latest open at first. Inside, the weeks as before.
+  const byMonth = new Map();
+  S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => { const d = new Date(w.start), k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (!byMonth.has(k)) byMonth.set(k, { d, list: [] }); byMonth.get(k).list.push(w); });
+  const row = w => {
     const open = ui.expanded === w.id;
     const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => valText(ex, x)).join('<br>')}</span></div>`; }).join('')}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
     const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
-    return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; }).join('')}</div></div>`).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
+    return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; };
+  return [...byMonth.entries()].map(([k, g], i) => {
+    const weeks = new Map(); g.list.forEach(w => { const d = new Date(w.start), wk = `${d.getFullYear()}-${isoWeek(d)}`; if (!weeks.has(wk)) weeks.set(wk, { n: isoWeek(d), list: [] }); weeks.get(wk).list.push(w); });
+    const mins = g.list.reduce((t, w) => t + wMin(w), 0), km = g.list.reduce((t, w) => t + w.sets.reduce((u, x) => u + (exi(x.ex).type === 'min' ? num(x.kg) : 0), 0), 0);
+    const body = [...weeks.values()].map(wk => `<div class="eyebrow tweek">Woche ${wk.n}</div><div class="list">${wk.list.map(row).join('')}</div>`).join('');
+    return fold('tm-' + k, `${MONTHS[g.d.getMonth()]} ${g.d.getFullYear()}`, `${pl(g.list.length, 'Training', 'Trainings')} · ${mins} Min.${km ? ' · ' + fmt(km) + ' km' : ''}`, body, '', i === 0);
+  }).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
 }
 function viewVerlauf() {
   return `<div><h1>Verlauf</h1></div>
@@ -1574,7 +1598,9 @@ const A = {
   vtab: d => { ui.vtab = d.k; render(); },
   trainingsTab: () => { ui.vtab = 'trainings'; go('verlauf'); },
   cex: d => { const c = S.settings.chart; if (c.ex.includes(d.id)) c.ex = c.ex.filter(x => x !== d.id); else { c.ex.push(d.id); if (c.ex.length > 4) c.ex.shift(); } save(); render(); },
-  cmetric: d => { S.settings.chart.metric = d.k; save(); render(); },
+  cgroup: d => { ui.cg = d.g; render(); },
+  // The measures of one exercise, switched on and off; one always stays.
+  cmet: d => { const c = S.settings.chart, opts = metricOpts(exi(d.id), d.id), l = metricsFor(d.id); c.by = c.by || {}; c.by[d.id] = l.includes(d.k) ? (l.length > 1 ? l.filter(x => x !== d.k) : l) : Object.keys(opts).filter(x => l.includes(x) || x === d.k); save(); render(); },
   crange: d => { S.settings.chart.range = d.k; save(); render(); },
   expand: d => { ui.expanded = ui.expanded === d.id ? null : d.id; render(); },
   toggle: d => { S.settings[d.k] = !S.settings[d.k]; save(); render(); },

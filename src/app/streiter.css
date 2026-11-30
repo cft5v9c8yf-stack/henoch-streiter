@@ -156,6 +156,10 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
 /* Wochenübersicht, as Henoch's habits (pages.css .day-strip, .wa-tick): a strip of the week, the trainings of the chosen day. */
 .wk { display: grid; gap: 8px; }
+/* One exercise, several measures: each with its own small heading, a line between them. */
+.msec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.card > h2 + .msec, .mseg + .msec, .card > .msec:first-child { border-top: 0; padding-top: 2px; }
+.mhint { margin: -6px 0 0; font: 0.75rem var(--sans); color: var(--muted); }
 /* Beside a plan in the list: when it was last trained. */
 .plast { flex: none; text-align: right; font: 13px/1.35 var(--sans); color: var(--muted); white-space: nowrap; }
 /* Under the card of today's plan: moving and leaving out together, choosing another plan below. */
@@ -209,6 +213,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .fold[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
 .fold > summary .sum { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 14px; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold-body { padding: 0 16px 14px; display: grid; gap: 8px; }
+.fold-body > .tweek { margin-top: 6px; }
 .fold.flat { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
 .fold.flat > summary { padding: 10px 0 4px; }
 .fold.flat .fold-body { padding: 0 0 2px; }
