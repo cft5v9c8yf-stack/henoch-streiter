@@ -626,7 +626,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.40';
+const VERSION = 'Vorschau 0.41';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1162,12 +1162,10 @@ function viewPlaene() {
   const top = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...rest.filter(p => !p.group)].map(planRow).join('');
   const groups = planGroups(rest).map(g => { const l = rest.filter(p => p.group === g); return fold('pg-' + esc(g), esc(g), '', `<div class="list">${l.map(planRow).join('')}</div><button class="link" style="justify-self:start" data-a="groupEdit" data-k="${esc(g)}">Gruppe bearbeiten</button>`, 'pgroup', true); }).join('');
   return `<div class="head"><div><h1>Pläne</h1></div><div class="head-acts">${S.plans.some(p => !p.archivedAt) ? '<button class="btn small ghost" data-a="groupEdit" data-k="">Neue Gruppe</button>' : ''}<button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div></div>
-  ${top || groups ? `${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}<p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
-  ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div><p class="note">Archivierte Pläne zählen nicht für Heute. Nach links wischen holt zurück oder löscht.</p>`) : ''}
+  ${top || groups ? `${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
+  ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
-  <div class="cardrow" style="justify-content:center">${S.plans.length ? '<button class="link" data-a="splitshare">Pläne teilen</button>' : ''}<button class="link" data-a="planimport">Schablone einspielen</button></div>
-  <p class="note" style="text-align:center">Für Trainingspartner: Übungen, Sätze und Tage gehen mit, die Gewichte trägt jeder selbst ein.</p>
-  <p class="note" style="text-align:center">Pläne wechseln sich ab: Fällt ein Tag aus, schlägt Heute einfach den nächsten vor.${S.settings.sundayRest ? ' Der Sonntag bleibt frei.' : ''}</p>`;
+  <div class="cardrow" style="justify-content:center">${S.plans.length ? '<button class="link" data-a="splitshare">Pläne teilen</button>' : ''}<button class="link" data-a="planimport">Schablone einspielen</button></div>`;
 }
 
 function viewPlan(id) {
