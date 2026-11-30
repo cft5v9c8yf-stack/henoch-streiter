@@ -1097,7 +1097,7 @@ function swipeRow(key, inner, o) {
     ? `<button class="swipe-btn is-delete is-asking" data-a="${b.a}" data-id="${b.id}" aria-label="Ja, ${b.aria}"><span>Ja, löschen</span></button>`
     : `<button class="swipe-btn${b.del ? ' is-delete' : ''}" data-a="${b.del ? 'swAsk' : b.a}" data-k="${key}" data-id="${b.id}" aria-label="${b.aria}" tabindex="${rev ? 0 : -1}">${aico(b.icon)}<span>${b.label}</span></button>`).join('');
   return `<div class="swipe${rev ? ' is-left' : ''}${ui.menu === key ? ' is-menu' : ''}" data-swipe="${key}" data-w="${W}"${o.pin ? ` data-pin-a="${o.pin.a}" data-pin-id="${o.pin.id}"` : ''}>
-    ${o.pin ? `<div class="swipe-pin" aria-hidden="true">${aico('pin')}<span>${o.pin.on ? 'Lösen' : 'Anheften'}</span></div>` : ''}
+    ${o.pin ? `<div class="swipe-pin" aria-hidden="true">${aico('pin')}</div>` : ''}
     <div class="swipe-actions" style="width:${W}px;grid-template-columns:repeat(${o.left.length},1fr)" aria-hidden="${!rev}">${btns}</div>
     <div class="swipe-line" style="transform:translateX(${rev ? -W : 0}px)">${inner}${emenu(key, o.menu)}</div></div>`;
 }
@@ -1668,13 +1668,13 @@ function sheet() {
     const k = ui.sheet, ro = k !== 'restore';
     const title = { backup: 'Sicherung', restore: 'Sicherung einspielen', export: 'Export' }[k];
     const note = EMBED
-      ? { backup: 'Kopiere den Text und bewahre ihn auf, etwa in einer Notiz oder als Nachricht an dich selbst. In der echten App wird daraus eine Datei wie in Henoch.', restore: 'Füge den Text einer Sicherung ein. Er ersetzt alle Einträge auf diesem Gerät.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown. Zum Wiederherstellen dient die Sicherung.' }[k]
+      ? { backup: 'Kopiere den Text und bewahre ihn auf, etwa in einer Notiz oder als Nachricht an dich selbst. In der echten App wird daraus eine Datei wie in Henoch.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge hier.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown. Zum Wiederherstellen dient die Sicherung.' }[k]
       : { backup: 'Speichere die Sicherung als Datei, etwa unter „Dateien“ auf dem iPhone, oder kopiere den Text in eine Notiz.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge auf diesem Gerät.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown-Datei oder zum Kopieren. Zum Wiederherstellen dient die Sicherung.' }[k];
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="${title}" data-stop="1"><div class="row"><h2>${title}</h2><button class="link" data-a="closeSheet">Schließen</button></div>
     <p class="note">${note}</p><textarea id="xfer" ${ro ? 'readonly' : ''} style="min-height:160px;font:13px/1.4 var(--sans)" aria-label="${title}">${esc(ui.xfer || '')}</textarea>
     <p class="err" id="xerr" role="alert"></p>
     ${ro ? `${EMBED ? '' : '<button class="btn" data-a="saveX">Als Datei speichern</button>'}<button class="btn ${EMBED ? '' : 'ghost'}" data-a="copyX">Text kopieren</button>`
-      : `${EMBED ? '' : '<label class="btn ghost" style="text-align:center">Datei wählen<input type="file" accept="application/json,.json,text/plain" data-in="xfile" hidden></label>'}<button class="btn" data-a="restoreGo">Einspielen</button>`}</div></div>`;
+      : `<label class="btn ghost" style="text-align:center">Datei wählen<input type="file" accept="application/json,.json,text/plain" data-in="xfile" hidden></label><button class="btn" data-a="restoreGo">Einspielen</button>`}</div></div>`;
   } else if (ui.sheet === 'cal') {
     const t = S.settings.calTime;
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Termine für den Kalender" data-stop="1"><div class="row"><h2>Termine für den Kalender</h2><button class="link" data-a="closeSheet">Schließen</button></div>
@@ -1921,9 +1921,10 @@ const A = {
   restore: () => { ui.xfer = ''; ui.sheet = 'restore'; sheet(); },
   restoreGo: () => {
     const err = t => { $('#xerr').textContent = t; };
-    let o; try { o = JSON.parse($('#xfer').value.trim()); } catch (e) { err('Das ist keine gültige Sicherung. Bitte den ganzen Text einfügen.'); return; }
+    const text = $('#xfer').value.trim(); if (!text) { err('Wähle zuerst die Sicherungsdatei oder füge ihren Text ein.'); return; }
+    let o; try { o = JSON.parse(text); } catch (e) { err('Das ist keine gültige Sicherung. Bitte den ganzen Text einfügen.'); return; }
     if (!o || o.app !== 'henoch-streiter' || !o.data || !Array.isArray(o.data.workouts)) { err('Das ist keine Sicherung von Henoch Streiter.'); return; }
-    S = { ...o.data, active: null, rest: null }; S.settings = S.settings || {}; S.setupDone = true; save(); ui.sheet = null; sheet(); applyTheme(S.settings.theme || 'system'); go('heute'); toast(`Eingespielt: ${pl(S.workouts.length, 'Training', 'Trainings')}`);
+    S = { ...o.data, active: null, rest: null }; S.settings = S.settings || {}; S.custom = S.custom || []; S.moves = S.moves || []; S.setupDone = true; save(); ui.sheet = null; sheet(); applyTheme(S.settings.theme || 'system'); go('heute'); toast(`Eingespielt: ${pl(S.workouts.length, 'Training', 'Trainings')}`);
   },
   share: d => { ui.tsel = [d.id]; ui.sheet = 'tshare'; sheet(); },
   splitshare: () => { ui.tsel = S.plans.map(p => p.id); ui.sheet = 'tshare'; sheet(); },
