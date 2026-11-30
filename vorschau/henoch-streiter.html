@@ -626,7 +626,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.41';
+const VERSION = 'Vorschau 0.42';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -790,7 +790,7 @@ function viewZiele() {
     return `<div class="card form"><div class="eyebrow">Ziel ${i + 1}</div>${seg}${f}</div>`;
   };
   return `<div class="topline"><button class="link" data-a="go" data-r="heute">Abbrechen</button><button class="link" data-a="saveGoals">Speichern</button></div>
-  <div><h1>Meine Ziele</h1><p class="note">Bis zu drei. Ein Ziel ist eine Richtung, kein Urteil.</p></div>
+  <div><h1>Meine Ziele</h1></div>
   ${d.map(slot).join('')}<p class="err" role="alert">${esc(ui.formErr)}</p><button class="btn big" data-a="saveGoals">Ziele speichern</button>`;
 }
 
@@ -1070,7 +1070,7 @@ function viewHeute() {
   ${weekCard()}
   ${weightCard()}
   ${S.settings.goals ? goalsCard() : ''}
-  ${!S.settings.review ? '' : fold('woche', 'Rückblick', wk.length ? `diese Woche ${pl(wk.length, 'Training', 'Trainings')} · ${mins} Min.${wkm ? ' · ' + fmt(wkm) + ' km' : ''}` : 'diese Woche noch kein Training', `<div class="dots" aria-label="Trainingstage der letzten vier Wochen">${dots}</div><p class="note">Die letzten vier Wochen, Montag bis Sonntag. Ein leerer Punkt ist kein Urteil.</p>`)}`;
+  ${!S.settings.review ? '' : fold('woche', 'Rückblick', wk.length ? `diese Woche ${pl(wk.length, 'Training', 'Trainings')} · ${mins} Min.${wkm ? ' · ' + fmt(wkm) + ' km' : ''}` : 'diese Woche noch kein Training', `<div class="dots" aria-label="Trainingstage der letzten vier Wochen">${dots}</div>`)}`;
 }
 
 /* ---------- Wochenübersicht: der Streifen der Woche wie Henochs Gewohnheiten, darunter die Trainings des Tages ---------- */
@@ -1210,7 +1210,7 @@ function viewPlanEdit() {
   <div class="card form"><label for="pname">Name<input class="field" id="pname" data-in="pname" value="${esc(d.name)}" placeholder="z. B. Oberkörper" autocomplete="off"></label>
     <div style="display:grid;gap:8px"><label for="pgrp">Gruppe<input class="field" id="pgrp" data-in="pgrp" value="${esc(d.group || '')}" placeholder="z. B. Studio, Zuhause, Laufen" autocomplete="off"></label>${planGroups().length ? `<div class="chips" role="group" aria-label="Vorhandene Gruppen">${planGroups().map(g => `<button class="pick" data-a="pgrpPick" data-k="${esc(g)}" aria-pressed="${(d.group || '') === g}">${esc(g)}</button>`).join('')}</div>` : ''}</div>
     <div style="display:grid;gap:6px"><span style="font:600 14px var(--sans)">An welchen Tagen?</span><div class="days" role="group" aria-label="Wochentage">${days}</div>${S.settings.sundayRest ? '<p class="note">Sonntagsruhe ist eingeschaltet.</p>' : ''}</div></div>
-  <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div><p class="note">Tippe auf eine Übung für Sätze, Wiederholungen und Pause; alles Weitere hinter den drei Punkten.${d.items.some(x => x.link) ? ' Verbundene Übungen laufen reihum, die Pause kommt nach der Runde.' : ''}</p>` : '<p class="note">Noch keine Übungen.</p>'}
+  <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div>` : '<p class="note">Noch keine Übungen.</p>'}
   <button class="btn ghost" data-a="openPicker" data-for="plan">Übungen hinzufügen</button></div>
   <p class="err" role="alert">${esc(ui.formErr)}</p>
   <button class="btn big" data-a="savePlan">Plan speichern</button>
@@ -1229,7 +1229,7 @@ function viewVor() {
   return `<div style="display:grid;gap:14px;padding-top:8px">
     <div class="eyebrow rub" style="text-align:center">Vor der Übung</div>
     <div style="display:grid;gap:10px;font:400 17px/1.55 var(--serif)">${PRAYER_BEFORE.map(t => `<p>${t}</p>`).join('')}</div>
-    <p class="note" style="text-align:center">Friedensgebet, Frankreich 1912 · Abschaltbar unter Mehr → Vor der Übung.</p></div>`;
+    <p class="sans muted small" style="text-align:center">Friedensgebet, Frankreich 1912</p></div>`;
 }
 
 function barVor() { return `<button class="btn big" data-a="begin">Beginnen</button><button class="link quiet" data-a="cancelStart">Doch nicht beginnen</button>`; }
@@ -1260,7 +1260,7 @@ function viewSatz() {
   ${s.hold && !edit ? holdView(s) : `<div style="display:grid;gap:12px;margin-top:14px">
   ${showKg(ex) && !(ex.type === 'koerper' && !num(s.kg) && !ui.extra) ? stepper('kg', kgLabel(ex), fmt(s.kg), c.e, c.s) : ''}
   ${stepper('reps', amountLabel(ex), s.reps, c.e, c.s)}</div>
-  ${ex.type === 'zeit' && !edit && !s.done ? '<button class="btn ghost" data-a="holdStart">Uhr starten</button><p class="note" style="text-align:center">Erst fünf Sekunden zum Bereitmachen, dann zählt die Uhr. Danach geht es von selbst weiter.</p>' : ''}`}
+  ${ex.type === 'zeit' && !edit && !s.done ? '<button class="btn ghost" data-a="holdStart">Uhr starten</button>' : ''}`}
   ${ex.type === 'koerper' && !num(s.kg) && !ui.extra ? '<button class="link" style="justify-self:center" data-a="extra">+ Zusatzgewicht</button>' : ''}
   ${ex.type === 'gew' && !num(s.kg) && !edit ? '<p class="hint">Trag das Gewicht ein, mit dem du trainierst.</p>' : ''}
   ${!edit && sameRound(c, nextAfter(c)) ? `<p class="hint">Danach ohne Pause: ${esc(exi(a.exercises[nextAfter(c).e].ex).name)}</p>` : ''}
@@ -1342,7 +1342,6 @@ function viewTraining() {
   ${next ? `<button class="btn big" data-a="resume">${anyDone ? 'Weiter mit dem nächsten Satz' : 'Mit dem ersten Satz beginnen'}</button>` : ''}
   ${blocks || '<p class="note">Noch keine Übung. Füge die erste hinzu.</p>'}
   <button class="btn ghost" data-a="openPicker">Übung hinzufügen</button>
-  <p class="note">Tippe auf einen offenen Satz, um ihn als Nächstes zu machen, oder auf einen erledigten, um ihn zu korrigieren.</p>
   ${anyDone ? '<button class="btn ghost" data-a="go" data-r="abschluss">Training jetzt abschließen</button>' : ''}
   ${discard}`;
 }
@@ -1559,7 +1558,6 @@ function viewAuswertung() {
   }).join('')}</div>`;
   const names = c.ex.map(id => exi(id).name), sumTxt = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ' +' + (names.length - 2) : ''}${names.length ? ' · ' : ''}${RANGES[c.range][0]}`;
   const body = `<div class="eyebrow">Übungen, bis zu vier</div>${chips ? `${have.length > 2 ? tiles(cg, 'cgroup', have) : ''}<div>${chips}</div>` : '<p class="note">Noch keine Trainings.</p>'}
-  <p class="note">Die Kennzahlen wählst du in jeder Übung selbst, auch mehrere.</p>
   <div class="eyebrow" style="margin-top:6px">Zeitraum</div>${seg(RANGES, c.range, 'crange')}`;
   const mon = dayStart(new Date()); mon.setDate(mon.getDate() - ((new Date().getDay() + 6) % 7));
   const wk = S.workouts.filter(w => w.start >= mon.getTime()), wmin = wk.reduce((t, w) => t + wMin(w), 0);
@@ -1636,11 +1634,9 @@ function download(name, text, type) {
 function calCard() {
   const ps = calPlans();
   return `<div class="card" style="gap:12px"><h4 class="panel-sub">Erinnerung im Kalender</h4>
-    <p class="note">Deine Trainingstage als Termine für deinen Kalender; er erinnert eine Viertelstunde vorher.</p>
     ${ps.length ? `<div class="list sans small">${ps.map(p => `<div class="row"><span>${esc(p.name)}</span><span class="muted">${p.days.map(d => DAYS[d]).join(' · ')} · etwa ${calMinutes(p)} Min.</span></div>`).join('')}</div>
     <label class="sans" for="caltime" style="display:grid;gap:6px"><span style="font-weight:600">Uhrzeit</span><input class="field num" type="time" id="caltime" data-in="caltime" value="${esc(S.settings.calTime)}" style="max-width:9em"></label>
-    <button class="btn ghost" data-a="calfile">In den Kalender übernehmen</button>
-    <p class="note">Änderst du die Tage, lösche die alten Termine und übernimm sie neu.</p>`
+    <button class="btn ghost" data-a="calfile">In den Kalender übernehmen</button>`
     : '<p class="note">Noch kein Plan hat feste Tage. Lege sie unter Pläne → Bearbeiten fest.</p>'}</div>`;
 }
 // Mehr as in Henoch: tiles two side by side, each with its icon, title and a line of what it holds;
@@ -1712,7 +1708,7 @@ function sheet() {
   const el = $('#sheet');
   if (ui.sheet === 'picker') {
     const multi = ui.pickFor === 'plan', goal = ui.pickFor === 'goal';
-    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Übung hinzufügen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${goal ? 'Übung für dein Ziel' : ui.pickFor === 'swap' ? 'Übung tauschen' : multi ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</h2><button class="${multi ? 'btn small' : 'link'}" id="pdone" data-a="closeSheet">${multi ? (ui.added ? `Fertig · ${ui.added}` : 'Fertig') : 'Schließen'}</button></div>${multi ? '<p class="note">Tippe nacheinander auf alle Übungen, die in den Plan sollen. Ein zweiter Tipp nimmt sie wieder heraus.</p>' : ''}
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Übung hinzufügen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${goal ? 'Übung für dein Ziel' : ui.pickFor === 'swap' ? 'Übung tauschen' : multi ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</h2><button class="${multi ? 'btn small' : 'link'}" id="pdone" data-a="closeSheet">${multi ? (ui.added ? `Fertig · ${ui.added}` : 'Fertig') : 'Schließen'}</button></div>
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
     <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
