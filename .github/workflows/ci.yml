@@ -36,5 +36,5 @@ jobs:
       - run: npm run build
       - run: npx vite build --outDir dist-vorschau
         env:
-          BASE_PATH: /henoch-streiter/vorschau/
+          BASE_PATH: /vorschau/
           PREVIEW: '1'

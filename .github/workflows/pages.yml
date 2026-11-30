@@ -1,9 +1,9 @@
-# Builds the app and publishes it on GitHub Pages at https://cft5v9c8yf-stack.github.io/henoch-streiter/.
-# One-time setup: Settings → Pages → Source: "GitHub Actions".
-# Beside it, the branch "vorschau" becomes the preview at …/henoch-streiter/vorschau/ (PREVIEW=1: own name and
+# Builds the app and publishes it on GitHub Pages at https://streiter.henoch.app/ (as Henoch at mein.henoch.app).
+# One-time setup: Settings → Pages → Source: "GitHub Actions", Custom domain: streiter.henoch.app
+# (at IONOS: CNAME streiter → cft5v9c8yf-stack.github.io).
+# Beside it, the branch "vorschau" becomes the preview at https://streiter.henoch.app/vorschau/ (PREVIEW=1: own name and
 # database). A push to "vorschau" starts this workflow on main (vorschau.yml): the app is built from main as it
 # is, only the preview is new. Published from main only, as in Henoch.
-# For an own domain later: BASE_PATH below becomes / and public/CNAME holds the domain.
 name: Pages
 
 on:
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BASE_PATH: /henoch-streiter/
+  BASE_PATH: /
 
 jobs:
   build:

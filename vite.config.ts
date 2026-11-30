@@ -4,8 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 import pkg from './package.json' with { type: 'json' };
 
-// Published on its own (GitHub Pages of this repository, .github/workflows/pages.yml), which sets BASE_PATH:
-// /henoch-streiter/ for the app, /henoch-streiter/vorschau/ for the preview. Locally it is served from the root.
+// Published on its own at streiter.henoch.app (GitHub Pages of this repository, .github/workflows/pages.yml):
+// the app from the root, the preview with BASE_PATH=/vorschau/. Locally it is served from the root too.
 const base = process.env.BASE_PATH ?? '/';
 // The preview (PREVIEW=1): own name and database, so testing never touches real entries.
 const preview = process.env.PREVIEW === '1';
