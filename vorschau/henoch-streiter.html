@@ -648,7 +648,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.43';
+const VERSION = 'Vorschau 0.44';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -820,7 +820,7 @@ function viewZiele() {
 // A welcome, then two pages: where and when, the goals. Prayer before the exercise is on, the colour scheme follows
 // the device, the weight shows when losing weight is a goal; all of it stays to change under Mehr.
 const WIZ = 3;
-const initWiz = () => ({ where: {}, days: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', str: [], km: '', week: '', keep: true });
+const initWiz = () => ({ where: {}, days: [1, 3, 5], homeDays: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', str: [], km: '', week: '', keep: true });
 // Each exercise of "Kräftiger werden" is a goal of its own; three at most in all.
 const wGoalCount = w => w.goals.filter(k => k !== 'staerke').length + (w.goals.includes('staerke') ? Math.max(1, w.str.length) : 0);
 function viewSetup() {
@@ -833,12 +833,11 @@ function viewSetup() {
     <div class="ob-verse"><p class="verse">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small">2. Timotheus 2,3</p></div>
     <section><div class="ob-kicker">So läuft ein Training</div><ol class="ob-order"><li><b>Gebet</b><span>vor der Übung</span></li><li><b>Übung</b><span>ein Satz, ein Knopf</span></li><li><b>Dank</b><span>ein Bibelwort zum Schluss</span></li></ol></section></div>`;
   if (st === 1) {
-    // Studio or at home together with running: one row of days each; a day may be in both.
-    const any = Object.values(w.where).some(Boolean), both = wizBoth(w);
+    // One row of days for each place chosen; a day may be in more than one.
     const row = (f, label) => `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">${label}</span><div class="days" role="group" aria-label="${label}">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="wday" data-f="${f}" data-k="${n}" aria-pressed="${w[f].includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('')}</div></div>`;
     return `${nav}<h1>Wo und wann trainierst du?</h1><p class="ob-lead">Mehreres geht. Daraus entstehen deine ersten Pläne.</p>
-    <div class="ob-where" role="group" aria-label="Wo du trainierst">${opt('studio', 'Studio', 'mit Geräten', w.where.studio)}${opt('zuhause', 'Zuhause', 'ohne Geräte', w.where.zuhause)}${opt('draussen', 'Laufen', 'draußen', w.where.draussen)}</div>
-    ${!any ? '' : both ? `${row('days', 'Krafttraining')}${row('runDays', 'Laufen')}` : row('days', 'An diesen Tagen')}`;
+    <div class="ob-where" role="group" aria-label="Wo du trainierst">${opt('studio', 'Studio', 'mit Geräten', w.where.studio)}${opt('zuhause', 'Zuhause', 'ohne Geräte', w.where.zuhause)}${opt('draussen', 'Draußen', 'laufen', w.where.draussen)}</div>
+    ${WHERE.filter(([k]) => w.where[k]).map(([k, f, label]) => row(f, label)).join('')}`;
   }
   const g = k => w.goals.includes(k);
   const strRow = (x, i) => { const ex = exi(x.ex); return `<div style="display:grid;gap:8px"><div class="row"><button class="btn small ghost" data-a="wzsPick" data-i="${i}">${esc(ex.name)} · ändern</button>${w.str.length > 1 ? `<button class="link quiet" data-a="wzsDel" data-i="${i}">Entfernen</button>` : ''}</div>
@@ -848,29 +847,29 @@ function viewSetup() {
     ${opt('abnehmen', 'Abnehmen', 'Gewicht eintragen, Ziel festlegen', g('abnehmen'))}${g('abnehmen') ? `<div class="card form">${inp('startKg', 'Heute wiegst du (kg)', 'z. B. 88,5')}${inp('goalKg', 'Dein Zielgewicht (kg)', 'z. B. 82')}</div>` : ''}
     ${opt('staerke', 'Kräftiger werden', 'eine oder mehrere Übungen', g('staerke'))}${g('staerke') ? `<div class="card form">${w.str.map(strRow).join('')}${wGoalCount(w) < 3 ? '<button class="link" style="justify-self:start" data-a="wzsAdd">Weitere Übung</button>' : ''}</div>` : ''}
     ${opt('ausdauer', 'Ausdauer', 'eine Strecke am Stück laufen', g('ausdauer'))}${g('ausdauer') ? `<div class="card form">${inp('km', 'Ziel beim Laufen (km)', 'z. B. 10')}</div>` : ''}
-    ${opt('regel', 'Dranbleiben', 'regelmäßig trainieren, ohne Druck', g('regel'))}${g('regel') ? `<div class="card form">${inp('week', 'Trainings pro Woche', String(w.days.length || 3))}</div>` : ''}`;
+    ${opt('regel', 'Dranbleiben', 'regelmäßig trainieren, ohne Druck', g('regel'))}${g('regel') ? `<div class="card form">${inp('week', 'Trainings pro Woche', String(wDays(w) || 3))}</div>` : ''}`;
 }
 // Strength (studio or at home) and running both chosen: then each gets its own days.
-const wizBoth = w => !!((w.where.studio || w.where.zuhause) && w.where.draussen);
+// The places of the setup, each with its own days: studio (plans A and B take turns), at home, running.
+const WHERE = [['studio', 'days', 'Studio'], ['zuhause', 'homeDays', 'Zuhause'], ['draussen', 'runDays', 'Draußen']];
+const wDays = w => WHERE.filter(([k]) => w.where[k]).reduce((t, [, f]) => t + w[f].length, 0);
 function barSetup() {
-  const st = ui.step, w = ui.wiz, ok = Object.values(w.where).some(Boolean) && (wizBoth(w) ? w.days.length + w.runDays.length > 0 : w.days.length > 0);
+  const st = ui.step, w = ui.wiz, chosen = WHERE.filter(([k]) => w.where[k]), ok = chosen.length > 0 && chosen.every(([, f]) => w[f].length > 0);
   if (st === 0) return `<button class="btn big" data-a="wnext">Einrichtung beginnen</button><div class="ob-links"><button class="link quiet" data-a="restore">Sicherung einspielen</button><button class="link quiet" data-a="wskip">Später einrichten</button></div>`;
   if (st === 1) return `<button class="btn big" data-a="wnext" ${ok ? '' : 'disabled'}>Weiter</button>`;
   return `<button class="btn big" data-a="wfinish">Einrichtung abschließen</button>`;
 }
 function finishSetup() {
   const w = ui.wiz, clone = o => JSON.parse(JSON.stringify(o));
-  const D = w.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
   const A = { ...clone(DEFAULT_PLANI.a), days: [] }, B = { ...clone(DEFAULT_PLANI.b), days: [] };
   const Z = { id: 'zh', name: 'Zuhause', days: [], items: [{ ex: 'liegestuetz', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'ausfall', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'glute-bridge', sets: 3, reps: 12, kg: 0, rest: 60, link: true }, { ex: 'plank', sets: 3, reps: 30, kg: 0, rest: 60 }] };
   const L = { id: 'lauf', name: 'Laufen', days: [], items: [{ ex: 'laufen', sets: 1, reps: 30, kg: 0, rest: 60 }] };
   const strength = [...(w.where.studio ? [A, B] : []), ...(w.where.zuhause ? [Z] : [])], runs = w.where.draussen ? [L] : [];
   const sortDays = x => x.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
-  if (wizBoth(w)) {
-    // Each kind on its own days: the strength plans take turns, running gets its days.
-    D.forEach((day, k) => strength[k % strength.length].days.push(day));
-    L.days = sortDays(w.runDays);
-  } else D.forEach((day, k) => { const p = strength.length ? strength[k % strength.length] : runs[0]; if (p) p.days.push(day); });
+  // Each place on its own days: in the studio plans A and B take turns, at home and running each have one plan.
+  if (w.where.studio) sortDays(w.days).forEach((day, k) => [A, B][k % 2].days.push(day));
+  if (w.where.zuhause) Z.days = sortDays(w.homeDays);
+  if (w.where.draussen) L.days = sortDays(w.runDays);
   const own = S.plans.filter(p => !['a', 'b', 'zh', 'lauf'].includes(p.id));
   S.plans = [...strength, ...runs, ...own];
   if (!w.keep) { S.workouts = S.workouts.filter(x => !x.example); S.weights = S.weights.filter(x => !x.example); }
@@ -880,7 +879,7 @@ function finishSetup() {
   if (w.goals.includes('abnehmen') && num(w.goalKg) >= 30) goals.push({ kind: 'gewicht', target: num(w.goalKg), start: startKg || null });
   if (w.goals.includes('staerke')) w.str.forEach(x => { if (num(x.target) > 0) goals.push({ kind: 'uebung', ex: x.ex, target: num(x.target) }); });
   if (w.goals.includes('ausdauer') && num(w.km) > 0) goals.push({ kind: 'uebung', ex: 'laufen', target: num(w.km) });
-  if (w.goals.includes('regel')) goals.push({ kind: 'woche', target: Math.min(7, Math.max(1, Math.round(num(w.week) || D.length + (wizBoth(w) ? w.runDays.length : 0) || 3))) });
+  if (w.goals.includes('regel')) goals.push({ kind: 'woche', target: Math.min(7, Math.max(1, Math.round(num(w.week) || wDays(w) || 3))) });
   S.goals = goals.slice(0, 3);
   if (w.goals.includes('abnehmen')) S.settings.weight = true; else if (!S.setupDone) S.settings.weight = false;
   S.setupDone = true; ui.wiz = null; save(); go('heute'); toast('Eingerichtet');
@@ -2087,13 +2086,16 @@ const A = {
   wfinish: () => finishSetup(),
   wopt: d => {
     const w = ui.wiz;
-    if (ui.step === 1) w.where[d.k] = !w.where[d.k];
+    if (ui.step === 1) {
+      w.where[d.k] = !w.where[d.k];
+      if (w.where[d.k] && (d.k === 'studio' || d.k === 'zuhause') && w.where[d.k === 'studio' ? 'zuhause' : 'studio']) w[d.k === 'studio' ? 'days' : 'homeDays'] = [2, 4];
+    }
     else if (w.goals.includes(d.k)) w.goals = w.goals.filter(x => x !== d.k);
     else if (wGoalCount(w) >= 3) { toast('Höchstens drei Ziele'); return; }
     else { w.goals.push(d.k); if (d.k === 'staerke' && !w.str.length) w.str.push({ ex: w.where.studio ? 'kniebeuge' : 'liegestuetz', target: '' }); }
     render();
   },
-  wday: d => { const k = +d.k, f = d.f === 'runDays' ? 'runDays' : 'days', x = ui.wiz[f] || []; ui.wiz[f] = x.includes(k) ? x.filter(v => v !== k) : x.concat(k); render(); },
+  wday: d => { const k = +d.k, f = WHERE.some(([, x]) => x === d.f) ? d.f : 'days', x = ui.wiz[f] || []; ui.wiz[f] = x.includes(k) ? x.filter(v => v !== k) : x.concat(k); render(); },
   theme: d => { S.settings.theme = d.k; applyTheme(d.k); save(); render(); },
   wstep: d => { const el = $('#wval'); const v = Math.round((num(el ? el.value : ui.wVal) + +d.d * 0.1) * 10) / 10; ui.wVal = v; if (el) el.value = fmt1(v); },
   wedit: () => { ui.wEdit = true; render(); },
