@@ -775,7 +775,7 @@ function swipeRow(key, inner, o) {
   const W = o.left.length * 66, rev = ui.swiped === key;
   const btns = o.left.map(b => b.del && ui.swAsk === key
     ? `<button class="swipe-btn is-delete is-asking" data-a="${b.a}" data-id="${b.id}" aria-label="Ja, ${b.aria}"><span>Ja, löschen</span></button>`
-    : `<button class="swipe-btn${b.del ? ' is-delete' : ''}" data-a="${b.del ? 'swAsk' : b.a}" data-k="${key}" data-id="${b.id}" aria-label="${b.aria}" tabindex="${rev ? 0 : -1}">${aico(b.icon)}<span>${b.label}</span></button>`).join('');
+    : `<button class="swipe-btn${b.del ? ' is-delete' : ''}" data-a="${b.del ? 'swAsk' : b.a}" data-k="${key}" data-id="${b.id}" aria-label="${b.aria}" title="${b.label}" tabindex="${rev ? 0 : -1}">${aico(b.icon)}</button>`).join('');
   return `<div class="swipe${rev ? ' is-left' : ''}${ui.menu === key ? ' is-menu' : ''}" data-swipe="${key}" data-w="${W}"${o.pin ? ` data-pin-a="${o.pin.a}" data-pin-id="${o.pin.id}"` : ''}>
     ${o.pin ? `<div class="swipe-pin" aria-hidden="true">${aico('pin')}</div>` : ''}
     <div class="swipe-actions" style="width:${W}px;grid-template-columns:repeat(${o.left.length},1fr)" aria-hidden="${!rev}">${btns}</div>
@@ -797,7 +797,7 @@ function planRow(p) {
   return swipeRow('plan-' + p.id, inner, {
     pin: { on: !!p.pinnedAt, a: 'planPin', id: p.id },
     left: [{ icon: 'archive', label: 'Archiv', a: 'planArchive', id: p.id, aria: `${aria} archivieren` }, { icon: 'trash', label: 'Löschen', a: 'planDel', id: p.id, del: true, aria: `${aria} löschen` }],
-    menu: [{ label: p.pinnedAt ? 'Nicht mehr anheften' : 'Oben anheften', a: 'planPin', id: p.id }, { label: p.group ? 'Gruppe ändern' : 'In eine Gruppe', a: 'editPlan', id: p.id }, { label: 'Teilen', a: 'share', id: p.id }, { label: 'Plan archivieren', a: 'planArchive', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
+    menu: [{ label: p.pinnedAt ? 'Nicht mehr anheften' : 'Oben anheften', a: 'planPin', id: p.id }, { label: p.group ? 'Gruppe ändern' : 'In eine Gruppe', a: 'grpPick', id: p.id }, { label: 'Teilen', a: 'share', id: p.id }, { label: 'Plan archivieren', a: 'planArchive', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
 }
 // The groups of plans, A to Z (a group is just a name a plan carries).
 const planGroups = (list = S.plans) => [...new Set(list.map(p => (p.group || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -807,11 +807,11 @@ function viewPlaene() {
   const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt), rest = live.filter(p => !p.pinnedAt);
   const top = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...rest.filter(p => !p.group)].map(planRow).join('');
   const groups = planGroups(rest).map(g => { const l = rest.filter(p => p.group === g); return fold('pg-' + esc(g), esc(g), '', `<div class="list">${l.map(planRow).join('')}</div><button class="link" style="justify-self:start" data-a="groupEdit" data-k="${esc(g)}">Gruppe bearbeiten</button>`, 'pgroup', true); }).join('');
-  return `<div class="head"><div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
+  return `<div class="head"><div><h1>Pläne</h1></div><div class="head-acts">${S.plans.some(p => !p.archivedAt) ? '<button class="btn small ghost" data-a="groupEdit" data-k="">Neue Gruppe</button>' : ''}<button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div></div>
   ${top || groups ? `${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}<p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
   ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div><p class="note">Archivierte Pläne zählen nicht für Heute. Nach links wischen holt zurück oder löscht.</p>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
-  <div class="cardrow" style="justify-content:center">${S.plans.some(p => !p.archivedAt) ? '<button class="link" data-a="groupEdit" data-k="">Neue Gruppe</button>' : ''}${S.plans.length ? '<button class="link" data-a="splitshare">Pläne teilen</button>' : ''}<button class="link" data-a="planimport">Schablone einspielen</button></div>
+  <div class="cardrow" style="justify-content:center">${S.plans.length ? '<button class="link" data-a="splitshare">Pläne teilen</button>' : ''}<button class="link" data-a="planimport">Schablone einspielen</button></div>
   <p class="note" style="text-align:center">Für Trainingspartner: Übungen, Sätze und Tage gehen mit, die Gewichte trägt jeder selbst ein.</p>
   <p class="note" style="text-align:center">Pläne wechseln sich ab: Fällt ein Tag aus, schlägt Heute einfach den nächsten vor.${S.settings.sundayRest ? ' Der Sonntag bleibt frei.' : ''}</p>`;
 }
@@ -1372,6 +1372,13 @@ function sheet() {
       <p class="err" id="nf-err" role="alert">${esc(ui.formErr)}</p>
       <button class="btn" data-a="createEx">Übung anlegen</button></div></div></div>`;
     setTimeout(() => { const n = $('#nf-name'); n && !f.name && n.focus(); }, 30);
+  } else if (ui.sheet === 'grppick') {
+    // One plan into a group with one tap: an existing one, a new one, or none.
+    const p = planById(ui.grpFor), gs = planGroups();
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Gruppe wählen" data-stop="1"><div class="row"><h2>Gruppe für „${esc(p.name)}“</h2><button class="link" data-a="closeSheet">Abbrechen</button></div>
+    <div class="form" style="display:grid;gap:12px">${gs.length ? `<div class="chips" role="group" aria-label="Gruppen">${gs.map(g => `<button class="pick" data-a="grpSet" data-k="${esc(g)}" aria-pressed="${p.group === g}">${esc(g)}</button>`).join('')}</div>` : '<p class="note">Noch keine Gruppe. Lege die erste an.</p>'}
+      <label for="gnew">Neue Gruppe<span class="row" style="gap:8px;justify-content:stretch"><input class="field" id="gnew" placeholder="z. B. Studio, Zuhause, Laufen" autocomplete="off" style="flex:1;min-width:0"><button class="btn small" style="width:auto" data-a="grpNew">Anlegen</button></span></label>
+      ${p.group ? '<button class="link quiet" style="justify-self:start" data-a="grpSet" data-k="">Ohne Gruppe</button>' : ''}</div></div></div>`;
   } else if (ui.sheet === 'group') {
     // A group: its own name, and the plans it holds (a plan is in one group at most).
     const g = ui.gedit, plans = S.plans.filter(p => !p.archivedAt).sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -1535,6 +1542,9 @@ const A = {
   pmove: d => { const i = +d.i, j = i + +d.d, l = ui.draft.items; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; ui.peOpen = j; render(); },
   prm: d => { const l = ui.draft.items; l.splice(+d.i, 1); if (l.length) l[l.length - 1].link = false; ui.peOpen = null; render(); },
   cancelPlan: () => { const id = ui.draft && ui.draft.id; ui.draft = null; ui.formErr = ''; go(id && id !== 'neu' ? 'plan:' + id : 'plaene'); },
+  grpPick: d => { closeRow(); ui.grpFor = d.id; ui.sheet = 'grppick'; render(); sheet(); },
+  grpSet: d => { const p = planById(ui.grpFor); if (d.k) p.group = d.k; else delete p.group; ui.sheet = null; save(); sheet(); render(); toast(d.k ? `„${p.name}“ in „${d.k}“` : `„${p.name}“ ohne Gruppe`); },
+  grpNew: () => { const v = $('#gnew').value.trim(); if (!v) { $('#gnew').focus(); return; } A.grpSet({ k: v }); },
   groupEdit: d => { const orig = d.k || ''; ui.gedit = { orig, name: orig, ids: orig ? S.plans.filter(p => p.group === orig).map(p => p.id) : [] }; ui.sheet = 'group'; sheet(); },
   groupSave: () => {
     const g = ui.gedit, name = (g.name || '').trim(), err = t => { $('#gerr').textContent = t; };

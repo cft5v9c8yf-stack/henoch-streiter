@@ -57,6 +57,7 @@ p { margin: 0; }
 .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px; display: grid; gap: 8px; min-width: 0; }
 .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.head-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .chip { font: 600 12px var(--sans); background: var(--gold-soft); color: var(--ink); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .chip.line { background: transparent; border: 1px solid var(--rule); color: var(--muted); }
 .btn { display: block; width: 100%; border: 1px solid var(--accent); border-radius: 10px; padding: 8px 14px; background: var(--accent); color: var(--on-accent); font: 600 0.92rem var(--sans); text-align: center; min-height: 44px; }
