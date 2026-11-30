@@ -1333,7 +1333,7 @@ function device() {
 }
 // Three kinds of feedback, each with its own subject; a fault report asks what helps to retrace it.
 const FEEDBACK = {
-  fehler: { label: 'Fehler melden', subject: 'Fehler in Henoch Streiter', ask: 'Was ist passiert?\n\n\nWas hast du davor getan?\n\n\n' },
+  fehler: { label: 'Fehler melden', subject: 'Fehler in Henoch Streiter', ask: 'Was ist passiert?\n\n\nWas hast du davor getan?\n\n\nEin Bildschirmfoto kannst du hier anhängen.\n\n\n' },
   wunsch: { label: 'Wunsch äußern', subject: 'Wunsch für Henoch Streiter', ask: '\n\n\n' },
   frage: { label: 'Frage stellen', subject: 'Frage zu Henoch Streiter', ask: '\n\n\n' }
 };

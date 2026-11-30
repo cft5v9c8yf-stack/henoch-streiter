@@ -623,7 +623,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.37';
+const VERSION = 'Vorschau 0.38';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1682,7 +1682,7 @@ function device() {
 }
 // Three kinds of feedback, each with its own subject; a fault report asks what helps to retrace it.
 const FEEDBACK = {
-  fehler: { label: 'Fehler melden', subject: 'Fehler in Henoch Streiter', ask: 'Was ist passiert?\n\n\nWas hast du davor getan?\n\n\n' },
+  fehler: { label: 'Fehler melden', subject: 'Fehler in Henoch Streiter', ask: 'Was ist passiert?\n\n\nWas hast du davor getan?\n\n\nEin Bildschirmfoto kannst du hier anhängen.\n\n\n' },
   wunsch: { label: 'Wunsch äußern', subject: 'Wunsch für Henoch Streiter', ask: '\n\n\n' },
   frage: { label: 'Frage stellen', subject: 'Frage zu Henoch Streiter', ask: '\n\n\n' }
 };
