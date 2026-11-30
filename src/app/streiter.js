@@ -333,7 +333,7 @@ S.settings.folds = S.settings.folds || {};
 S.workouts.forEach(w => { if (!w.planId) { const p = S.plans.find(x => w.plan && w.plan.startsWith(x.name)); if (p) w.planId = p.id; } });
 S.settings.chart = S.settings.chart || { ex: ['kniebeuge', 'bank'], metric: 'gew', range: '3m' };
 let route = (location.hash || '#heute').slice(1);
-let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', plate: '100', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
+let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 const planById = id => S.plans.find(p => p.id === id);
@@ -1243,11 +1243,6 @@ function viewVerlauf() {
   ${ui.vtab === 'auswertung' ? viewAuswertung() : viewTrainings()}`;
 }
 
-function plates(target) {
-  let side = (num(target) - 20) / 2; if (side < 0) return '<p class="note">Die Stange allein wiegt 20 kg.</p>';
-  const out = []; [25, 20, 15, 10, 5, 2.5, 1.25].forEach(p => { while (side >= p - 1e-9) { out.push(p); side -= p; } });
-  return `<div class="plates">${out.map(p => `<span class="chip num">${fmt(p)}</span>`).join('') || '<span class="note">keine Scheiben</span>'}</div>${side > 0.01 ? `<p class="note">Rest ${fmt(side * 2)} kg lässt sich nicht legen.</p>` : ''}`;
-}
 function sw(key, label, hint) { return `<button class="switch" role="switch" aria-checked="${S.settings[key]}" data-a="toggle" data-k="${key}"><span><span style="font-weight:600">${label}</span><br><span class="muted small">${hint}</span></span><span class="k"></span></button>`; }
 /* ---------- Erinnerung über den eigenen Kalender (kein Server) ---------- */
 // Dauer für den Kalender: geschätzte Trainingszeit, Laufen mit seinen Minuten, auf Viertelstunden gerundet.
@@ -1305,7 +1300,6 @@ function calCard() {
 const FICON = {
   sunrise: '<path d="M7 17a5 5 0 0 1 10 0M2 17h20M12 4v4M9.5 6.5 12 4l2.5 2.5M4.5 10.5l1.6 1.2M19.5 10.5l-1.6 1.2"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
@@ -1358,8 +1352,6 @@ function viewMehr() {
     <select id="rest" data-in="rest">${[60, 90, 120, 180].map(s => `<option value="${s}" ${S.settings.rest === s ? 'selected' : ''}>${clock(s * 1000)} Minuten</option>`).join('')}</select></label>
     ${sw('warmup', 'Aufwärmsätze', 'vor schweren Langhantel-Übungen als Hinweis, ohne Eintrag')}` },
     { id: 'erinnerung', title: 'Erinnerung', icon: 'clock', line: calPlans().length ? `Kalender, ${esc(st.calTime)} Uhr` : 'Termine für den Kalender', body: calCard() },
-    { id: 'scheiben', title: 'Scheibenrechner', icon: 'sliders', line: 'Scheiben je Seite', body: `<label class="sans small muted" for="plate">Zielgewicht mit 20-kg-Stange</label>
-    <input class="field num" id="plate" inputmode="decimal" data-in="plate" value="${esc(ui.plate)}"><p class="sans small">Je Seite:</p><div id="plateout">${plates(ui.plate)}</div>` },
     { id: 'einrichtung', title: 'Einrichtung', icon: 'compass', line: 'Pläne, Tage und Ziele', body: `<p class="note">Pläne, Tage und Ziele noch einmal in fünf Schritten festlegen.</p><button class="link" data-a="setupAgain">Einrichtung erneut durchgehen</button>` },
     { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div><p class="note">„System“ folgt der Einstellung deines Geräts.</p></div>
     <p class="note">Alles bleibt auf diesem Gerät. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
@@ -1816,7 +1808,6 @@ document.addEventListener('input', ev => {
   else if (k === 'ftype') ui.form.type = t.value;
   else if (k === 'rest') { S.settings.rest = +t.value; save(); }
   else if (k === 'xfile') { const f = t.files && t.files[0]; if (f) f.text().then(x => { $('#xfer').value = x; $('#xerr').textContent = ''; }); }
-  else if (k === 'plate') { ui.plate = t.value; $('#plateout').innerHTML = plates(t.value); }
   else if (k === 'caltime') { if (/^\d{2}:\d{2}$/.test(t.value)) { S.settings.calTime = t.value; save(); } }
 });
 document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel') t.dispatchEvent(new Event('input', { bubbles: true })); });

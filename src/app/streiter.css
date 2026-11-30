@@ -144,7 +144,6 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); background: var(--accent); color: var(--on-accent); font: 600 15px var(--sans); padding: 10px 16px; border-radius: 18px; z-index: 30; white-space: normal; text-align: center; width: max-content; max-width: min(480px, calc(100vw - 32px)); }
 .confirm { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font: 15px var(--sans); }
 .chart { width: 100%; height: auto; display: block; }
-.plates { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Verlauf: Reiter, Auswahl, Graphen */
 /* Henoch's segmented control: a quiet capsule, the chosen option in the gold of the rose. */
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px; padding: 3px; gap: 2px; }
