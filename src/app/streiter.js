@@ -364,7 +364,9 @@ function suggestPlan() {
   return list.sort((x, y) => y.today - x.today || (y.diff === 0) - (x.diff === 0) || x.diff - y.diff)[0];
 }
 function suggestIn(usable) {
-  const r = suggestOne(usable), on = plansOn(keyOf(new Date())); r.today = usable.some(p => on.includes(p)); return r;
+  // „Today“ counts only while a plan of this kind is still open today; once trained, the other kind may come next.
+  const t = keyOf(new Date()), on = plansOn(t), doneT = new Set(S.workouts.filter(w => keyOf(new Date(w.start)) === t).map(w => w.planId));
+  const r = suggestOne(usable); r.today = usable.some(p => on.includes(p) && !doneT.has(p.id)); return r;
 }
 function suggestOne(usable) {
   const sched = usable.filter(p => p.days.length), anchor = sched.length ? sched : usable;
