@@ -154,6 +154,33 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font: 13px/1.3 var(--sans); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
+/* Wochenübersicht, as Henoch's habits (pages.css .day-strip, .wa-tick): a strip of the week, the trainings of the chosen day. */
+.wk { display: grid; gap: 8px; }
+.wk-h { font: 600 1.08rem var(--serif); margin: 8px 0 0; }
+.day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 0 6px; }
+.day-strip-day { display: grid; justify-items: center; gap: 2px; padding: 6px 0 5px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--muted); font-family: var(--sans); }
+.day-strip-wd { font-size: 0.75rem; letter-spacing: 0.03em; }
+.day-strip-d { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.day-strip-day.is-today .day-strip-d { color: var(--icon-gold); }
+.day-strip-day[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+.day-strip-m { width: 6px; height: 6px; border-radius: 50%; }
+.day-strip-m.d { background: var(--done); }
+.day-strip-m.p { box-shadow: inset 0 0 0 1.2px var(--muted); }
+.wk-day { font: 600 1.05rem var(--serif); margin: 2px 0 0; }
+.wk-row { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--rule); }
+.wk-row:last-child { border-bottom: 0; }
+.wk-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.wk-item > span:last-child { flex: 1; min-width: 0; }
+.wk-name { display: block; }
+@media (max-width: 380px) { .wk-item { gap: 10px; } .wk-pill { padding: 6px 9px; } .wk-row .emenu-toggle { width: 34px; } }
+.wk-note { display: block; font: 0.75rem var(--sans); color: var(--muted); }
+.wa-ring { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; }
+.wa-ring.on { background: var(--done); border-color: var(--done); }
+.wk-row.is-moved .wa-ring { border-style: dashed; }
+/* One tap to move, as Henoch's quiet pill at the end of a row (pages.css .wa-row-action). */
+.wk-pill { flex: none; font: 600 0.8rem var(--sans); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--control-line); background: var(--paper); color: var(--ink); white-space: nowrap; }
+.wk-row.is-moved .wk-name { color: var(--muted); }
+.wa-ring.on::after { content: ''; width: 6px; height: 11px; margin-top: -2px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 /* On a small iPhone four columns are too narrow for „Unterschied“: two by two. */
 @media (max-width: 380px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; } }
 body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
