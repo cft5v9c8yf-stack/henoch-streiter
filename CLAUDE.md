@@ -55,7 +55,7 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
   committen; das Artefakt mit derselben Datei neu veröffentlichen. Die erzeugten Dateien nie von Hand ändern;
   die Prüfung auf GitHub schlägt fehl, wenn sie nicht zur Vorschau passen.
 - **Was das Skript für die App ändert** (und sonst nichts): eigener Speicher, leer beginnen statt Beispieldaten,
-  Wochenspruch aus Henochs Kirchenjahr (`src/domain/weeklyVerse.ts`) für jedes Jahr, Hinweise zu Henoch, Version.
+  Wochenspruch aus Henochs Kirchenjahr (`src/domain/weeklyVerse.ts`) für jedes Jahr, Version.
 - **Speicher:** `localStorage` unter `'henoch-streiter'` (Vorschau-Build: `'henoch-streiter-vorschau'`), mit
   `navigator.storage.persist()`. Sicherung als Datei im Format `app: 'henoch-streiter'`.
 - **Gebaut** mit Vite und `vite-plugin-pwa` (offline, installierbar); Schriften eingebaut wie in Henoch.

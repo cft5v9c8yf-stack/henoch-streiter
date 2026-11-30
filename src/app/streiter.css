@@ -333,6 +333,10 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 /* A card inside a tile panel needs no second frame. */
 .tile-panel .card { border: 0; border-radius: 0; background: transparent; padding: 0; }
 .tile-panel .card > .eyebrow:first-child { display: none; }
+.panel-sub { margin: 0; padding-top: 14px; border-top: 1px solid var(--rule); font: 600 1rem/1.3 var(--serif); }
+.more-foot { display: grid; gap: 2px; margin-top: 24px; text-align: center; }
+.more-foot .verse { font-size: 17px; }
+.more-foot p:last-child { margin-top: 6px; }
 /* The four solas of the Reformation, a quiet colophon at the end of every page, as in Henoch. */
 .solas { margin: 28px 0 0; text-align: center; font: italic 0.75rem/1.7 var(--serif); letter-spacing: .04em; color: var(--gold); text-wrap: balance; }
 .solas span { white-space: nowrap; }

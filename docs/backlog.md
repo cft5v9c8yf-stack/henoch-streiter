@@ -9,7 +9,8 @@ Anleitungen, Verlauf mit Kurven, Schablonen für Trainingspartner, Kalender, Sch
 - [ ] **Brücke zu Henoch:** Streiter und Henoch liegen auf verschiedenen Adressen und sehen die Daten des
       anderen nicht. Möglich wäre ein Knopf nach dem Training, der Henoch mit dem Tag öffnet
       (z. B. `mein.henoch.app/?bewegung=2026-11-29`), und Henoch hakt „Bewegung“ ab; das wäre eine Änderung in
-      Henoch und geht dort über dessen Vorschau. Bis dahin sagt die App „folgt in einer späteren Version“.
+      Henoch und geht dort über dessen Vorschau. Bis dahin gibt es in Streiter nichts dazu; der Schalter
+      „Mit Henoch verbinden“ ist aus der Einrichtung genommen (30.11.2026) und kommt mit der Brücke zurück.
 - [ ] **Rechte der deutschen Fassung des Friedensgebets:** Übersetzer unbekannt; Andreas sieht im Gesangbuch
       nach (Regionalteil Bayern/Thüringen), welche Quelle angegeben ist.
 - [ ] **Ton am iPhone im Lautlos-Modus:** bleibt still, kein Vibrieren aus dem Browser (getestet 29.11.2026).

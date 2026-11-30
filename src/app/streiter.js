@@ -445,14 +445,13 @@ function viewZiele() {
 
 // ---------- Einrichtung ----------
 const WIZ = 5;
-const initWiz = () => ({ henoch: !!S.settings.henoch, where: {}, days: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', strength: '', km: '', week: '', weight: true, before: S.settings.before !== false, theme: S.settings.theme || 'system', keep: true });
+const initWiz = () => ({ where: {}, days: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', strength: '', km: '', week: '', weight: true, before: S.settings.before !== false, theme: S.settings.theme || 'system', keep: true });
 function viewSetup() {
   const w = ui.wiz, st = ui.step;
   const head = `<div style="display:grid;gap:8px"><div class="eyebrow">Einrichtung · ${st + 1} von ${WIZ}</div><div class="progress" aria-hidden="true"><i style="width:${Math.round((st + 1) / WIZ * 100)}%"></i></div></div>`;
   const opt = (k, title, line, on) => `<button class="opt" data-a="wopt" data-k="${k}" aria-pressed="${!!on}"><b>${title}</b><span>${line}</span></button>`;
   const wsw = (k, label, hint) => `<button class="switch" role="switch" aria-checked="${!!w[k]}" data-a="wtoggle" data-k="${k}"><span><span style="font-weight:600">${label}</span><br><span class="muted small">${hint}</span></span><span class="k"></span></button>`;
-  if (st === 0) return `${head}<h1>Willkommen bei Henoch Streiter</h1><p class="sans">In fünf kurzen Schritten richtest du die App für dich ein. Alles lässt sich später ändern.</p>
-    <div class="card" style="gap:12px"><div class="eyebrow">Henoch</div><p class="sans small">Nutzt du Henoch? Dann übernimmt Streiter Farbschema, Sonntagsruhe und Wochenspruch und hakt nach dem Training „Bewegung“ ab.</p>${wsw('henoch', 'Mit Henoch verbinden', 'beide Apps auf diesem Gerät')}<p class="note">Die Verbindung zu Henoch folgt in einer späteren Version.</p></div>`;
+  if (st === 0) return `${head}<h1>Willkommen bei Henoch Streiter</h1><p class="sans">In fünf kurzen Schritten richtest du die App für dich ein. Alles lässt sich später ändern.</p>`;
   if (st === 1) return `${head}<h1>Wo trainierst du?</h1><p class="note">Mehreres geht. Daraus entstehen deine ersten Pläne.</p>
     ${opt('studio', 'Im Studio', 'Langhantel, Kurzhanteln, Geräte', w.where.studio)}${opt('zuhause', 'Zu Hause', 'ohne Geräte, als Zirkel', w.where.zuhause)}${opt('draussen', 'Draußen laufen', 'Strecke und Zeit', w.where.draussen)}`;
   if (st === 2) {
@@ -509,7 +508,7 @@ function finishSetup() {
   if (w.goals.includes('ausdauer') && num(w.km) > 0) goals.push({ kind: 'uebung', ex: 'laufen', target: num(w.km) });
   if (w.goals.includes('regel')) goals.push({ kind: 'woche', target: Math.min(7, Math.max(1, Math.round(num(w.week) || D.length + (wizBoth(w) ? w.runDays.length : 0) || 3))) });
   S.goals = goals;
-  Object.assign(S.settings, { henoch: w.henoch, weight: w.weight, before: w.before, theme: w.theme });
+  Object.assign(S.settings, { weight: w.weight, before: w.before, theme: w.theme });
   applyTheme(w.theme); S.setupDone = true; ui.wiz = null; save(); go('heute'); toast('Eingerichtet');
 }
 function weightCard() {
@@ -1024,9 +1023,8 @@ function viewAbschluss() {
   ${open ? '<p class="note">Einige Sätze sind noch offen. Sie werden nicht gespeichert.</p>' : ''}
   <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${THANKS.map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
   ${summary ? fold('gemacht', 'Was du gemacht hast', sets.every(x => exi(x.ex).type === 'min') ? wWhat({ sets }) : `${pl(used.length, 'Übung', 'Übungen')} · ${pl(sets.length, 'Satz', 'Sätze')}`, summary) : ''}
-  ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : S.settings.henoch ? 'für die Gebetskammer' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>${S.settings.henoch ? '<label class="check"><input type="checkbox" id="kammer" checked> In die Gebetskammer übernehmen</label>' : ''}`)}
-  ${asPlan}
-  ${S.settings.henoch ? '<p class="note">Das Abhaken in Henoch folgt in einer späteren Version.</p>' : ''}`;
+  ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>`)}
+  ${asPlan}`;
 }
 function barAbschluss() { return `<button class="btn big" data-a="finish" ${doneSets().length ? '' : 'disabled'}>Training abschließen</button>`; }
 
@@ -1287,21 +1285,18 @@ function download(name, text, type) {
 }
 function calCard() {
   const ps = calPlans();
-  return `<div class="card" style="gap:12px"><div class="eyebrow">Erinnerung</div>
-    <p class="note">Die App schickt selbst keine Erinnerungen. Sie gibt dir deine Trainingstage als Termine für deinen Kalender; dann erinnert der Kalender, eine Viertelstunde vorher. Ändern oder löschen kannst du die Termine jederzeit dort.</p>
+  return `<div class="card" style="gap:12px"><h4 class="panel-sub">Erinnerung im Kalender</h4>
+    <p class="note">Deine Trainingstage als Termine für deinen Kalender; er erinnert eine Viertelstunde vorher.</p>
     ${ps.length ? `<div class="list sans small">${ps.map(p => `<div class="row"><span>${esc(p.name)}</span><span class="muted">${p.days.map(d => DAYS[d]).join(' · ')} · etwa ${calMinutes(p)} Min.</span></div>`).join('')}</div>
     <label class="sans" for="caltime" style="display:grid;gap:6px"><span style="font-weight:600">Uhrzeit</span><input class="field num" type="time" id="caltime" data-in="caltime" value="${esc(S.settings.calTime)}" style="max-width:9em"></label>
     <button class="btn ghost" data-a="calfile">In den Kalender übernehmen</button>
-    <p class="note">Änderst du später die Tage, lösche die alten Termine im Kalender und übernimm sie neu.</p>`
+    <p class="note">Änderst du die Tage, lösche die alten Termine und übernimm sie neu.</p>`
     : '<p class="note">Noch kein Plan hat feste Tage. Lege sie unter Pläne → Bearbeiten fest.</p>'}</div>`;
 }
 // Mehr as in Henoch: tiles two side by side, each with its icon, title and a line of what it holds;
 // a tile opens its content beneath its row, one at a time, remembered on the device.
 const FICON = {
   sunrise: '<path d="M7 17a5 5 0 0 1 10 0M2 17h20M12 4v4M9.5 6.5 12 4l2.5 2.5M4.5 10.5l1.6 1.2M19.5 10.5l-1.6 1.2"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
-  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>'
@@ -1336,34 +1331,30 @@ const copyMail = (ok, fail = `Die Adresse: ${MAIL}`) => (navigator.clipboard ? n
 function viewMehr() {
   const ask = ui.ask, st = S.settings, on = (k, l) => st[k] ? l : '';
   const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Wochenspruch und Training';
-  const trainingLine = [on('before', 'Gebet'), on('sound', 'Ton'), on('warmup', 'Aufwärmen'), on('sundayRest', 'Sonntagsruhe')].filter(Boolean).join(', ') || 'Pause und Hinweise';
   return `<div><h1>Mehr</h1><p class="top-line">Streiter – Krafttraining zu Henoch</p></div>
   ${tileGroup([
-    { id: 'heute', title: 'Heute', icon: 'sunrise', line: heuteLine, body: `<p class="note">Auf Heute stehen immer der Wochenspruch und das heutige Training. Darunter, in dieser Reihenfolge:</p>
-    ${sw('weight', 'Gewicht', 'aktuelles Gewicht, Ø der letzten sieben Tage, Tendenz, kleiner Graph')}
-    ${sw('goals', 'Meine Ziele', 'bis zu drei Ziele mit dem aktuellen Stand')}
-    ${sw('review', 'Rückblick', 'die Woche und die letzten vier Wochen, eingeklappt')}` },
-    { id: 'training', title: 'Training', icon: 'uebungen', line: trainingLine, body: `${sw('before', 'Vor der Übung', 'das Friedensgebet, bevor das Training beginnt')}
+    { id: 'heute', title: 'Heute', icon: 'sunrise', line: heuteLine, body: `${sw('weight', 'Gewicht', 'mit Durchschnitt und Tendenz')}
+    ${sw('goals', 'Meine Ziele', 'bis zu drei, mit dem Stand')}
+    ${sw('review', 'Rückblick', 'die Woche und die letzten vier Wochen')}` },
+    { id: 'training', title: 'Training', icon: 'uebungen', line: 'Gebet, Pause, Ton, Kalender', body: `${sw('before', 'Vor der Übung', 'das Friedensgebet')}
     ${sw('verse', 'Wochenspruch in der Pause', 'unter der Pausenuhr')}
-    ${sw('sundayRest', 'Sonntagsruhe', 'kein Training im Plan am Sonntag')}
-    ${sw('sound', 'Ton am Ende der Pause', 'zwei leise Töne; im Lautlos-Modus bleibt das iPhone still und kann aus dem Browser nicht vibrieren')}
+    ${sw('sundayRest', 'Sonntagsruhe', 'kein Training am Sonntag')}
+    ${sw('sound', 'Ton am Ende der Pause', 'im Lautlos-Modus bleibt das iPhone still')}
     <button class="link" data-a="testSound">Ton testen</button>
-    <label class="sans" for="rest" style="display:grid;gap:6px"><span style="font-weight:600">Pause, wenn der Plan keine nennt (neue Übungen bekommen 1:00 bis 2:00 je nach Art)</span>
+    <label class="sans" for="rest" style="display:grid;gap:6px"><span style="font-weight:600">Pause, wenn der Plan keine nennt</span>
     <select id="rest" data-in="rest">${[60, 90, 120, 180].map(s => `<option value="${s}" ${S.settings.rest === s ? 'selected' : ''}>${clock(s * 1000)} Minuten</option>`).join('')}</select></label>
-    ${sw('warmup', 'Aufwärmsätze', 'vor schweren Langhantel-Übungen als Hinweis, ohne Eintrag')}` },
-    { id: 'erinnerung', title: 'Erinnerung', icon: 'clock', line: calPlans().length ? `Kalender, ${esc(st.calTime)} Uhr` : 'Termine für den Kalender', body: calCard() },
-    { id: 'einrichtung', title: 'Einrichtung', icon: 'compass', line: 'Pläne, Tage und Ziele', body: `<p class="note">Pläne, Tage und Ziele noch einmal in fünf Schritten festlegen.</p><button class="link" data-a="setupAgain">Einrichtung erneut durchgehen</button>` },
-    { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div><p class="note">„System“ folgt der Einstellung deines Geräts.</p></div>
+    ${sw('warmup', 'Aufwärmsätze', 'Hinweis vor schweren Langhantel-Übungen')}
+    ${calCard()}` },
+    { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div></div>
     <p class="note">Alles bleibt auf diesem Gerät. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
-    <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button>
+    <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button><button class="link" data-a="setupAgain">Einrichtung wiederholen</button>
     
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
     { id: 'kontakt', title: 'Kontakt', icon: 'mail', line: 'Fehler, Wünsche, Fragen', body: `<p class="note">Jeder Knopf öffnet dein E-Mail-Programm mit einem Entwurf an ${MAIL}. Version und Gerät stehen schon darin.</p>
     <div class="mailbtns">${Object.entries(FEEDBACK).map(([k, f]) => `<button class="btn ghost" data-a="mail" data-k="${k}">${f.label}</button>`).join('')}</div>
-    <button class="link" data-a="copyMail">Adresse kopieren</button>` },
-    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">${VERSION} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
-    <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
-  ])}`;
+    <button class="link" data-a="copyMail">Adresse kopieren</button>` }
+  ])}
+  <div class="more-foot"><p class="verse">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small">2. Timotheus 2,3</p><p class="sans muted small">${VERSION}</p></div>`;
 }
 
 /* ---------- Blätter: Übung wählen, eigene Übung ---------- */
