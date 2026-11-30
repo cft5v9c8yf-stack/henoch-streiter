@@ -1187,7 +1187,10 @@ function viewAuswertung() {
     ? GROUPS.concat(['Sonstiges']).map(g => { const l = az(cand.filter(id => exi(id).group === g)); return l.length ? `<div class="sec">${g}</div><div class="chips">${l.map(chip).join('')}</div>` : ''; }).join('')
     : `<div class="chips" style="margin-top:6px">${az(cand.filter(id => cg === 'Eigene' ? exi(id).own : exi(id).group === cg)).map(chip).join('')}</div>`;
   // One card per exercise, each with its own measures (chosen in the card); one curve per measure.
-  const charts = c.ex.map(id => `<div class="card"><h2>${esc(exi(id).name)}</h2>${exChart(id)}</div>`).join('');
+  // Each card can move up or down, or leave the evaluation, behind the three dots (as in the plan editor).
+  const charts = c.ex.map((id, i) => `<div class="card"><div class="row"><h2>${esc(exi(id).name)}</h2>${emenu('cx-' + id, [
+    i > 0 ? { label: 'Nach oben', a: 'cxMove', id: `${id}~-1` } : null, i < c.ex.length - 1 ? { label: 'Nach unten', a: 'cxMove', id: `${id}~1` } : null,
+    { label: 'Aus der Auswertung nehmen', a: 'cex', id }].filter(Boolean))}</div>${exChart(id)}</div>`).join('');
   const names = c.ex.map(id => exi(id).name), sumTxt = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ' +' + (names.length - 2) : ''}${names.length ? ' · ' : ''}${RANGES[c.range][0]}`;
   const body = `<div class="eyebrow">Übungen, bis zu vier</div>${chips ? `${have.length > 2 ? tiles(cg, 'cgroup', have) : ''}<div>${chips}</div>` : '<p class="note">Noch keine Trainings.</p>'}
   <p class="note">Die Kennzahlen wählst du in jeder Übung selbst, auch mehrere.</p>
@@ -1597,7 +1600,8 @@ const A = {
   },
   vtab: d => { ui.vtab = d.k; render(); },
   trainingsTab: () => { ui.vtab = 'trainings'; go('verlauf'); },
-  cex: d => { const c = S.settings.chart; if (c.ex.includes(d.id)) c.ex = c.ex.filter(x => x !== d.id); else { c.ex.push(d.id); if (c.ex.length > 4) c.ex.shift(); } save(); render(); },
+  cxMove: d => { const [id, dir] = d.id.split('~'), l = S.settings.chart.ex, i = l.indexOf(id), j = i + +dir; closeRow(); if (i >= 0 && j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; save(); render(); },
+  cex: d => { closeRow(); const c = S.settings.chart; if (c.ex.includes(d.id)) c.ex = c.ex.filter(x => x !== d.id); else { c.ex.push(d.id); if (c.ex.length > 4) c.ex.shift(); } save(); render(); },
   cgroup: d => { ui.cg = d.g; render(); },
   // The measures of one exercise, switched on and off; one always stays.
   cmet: d => { const c = S.settings.chart, opts = metricOpts(exi(d.id), d.id), l = metricsFor(d.id); c.by = c.by || {}; c.by[d.id] = l.includes(d.k) ? (l.length > 1 ? l.filter(x => x !== d.k) : l) : Object.keys(opts).filter(x => l.includes(x) || x === d.k); save(); render(); },
