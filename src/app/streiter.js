@@ -275,6 +275,9 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = __PREVIEW__ ? 'henoch-streiter-vorschau' : 'henoch-streiter';
+const VERSION = 'Version ' + __APP_VERSION__ + (__PREVIEW__ ? ' · Vorschau' : '');
+// Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
+const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
 const EMBED = window.self !== window.top;
 let S;
@@ -1059,7 +1062,7 @@ function rows(list, action) {
   return `<div class="exlist">${list.map(e => action === 'go' && e.own ? swipeRow('ex-' + e.id, row(e), { left: [{ icon: 'trash', label: 'Löschen', a: 'exDel', id: e.id, del: true, aria: `„${esc(e.name)}“ löschen` }], menu: [{ label: 'Übung löschen', a: 'exDel', id: e.id, confirm: 'Ja, Übung löschen' }] }) : row(e)).join('')}</div>`;
 }
 function exResults(g, q, action) {
-  q = q.trim().toLowerCase();
+  q = q.trim().toLowerCase(); if (q) g = 'Alle';
   let list = allEx();
   if (g === 'Eigene') list = list.filter(e => e.own); else if (g !== 'Alle') list = list.filter(e => e.group === g);
   list = list.filter(match(q)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -1074,7 +1077,7 @@ function exResults(g, q, action) {
 function viewUebungen() {
   return `<div class="head"><div><h1>Übungen</h1><p class="top-line">${allEx().length} Übungen</p></div><button class="btn small ghost" data-a="newEx">Eigene anlegen</button></div>
   <input type="search" id="exq" data-in="exq" placeholder="Suchen" value="${esc(ui.exq)}" aria-label="Übungen durchsuchen">
-  ${tiles(ui.eg, 'egroup')}
+  <div class="searchtiles${ui.exq.trim() ? ' is-hidden' : ''}">${tiles(ui.eg, 'egroup')}</div>
   <div id="exlist" style="display:grid;gap:4px">${exResults(ui.eg, ui.exq, 'go')}</div>`;
 }
 
@@ -1306,6 +1309,7 @@ const FICON = {
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>'
 };
 const ficon = (n, size = 22) => `<svg class="flow-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FICON[n] || ICON[n]}</svg>`;
@@ -1320,6 +1324,21 @@ function tileGroup(items) {
   }
   return `<div class="tile-group" role="group" aria-label="Bereiche von Mehr">${out}</div>`;
 }
+// What helps to retrace a fault: version, system and whether the app is installed. Nothing else.
+function device() {
+  const u = navigator.userAgent, ios = u.match(/(iPhone|iPad)[^)]*OS (\d+)_(\d+)/), android = u.match(/Android (\d+(?:\.\d+)?)/);
+  const sys = ios ? `${ios[1]}, iOS ${ios[2]}.${ios[3]}` : android ? `Android ${android[1]}` : /Mac OS X/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'anderes Gerät';
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  return `${sys}, ${installed ? 'installiert' : 'im Browser'}`;
+}
+// Three kinds of feedback, each with its own subject; a fault report asks what helps to retrace it.
+const FEEDBACK = {
+  fehler: { label: 'Fehler melden', subject: 'Fehler in Henoch Streiter', ask: 'Was ist passiert?\n\n\nWas hast du davor getan?\n\n\n' },
+  wunsch: { label: 'Wunsch äußern', subject: 'Wunsch für Henoch Streiter', ask: '\n\n\n' },
+  frage: { label: 'Frage stellen', subject: 'Frage zu Henoch Streiter', ask: '\n\n\n' }
+};
+const mailHref = k => `mailto:${MAIL}?subject=${encodeURIComponent(FEEDBACK[k].subject)}&body=${encodeURIComponent(`${FEEDBACK[k].ask}–\nHenoch Streiter, ${VERSION}\n${device()}`)}`;
+const copyMail = (ok, fail = `Die Adresse: ${MAIL}`) => (navigator.clipboard ? navigator.clipboard.writeText(MAIL) : Promise.reject()).then(() => toast(ok), () => toast(fail));
 function viewMehr() {
   const ask = ui.ask, st = S.settings, on = (k, l) => st[k] ? l : '';
   const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Wochenspruch und Training';
@@ -1347,7 +1366,10 @@ function viewMehr() {
     <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button>
     
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
-    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Version ${__APP_VERSION__}${__PREVIEW__ ? ' · Vorschau' : ''} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    { id: 'kontakt', title: 'Kontakt', icon: 'mail', line: 'Fehler, Wünsche, Fragen', body: `<p class="note">Jeder Knopf öffnet dein E-Mail-Programm mit einem Entwurf an ${MAIL}. Version und Gerät stehen schon darin.</p>
+    <div class="mailbtns">${Object.entries(FEEDBACK).map(([k, f]) => `<button class="btn ghost" data-a="mail" data-k="${k}">${f.label}</button>`).join('')}</div>
+    <button class="link" data-a="copyMail">Adresse kopieren</button>` },
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">${VERSION} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
   ])}`;
 }
@@ -1359,7 +1381,7 @@ function sheet() {
     const multi = ui.pickFor === 'plan', goal = ui.pickFor === 'goal';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Übung hinzufügen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${goal ? 'Übung für dein Ziel' : ui.pickFor === 'swap' ? 'Übung tauschen' : multi ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</h2><button class="${multi ? 'btn small' : 'link'}" id="pdone" data-a="closeSheet">${multi ? (ui.added ? `Fertig · ${ui.added}` : 'Fertig') : 'Schließen'}</button></div>${multi ? '<p class="note">Tippe nacheinander auf alle Übungen, die in den Plan sollen. Ein zweiter Tipp nimmt sie wieder heraus.</p>' : ''}
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
-    ${tiles(ui.pg, 'pgroup')}</div>
+    <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
   } else if (ui.sheet === 'form') {
     const f = ui.form, opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
@@ -1507,6 +1529,9 @@ const A = {
   rmSet: d => { const E = S.active.exercises[+d.e]; for (let i = E.sets.length - 1; i >= 0; i--) if (!E.sets[i].done) { E.sets.splice(i, 1); break; } S.active.pin = null; save(); render(); },
   rmEx: d => { S.active.exercises.splice(+d.e, 1); const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; ui.ask = null; save(); render(); },
   testSound: () => { primeAudio(); setTimeout(() => chime(true), 60); },
+  copyMail: () => copyMail('Adresse kopiert'),
+  // The embedded preview may not hand a mailto link to the mail program; then the address goes to the clipboard.
+  mail: d => { const href = mailHref(d.k); if (!EMBED) { location.href = href; return; } if (!window.open(href, '_blank')) copyMail(`Hier öffnet sich kein E-Mail-Programm. Die Adresse ${MAIL} ist kopiert.`, `Hier öffnet sich kein E-Mail-Programm. Schreib an ${MAIL}.`); },
   // In der Claude-Vorschau (eingebettet) sind Dateien gesperrt; dort nur zeigen, was die Datei enthielte.
   calfile: () => { if (!calPlans().length) return; if (window.self !== window.top) { ui.sheet = 'cal'; sheet(); return; } download('streiter-trainingstage.ics', icsText(S.settings.calTime), 'text/calendar'); toast('Kalenderdatei erstellt. Öffne sie, um die Termine zu übernehmen.'); },
   delW: d => { S.workouts = S.workouts.filter(w => w.id !== d.id); ui.ask = null; ui.expanded = null; closeRow(); save(); render(); toast('Training gelöscht'); },
@@ -1783,8 +1808,8 @@ document.addEventListener('input', ev => {
   else if (k === 'gsel') { const id = t.dataset.id; ui.gedit.ids = ui.gedit.ids.filter(x => x !== id); if (t.checked) ui.gedit.ids.push(id); $('#gerr').textContent = ''; }
   else if (k === 'pgrp') { ui.draft.group = t.value; document.querySelectorAll('[data-a=pgrpPick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === t.value.trim())); }
   else if (k === 'prest') ui.draft.items[+t.dataset.i].rest = +t.value;
-  else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); }
-  else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); }
+  else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
+  else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
   else if (k === 'fname') ui.form.name = t.value;
   else if (k === 'fgroup') ui.form.group = t.value;
   else if (k === 'fgear') ui.form.gear = t.value;

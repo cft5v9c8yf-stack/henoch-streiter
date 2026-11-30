@@ -71,7 +71,7 @@ change("'<p class=\"note\">Hakt in Henoch „Bewegung“ ab; in der Vorschau nur
        "'<p class=\"note\">Das Abhaken in Henoch folgt in einer späteren Version.</p>'", 'Henoch note after training')
 
 # 5. Version and wording of the real app.
-change_re(r'Vorschau \d+\.\d+ · Ergänzung', "Version ${__APP_VERSION__}${__PREVIEW__ ? ' · Vorschau' : ''} · Ergänzung", 'version')
+change_re(r"const VERSION = 'Vorschau \d+\.\d+';", "const VERSION = 'Version ' + __APP_VERSION__ + (__PREVIEW__ ? ' · Vorschau' : '');", 'version')
 change('Alles bleibt in diesem Browser.', 'Alles bleibt auf diesem Gerät.', 'data note')
 
 header = (
