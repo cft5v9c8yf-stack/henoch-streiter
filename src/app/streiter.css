@@ -338,6 +338,8 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .emenu-list button { padding: 12px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 16px var(--sans); text-align: left; }
 .emenu-list button:focus-visible { background: var(--paper); }
 .iconrow { display: flex; gap: 2px; align-items: center; }
+.tctl { display: flex; align-items: center; gap: 6px; flex: none; }
+.topline > .eyebrow.ell { flex: 1; min-width: 0; }
 .ibtn[aria-pressed="true"] { color: var(--gold); }
 .ktag { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin-left: 8px; white-space: nowrap; }
 /* Henoch's tile group (pages.css): two tiles to a row, the open one's content beneath its row. */

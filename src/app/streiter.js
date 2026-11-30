@@ -256,6 +256,7 @@ const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const clock = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`; };
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const short = d => `${DAYS[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+const startedAt = t => { const d = new Date(t); return keyOf(d) === keyOf(new Date()) ? hm(d) : `${short(d)}, ${hm(d)}`; };
 const e1rm = (kg, r) => r <= 1 ? kg : kg * (1 + r / 30);
 function isoWeek(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 864e5 + 1) / 7); }
 const exi = id => BUILTIN[id] || (S.custom || []).find(c => c.id === id) || { id, name: id, group: 'Sonstiges', gear: 'Sonstiges', type: 'gew' };
@@ -536,16 +537,26 @@ function remaining() {
   ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e); secs += 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g); });
   return { min: Math.max(1, Math.round(secs / 60)), frac: total ? done / total : 0 };
 }
+// At the top of every training screen: interrupt (back to the app, the clock stands still) and break off.
+const tctl = (over = true) => `<span class="tctl">${over ? '<button class="link" data-a="go" data-r="training">Übersicht</button>' : ''}<span class="iconrow">${ibtn('pause', 'Training unterbrechen', 'tPause', '')}${ibtn('close', 'Training abbrechen', 'ask', '', null, 'tquit')}</span></span>`;
+function quitBlock() {
+  if (ui.ask !== 'tquit') return '';
+  const n = doneSets().length, end = route === 'abschluss';
+  return n ? `<div class="confirm"><span>Training abbrechen? ${pl(n, 'Satz ist', 'Sätze sind')} erledigt.</span>${end ? '' : '<button class="btn small ghost" data-a="go" data-r="abschluss">Zum Abschluss</button>'}<button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
+    : `<div class="confirm"><span>Training abbrechen? Es ist noch kein Satz erledigt.</span><button class="btn small ghost" data-a="endEmpty">Ja, abbrechen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`;
+}
 function topline() {
   const a = S.active, r = remaining();
-  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)}</span><button class="link" data-a="go" data-r="training">Übersicht</button></div>
-  <div class="prow"><div class="progress" aria-hidden="true"><i style="width:${Math.round(r.frac * 100)}%"></i></div><span data-elapsed aria-label="Trainingszeit">${clock(Date.now() - a.start)}</span></div>`;
+  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)}</span>${tctl()}</div>${quitBlock()}
+  <div class="prow"><div class="progress" aria-hidden="true"><i style="width:${Math.round(r.frac * 100)}%"></i></div><span data-elapsed aria-label="Trainingszeit">${clock(activeMs(a))}</span></div>`;
 }
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // How long a training took: the time on the clock, or for a run written down afterwards the minutes entered, whichever is longer.
 const runMin = sets => sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? num(s.reps) : 0), 0);
 const durMin = (start, end, sets) => Math.max(1, Math.round((end - start) / 60000), Math.round(runMin(sets)));
-const wMin = w => durMin(w.start, w.end, w.sets);
+const wMin = w => durMin(w.start, w.end - (w.pause || 0), w.sets);
+// The time trained so far: from the start, without the interruptions (and standing still while interrupted).
+const activeMs = a => (a.pausedAt || Date.now()) - a.start - (a.pausedMs || 0);
 // What a training was, in short: the distance for a run, otherwise the number of sets.
 const wWhat = w => { const km = w.sets.reduce((t, x) => t + (exi(x.ex).type === 'min' ? num(x.kg) : 0), 0); return km && w.sets.every(x => exi(x.ex).type === 'min') ? fmt(km) + ' km' : pl(w.sets.length, 'Satz', 'Sätze'); };
 const joinDe = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
@@ -664,7 +675,7 @@ function ring(size, frac, stroke) {
 }
 
 /* ---------- Ansichten ---------- */
-const FOCUS = ['vor', 'satz', 'pause', 'abschluss'];
+const FOCUS = ['vor', 'satz', 'pause', 'training', 'abschluss'];
 const SOLAS = '<footer class="solas" lang="la"><span>Sola scriptura</span> · <span>Sola gratia</span> · <span>Sola fide</span> · <span>Solus Christus</span></footer>';
 const APPICON = '<svg class="appicon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2E4057"/><path d="M21 32a11 11 0 0 1 22 0z" fill="#D9AE00"/><path d="M32 32C30 42 22 50 10 60H54C44 50 34 42 32 32Z" fill="#F6F4EF" fill-opacity=".18"/><path d="M10 60C22 50 30 42 32 32C34 42 44 50 54 60" fill="none" stroke="#F6F4EF" stroke-width="2.2"/><path d="M9 32H47" stroke="#F6F4EF" stroke-width="2.2"/><circle cx="9" cy="32" r="1.8" fill="#F6F4EF"/><path d="M50 27.5a4.5 4.5 0 0 0 0 9z" fill="#F6F4EF"/><rect x="50" y="30.6" width="7" height="2.8" rx="1" fill="#F6F4EF"/><circle cx="58.5" cy="32" r="1.8" fill="#F6F4EF"/></svg>';
 function tabs() {
@@ -690,7 +701,7 @@ function viewHeute() {
   // Above only the training to start; moving, leaving out and another plan stand in the week overview.
   let main;
   if (S.active) {
-    main = `<div class="card"><div class="eyebrow rub">Training läuft</div><h2>${esc(S.active.plan)}</h2><p class="sans muted small">seit ${hm(new Date(S.active.start))} · <span class="num" data-elapsed-min>${Math.floor((Date.now() - S.active.start) / 60000)} Min.</span></p><button class="btn big" data-a="resume">Weiter</button></div>`;
+    main = `<div class="card"><div class="eyebrow rub">${S.active.pausedAt ? 'Training unterbrochen' : 'Training läuft'}</div><h2>${esc(S.active.plan)}</h2><p class="sans muted small">seit ${startedAt(S.active.start)} · <span class="num" data-elapsed-min>${Math.floor(activeMs(S.active) / 60000)} Min.</span></p><button class="btn big" data-a="resume">Fortsetzen</button></div>`;
   } else if (done.length) {
     const l = done[done.length - 1];
     // Gym and running on the same day: the other plan of today follows right away.
@@ -750,6 +761,8 @@ function weekCard() {
 /* ---------- Wischen, drei Punkte und Symbole wie in Henoch ---------- */
 // Henoch's icons (FlowIcon): pin, archive, unarchive, trash, dots.
 const AICON = {
+  pause: '<path d="M9 6.5v11M15 6.5v11"/>',
+  close: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
   grip: [6, 12, 18].map(y => `<circle cx="9" cy="${y}" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join(''),
   pin: '<path d="M9 3.5h6M10 3.5v6.5L7 13.5h10l-3-3.5V3.5M12 13.5v7"/>',
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
@@ -825,7 +838,9 @@ function viewPlan(id) {
   ${ui.ask === 'delplan' + p.id ? `<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="planDel" data-id="${p.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : ''}
   ${p.archivedAt ? `<p class="note">Archiviert. Der Plan zählt nicht für Heute; zurückholen geht oben.</p>` : ''}
   <div class="cardrow" style="justify-content:flex-end;margin-top:-6px"><button class="link" data-a="share" data-id="${p.id}">Teilen</button><button class="link" data-a="editPlan" data-id="${p.id}">Bearbeiten</button></div>
-  ${S.active ? `<div class="card"><h2>${esc(p.name)}</h2><p class="note">Es läuft schon ein Training.</p><button class="btn" data-a="resume">Laufendes Training fortsetzen</button></div>`
+  ${S.active ? (S.active.planId === p.id
+      ? `<div class="card"><div class="eyebrow">Training ${S.active.pausedAt ? 'unterbrochen' : 'läuft'}</div><h2>${esc(p.name)}</h2><p class="sans muted small">seit ${startedAt(S.active.start)}</p><button class="btn" data-a="resume">Training fortsetzen</button></div>`
+      : `<div class="card"><h2>${esc(p.name)}</h2><p class="sans muted small">${S.active.pausedAt ? 'Unterbrochen ist' : 'Gerade läuft'} „${esc(S.active.plan)}“, seit ${startedAt(S.active.start)}. Diesen Plan kannst du danach beginnen.</p><button class="btn" data-a="resume">Zum laufenden Training</button></div>`)
     : p.items.length ? trainCard(p, p.days.length ? joinDe(p.days.map(d => DAYS_LONG[d])) : 'Ohne festen Tag', false) : `<div class="card"><h2>${esc(p.name)}</h2><p class="note">Dieser Plan hat noch keine Übungen.</p><button class="btn ghost" data-a="editPlan" data-id="${p.id}">Übungen hinzufügen</button></div>`}
   ${rows ? `<div class="card"><div class="eyebrow">Übungen</div><div>${rows}</div></div>` : ''}`;
 }
@@ -850,19 +865,20 @@ function viewPlanEdit() {
     if (!open) return `<div class="lrow">${row}</div>`;
     return `<div class="lrow">${row}<div class="pedit">${mini(i, 'sets', it.sets, 'Sätze')}${it.repsBy ? it.repsBy.map((v, k) => mini(i, 'r' + k, v, `${k + 1}. Satz`)).join('') : mini(i, 'reps', it.reps, amountWord(ex))}
       <div class="row"><label for="pr-${i}">Pause</label><select id="pr-${i}" data-in="prest" data-i="${i}">${[45, 60, 90, 120, 150, 180, 240].map(x => `<option value="${x}" ${(it.rest || S.settings.rest) === x ? 'selected' : ''}>${clock(x * 1000)}</option>`).join('')}</select></div></div></div>`; }).join('');
-  const del = d.id === 'neu' ? '' : ui.ask === 'delPlan'
-    ? '<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="delPlanYes">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>'
-    : '<button class="link quiet" data-a="ask" data-k="delPlan">Plan löschen</button>';
+  // As on the plan itself: pin, archive and delete as a row of icons at the top; they act on the saved plan at once.
+  const sp = d.id === 'neu' ? null : planById(d.id);
+  const icons = !sp ? '' : `<span class="iconrow">${sp.archivedAt ? '' : ibtn('pin', sp.pinnedAt ? 'Lösen' : 'Anheften', 'planPin', sp.id, !!sp.pinnedAt)}${sp.archivedAt ? ibtn('unarchive', 'Zurückholen', 'planRestore', sp.id) : ibtn('archive', 'Archivieren', 'planArchive', sp.id)}${ibtn('trash', 'Löschen', 'ask', sp.id, null, 'delPlan')}</span>`;
+  const del = sp && ui.ask === 'delPlan'
+    ? '<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="delPlanYes">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>' : '';
   return `<div class="topline"><button class="link" data-a="cancelPlan">Abbrechen</button><button class="link" data-a="savePlan">Speichern</button></div>
-  <div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1><p class="top-line">${pl(d.items.length, 'Übung', 'Übungen')}</p></div>
+  <div class="head"><div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1><p class="top-line">${pl(d.items.length, 'Übung', 'Übungen')}</p></div>${icons}</div>${del}
   <div class="card form"><label for="pname">Name<input class="field" id="pname" data-in="pname" value="${esc(d.name)}" placeholder="z. B. Oberkörper" autocomplete="off"></label>
     <div style="display:grid;gap:8px"><label for="pgrp">Gruppe<input class="field" id="pgrp" data-in="pgrp" value="${esc(d.group || '')}" placeholder="z. B. Studio, Zuhause, Laufen" autocomplete="off"></label>${planGroups().length ? `<div class="chips" role="group" aria-label="Vorhandene Gruppen">${planGroups().map(g => `<button class="pick" data-a="pgrpPick" data-k="${esc(g)}" aria-pressed="${(d.group || '') === g}">${esc(g)}</button>`).join('')}</div>` : ''}</div>
     <div style="display:grid;gap:6px"><span style="font:600 14px var(--sans)">An welchen Tagen?</span><div class="days" role="group" aria-label="Wochentage">${days}</div>${S.settings.sundayRest ? '<p class="note">Sonntagsruhe ist eingeschaltet.</p>' : ''}</div></div>
   <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div>` : '<p class="note">Noch keine Übungen.</p>'}
   <button class="btn ghost" data-a="openPicker" data-for="plan">Übungen hinzufügen</button></div>
   <p class="err" role="alert">${esc(ui.formErr)}</p>
-  <button class="btn big" data-a="savePlan">Plan speichern</button>
-  ${del}`;
+  <button class="btn big" data-a="savePlan">Plan speichern</button>`;
 }
 
 // Gebet vor der Übung: Friedensgebet, Wortlaut von Andreas (29.11.2026), nur Lesefehler des Scans berichtigt.
@@ -874,7 +890,8 @@ const PRAYER_BEFORE = [
   'Amen.'
 ];
 function viewVor() {
-  return `<div style="display:grid;gap:14px;padding-top:8px">
+  return `<div class="topline"><span class="eyebrow ell">${esc(S.active.plan)}</span>${tctl(false)}</div>${quitBlock()}
+  <div style="display:grid;gap:14px;padding-top:8px">
     <div class="eyebrow rub" style="text-align:center">Vor der Übung</div>
     <div style="display:grid;gap:10px;font:400 17px/1.55 var(--serif)">${PRAYER_BEFORE.map(t => `<p>${t}</p>`).join('')}</div>
     <p class="sans muted small" style="text-align:center">Friedensgebet, Frankreich 1912</p></div>`;
@@ -982,16 +999,13 @@ function viewTraining() {
     const lk = ei < a.exercises.length - 1 ? `<button class="link" data-a="link" data-e="${ei}">${E.link ? 'Von der nächsten lösen' : 'Mit der nächsten verbinden'}</button>` : '';
     return `<div class="card ${inG ? 'grp' : ''}">${inG ? `<div class="tagg">${groupName(g.length)} · ${g.indexOf(ei) + 1}/${g.length}</div>` : ''}<div class="row"><h2>${esc(ex.name)}</h2><span class="sans muted small">${ex.gear}</span></div><div>${rows}</div>
       <div class="cardrow"><button class="link" data-a="addSet" data-e="${ei}">+ Satz</button>${E.sets.length > 1 && E.sets.some(s => !s.done) ? `<button class="link" data-a="rmSet" data-e="${ei}">− Satz</button>` : ''}${lk}${!anyDone ? `<button class="link" data-a="swap" data-e="${ei}">Tauschen</button>` : ''}<button class="link quiet" data-a="ask" data-k="rmex${ei}">Übung entfernen</button></div>${rm}</div>`; }).join('');
-  const discard = ui.ask === 'discard'
-    ? `<div class="confirm"><span>Training verwerfen? Nichts wird gespeichert.</span><button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
-    : `<button class="link quiet" data-a="ask" data-k="discard">Training verwerfen</button>`;
   const anyDone = a.exercises.some(E => E.sets.some(s => s.done)), next = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
-  return `<div><h1>Übersicht</h1><p class="top-line">${esc(a.plan)} · seit ${hm(new Date(a.start))} · <span class="num" data-elapsed-min></span></p></div>
+  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)}</span>${tctl(false)}</div>${quitBlock()}
+  <div><h1>Übersicht</h1><p class="top-line">seit ${startedAt(a.start)} · <span class="num" data-elapsed-min></span></p></div>
   ${next ? `<button class="btn big" data-a="resume">${anyDone ? 'Weiter mit dem nächsten Satz' : 'Mit dem ersten Satz beginnen'}</button>` : ''}
   ${blocks || '<p class="note">Noch keine Übung. Füge die erste hinzu.</p>'}
   <button class="btn ghost" data-a="openPicker">Übung hinzufügen</button>
-  ${anyDone ? '<button class="btn ghost" data-a="go" data-r="abschluss">Training jetzt abschließen</button>' : ''}
-  ${discard}`;
+  ${anyDone ? '<button class="btn ghost" data-a="go" data-r="abschluss">Training jetzt abschließen</button>' : ''}`;
 }
 
 function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)) }))); }
@@ -1013,17 +1027,17 @@ function viewAbschluss() {
   const a = S.active, sets = doneSets(), now = Date.now(), open = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
   const used = a.exercises.filter(E => E.sets.some(s => s.done));
   const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done); return `<div class="crow"><span>${esc(ex.name)}${E.sets[0] && E.sets[0].prev ? `<br><span class="small muted">letztes Mal ${esc(E.sets[0].prev)}</span>` : ''}</span><span class="num">${d.map(s => valText(ex, { kg: num(s.kg), reps: Math.round(num(s.reps)) })).join('<br>')}</span></div>`; }).join('');
-  const asPlan = a.planId ? '' : `<div class="card"><label class="check"><input type="checkbox" id="asplan" data-in="asplan" ${a.asPlan ? 'checked' : ''}> Als Plan speichern</label>${a.asPlan ? `<input class="field" id="asplanname" data-in="asplanname" value="${esc(a.planName || '')}" placeholder="Name des Plans" aria-label="Name des Plans">` : ''}</div>`;
-  return `<div class="topline"><span class="eyebrow">${esc(a.plan)} · ${hm(new Date(a.start))}–${hm(new Date(now))}</span><button class="link" data-a="go" data-r="training">Übersicht</button></div>
+  const asPlan = a.planId || !sets.length ? '' : `<div class="card"><label class="check"><input type="checkbox" id="asplan" data-in="asplan" ${a.asPlan ? 'checked' : ''}> Als Plan speichern</label>${a.asPlan ? `<input class="field" id="asplanname" data-in="asplanname" value="${esc(a.planName || '')}" placeholder="Name des Plans" aria-label="Name des Plans">` : ''}</div>`;
+  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)} · ${hm(new Date(a.start))}–${hm(new Date(now))}</span>${tctl()}</div>${quitBlock()}
   <h1>Abschluss</h1>
-  ${stats(sets, a.start, now)}
+  ${stats(sets, a.start, now - (a.pausedMs || 0))}
   ${open ? '<p class="note">Einige Sätze sind noch offen. Sie werden nicht gespeichert.</p>' : ''}
   <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${THANKS.map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
   ${summary ? fold('gemacht', 'Was du gemacht hast', sets.every(x => exi(x.ex).type === 'min') ? wWhat({ sets }) : `${pl(used.length, 'Übung', 'Übungen')} · ${pl(sets.length, 'Satz', 'Sätze')}`, summary) : ''}
   ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>`)}
   ${asPlan}`;
 }
-function barAbschluss() { return `<button class="btn big" data-a="finish" ${doneSets().length ? '' : 'disabled'}>Training abschließen</button>`; }
+function barAbschluss() { return doneSets().length ? '<button class="btn big" data-a="finish">Training abschließen</button>' : '<button class="btn big" data-a="endEmpty">Ohne Eintrag beenden</button>'; }
 
 const match = q => e => !q || e.name.toLowerCase().includes(q) || e.group.toLowerCase().includes(q) || e.gear.toLowerCase().includes(q) || (e.own && 'eigene'.includes(q));
 const TILES = ['Alle', 'Beine', 'Brust', 'Rücken', 'Schultern', 'Arme', 'Rumpf', 'Ganzkörper', 'Ausdauer', 'Eigene'];
@@ -1423,9 +1437,10 @@ function sheet() {
 
 /* ---------- Leisten ---------- */
 function restbar() {
-  const el = $('#restbar'), r = S.rest;
-  if (!r || FOCUS.includes(route.split(':')[0])) { el.hidden = true; el.innerHTML = ''; return; }
+  const el = $('#restbar'), r = S.rest, page = route.split(':')[0];
+  if (FOCUS.includes(page) || (!r && (!S.active || ['heute', 'training', 'setup'].includes(page)))) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
+  if (!r) { el.innerHTML = `<div><button class="open" data-a="resume" aria-label="Laufendes Training öffnen"><span><span class="ell" style="font:600 15px var(--sans)">Training ${S.active.pausedAt ? 'unterbrochen' : 'läuft'}</span><span class="sans muted small ell">${esc(S.active.plan)} · seit ${startedAt(S.active.start)}</span></span></button><button class="btn small ghost" data-a="resume">Fortsetzen</button></div>`; return; }
   el.innerHTML = `<div><button class="open" data-a="go" data-r="pause" aria-label="Pause groß anzeigen"><span data-ring="small">${ring(40, Math.max(0, r.end - Date.now()) / (r.total * 1000), 4)}</span><span><span class="num" style="font-weight:600;font-size:18px" data-rest>${clock(r.end - Date.now())}</span><span class="sans muted small ell">Pause</span></span></button><button class="btn small ghost" data-a="restSkip">Beenden</button></div>`;
 }
 
@@ -1565,13 +1580,14 @@ const A = {
     d.name = name;
     // All sets alike again: then it is simply sets × repetitions.
     d.items.forEach(it => { if (it.repsBy && sameReps(it.repsBy)) { it.reps = it.repsBy[0]; delete it.repsBy; } });
-    if (d.id === 'neu') { d.id = 'p' + Date.now(); S.plans.push(d); } else S.plans[S.plans.findIndex(p => p.id === d.id)] = d;
+    if (d.id === 'neu') { d.id = 'p' + Date.now(); S.plans.push(d); }
+    else { const k = S.plans.findIndex(p => p.id === d.id), old = S.plans[k]; ['pinnedAt', 'archivedAt'].forEach(f => { if (old[f]) d[f] = old[f]; else delete d[f]; }); S.plans[k] = d; }
     ui.draft = null; ui.formErr = ''; save(); go('plan:' + d.id); toast('Plan gespeichert');
   },
   delPlanYes: () => { S.plans = S.plans.filter(p => p.id !== ui.draft.id); ui.draft = null; save(); go('plaene'); toast('Plan gelöscht'); },
   begin: () => { primeAudio(); S.active.begun = true; save(); go(cur() ? 'satz' : 'training'); },
   // A tap that wakes the tone again, too: after the app was closed, the end of a rest or of the clock would stay silent.
-  resume: () => { primeAudio(); go(S.rest ? 'pause' : !cur() ? 'abschluss' : (S.settings.before && !S.active.begun) ? 'vor' : 'satz'); },
+  resume: () => { const a = S.active; if (a && a.pausedAt) { a.pausedMs = (a.pausedMs || 0) + Date.now() - a.pausedAt; delete a.pausedAt; save(); wake(); } primeAudio(); go(S.rest ? 'pause' : !cur() ? 'abschluss' : (S.settings.before && !S.active.begun) ? 'vor' : 'satz'); },
   step: d => {
     const c = cur(), E = S.active.exercises[c.e], ex = exi(E.ex), s = E.sets[c.s];
     readFocusInputs();
@@ -1640,10 +1656,12 @@ const A = {
   restSkip: () => { S.rest = null; save(); go(cur() ? 'satz' : 'abschluss'); },
   ask: d => { ui.ask = d.k || null; render(); },
   tile: d => { S.settings.folds = S.settings.folds || {}; S.settings.folds.mehr = S.settings.folds.mehr === d.k ? null : d.k; save(); render(); },
+  tPause: () => { const a = S.active; if (!a) return; a.pausedAt = Date.now(); S.rest = null; ui.ask = null; save(); try { lock && lock.release(); } catch (e) {} go('heute'); toast('Training unterbrochen'); },
+  endEmpty: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training beendet, ohne Eintrag'); },
   discardYes: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training verworfen'); },
   finish: () => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;
-    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), sets, note: (a.note || '').trim() });
+    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), ...(a.pausedMs ? { pause: a.pausedMs } : {}), sets, note: (a.note || '').trim() });
     if (a.asPlan) S.plans.push({ id: 'p' + Date.now(), name: (a.planName || '').trim() || 'Mein Plan ' + (S.plans.length + 1), days: [], items: a.exercises.filter(E => E.sets.some(s => s.done)).map(E => { const d = E.sets.filter(s => s.done), l = d[d.length - 1], r = d.map(s => Math.round(num(s.reps))); return { ex: E.ex, sets: d.length, reps: Math.round(num(l.reps)), ...(sameReps(r) ? {} : { repsBy: r }), kg: num(l.kg), rest: E.rest }; }) });
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
     go('heute'); toast(a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen');
@@ -1810,7 +1828,7 @@ document.addEventListener('focusout', () => setTimeout(() => { const t = documen
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
 document.addEventListener('toggle', ev => { const d = ev.target; if (!d.dataset || !d.dataset.fold) return; if (S.settings.folds[d.dataset.fold] !== d.open) { S.settings.folds[d.dataset.fold] = d.open; save(); } }, true);
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== route.split(':')[0]) go(h); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active) wake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active && !S.active.pausedAt) wake(); });
 
 // Dragging a card of the evaluation by its handle, as Henoch sorts: the card follows the finger, the others of its
 // group (pinned or not) make room; let go, the order is kept.
@@ -1840,9 +1858,9 @@ const cxDrop = e => {
 document.addEventListener('pointerup', cxDrop); document.addEventListener('pointercancel', cxDrop);
 function setRing(holder, frac) { const c = holder && holder.querySelector('.arc'); if (!c) return; const len = parseFloat(c.getAttribute('stroke-dasharray')); c.setAttribute('stroke-dashoffset', len * (1 - frac)); }
 function tick() {
-  if (S.active) document.querySelectorAll('[data-elapsed]').forEach(el => el.textContent = clock(Date.now() - S.active.start));
+  if (S.active) document.querySelectorAll('[data-elapsed]').forEach(el => el.textContent = clock(activeMs(S.active)));
   // In a line with the starting time a clock reading would look like a second time of day; there it says minutes.
-  if (S.active) document.querySelectorAll('[data-elapsed-min]').forEach(el => el.textContent = `${Math.floor((Date.now() - S.active.start) / 60000)} Min.`);
+  if (S.active) document.querySelectorAll('[data-elapsed-min]').forEach(el => el.textContent = `${Math.floor(activeMs(S.active) / 60000)} Min.`);
   if (S.active && route === 'satz') { const c = cur(), E = c && S.active.exercises[c.e], x = E && E.sets[c.s], el = $('#f-reps');
     if (x && exi(E.ex).type === 'min' && x.startedAt && !x.manual && !x.done && el && document.activeElement !== el) { const m = Math.floor((Date.now() - x.startedAt) / 60000); x.reps = m; if (el.value !== String(m)) el.value = m; }
     if (x && x.hold && !x.done) holdTick(x); }
