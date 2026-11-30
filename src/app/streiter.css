@@ -178,9 +178,6 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; -webkit-user-s
 .mhint { margin: -6px 0 0; font: 0.75rem var(--sans); color: var(--muted); }
 /* Beside a plan in the list: when it was last trained. */
 .plast { flex: none; text-align: right; font: 13px/1.35 var(--sans); color: var(--muted); white-space: nowrap; }
-/* Under the card of today's plan: moving and leaving out together, choosing another plan below. */
-.day-acts { display: grid; justify-items: center; gap: 4px; }
-.day-acts .cardrow { justify-content: center; }
 .wk-h { font: 600 1.08rem var(--serif); margin: 8px 0 0; }
 .day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 0 6px; }
 .day-strip:last-child { margin-bottom: 0; }
