@@ -158,6 +158,38 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font: 13px/1.3 var(--sans); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
+/* Wochenübersicht, as Henoch's habits (pages.css .day-strip, .wa-tick): a strip of the week, the trainings of the chosen day. */
+.wk { display: grid; gap: 8px; }
+/* Beside a plan in the list: when it was last trained. */
+.plast { flex: none; text-align: right; font: 13px/1.35 var(--sans); color: var(--muted); white-space: nowrap; }
+/* Under the card of today's plan: moving and leaving out together, choosing another plan below. */
+.day-acts { display: grid; justify-items: center; gap: 4px; }
+.day-acts .cardrow { justify-content: center; }
+.wk-h { font: 600 1.08rem var(--serif); margin: 8px 0 0; }
+.day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 0 6px; }
+.day-strip-day { display: grid; justify-items: center; gap: 2px; padding: 6px 0 5px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--muted); font-family: var(--sans); }
+.day-strip-wd { font-size: 0.75rem; letter-spacing: 0.03em; }
+.day-strip-d { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.day-strip-day.is-today .day-strip-d { color: var(--icon-gold); }
+.day-strip-day[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+.day-strip-m { width: 6px; height: 6px; border-radius: 50%; }
+.day-strip-m.d { background: var(--done); }
+.day-strip-m.p { box-shadow: inset 0 0 0 1.2px var(--muted); }
+.wk-day { font: 600 1.05rem var(--serif); margin: 2px 0 0; }
+.wk-row { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--rule); }
+.wk-row:last-child { border-bottom: 0; }
+.wk-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.wk-item > span:last-child { flex: 1; min-width: 0; }
+.wk-name { display: block; }
+@media (max-width: 380px) { .wk-item { gap: 10px; } .wk-pill { padding: 6px 9px; } .wk-row .emenu-toggle { width: 34px; } }
+.wk-note { display: block; font: 0.75rem var(--sans); color: var(--muted); }
+.wa-ring { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; }
+.wa-ring.on { background: var(--done); border-color: var(--done); }
+.wk-row.is-moved .wa-ring { border-style: dashed; }
+/* One tap to move, as Henoch's quiet pill at the end of a row (pages.css .wa-row-action). */
+.wk-pill { flex: none; font: 600 0.8rem var(--sans); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--control-line); background: var(--paper); color: var(--ink); white-space: nowrap; }
+.wk-row.is-moved .wk-name { color: var(--muted); }
+.wa-ring.on::after { content: ''; width: 6px; height: 11px; margin-top: -2px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 /* On a small iPhone four columns are too narrow for „Unterschied“: two by two. */
 @media (max-width: 380px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; } }
 body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
@@ -603,6 +635,7 @@ function seed() {
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 if (!S || !S.settings) S = defaults();
 S.custom = S.custom || [];
+S.moves = S.moves || [];
 S.weights = S.weights || seedWeights();
 if (!S.goals) S.goals = [{ kind: 'gewicht', target: 82, start: 89.4, example: true }, { kind: 'uebung', ex: 'kniebeuge', target: 100, example: true }, { kind: 'woche', target: 3, example: true }];
 if (S.settings.weight === undefined) S.settings.weight = true;
@@ -631,6 +664,17 @@ const est = items => { let t = 0; groupsOf(items).forEach(g => { const rounds = 
 const planMinutes = p => est(p.items);
 // Kürzt einen Plan auf die verfügbare Zeit: erst die Pausen, dann Sätze der Nebenübungen, dann Übungen von hinten.
 // Was ist dran? Der erste geplante Termin nach dem letzten Training. Fällt ein Tag aus, rückt er nach: nach Fortschritt, nicht nach Datum.
+// The trainings planned for a day: the plans of that weekday, without those moved away from it, with those moved to it.
+// A move holds for one day only ({ id, from, to } as date keys); the plan keeps its weekdays.
+function plansOn(k) {
+  const wd = new Date(k + 'T12:00:00').getDay(); if (wd === 0 && S.settings.sundayRest) return [];
+  const mv = S.moves || [], live = p => p && p.items.length && !p.archivedAt;
+  const base = S.plans.filter(p => live(p) && p.days.includes(wd) && !mv.some(m => m.id === p.id && m.from === k));
+  return base.concat(mv.filter(m => m.to === k).map(m => S.plans.find(p => p.id === m.id)).filter(p => live(p) && !base.includes(p)));
+}
+const movedTo = (id, k) => (S.moves || []).find(m => m.id === id && m.to === k);
+// The next day for training after today (the Sunday is skipped when it rests).
+const nextDay = () => { let k = addDaysKey(keyOf(new Date()), 1); if (new Date(k + 'T12:00:00').getDay() === 0 && S.settings.sundayRest) k = addDaysKey(k, 1); return k; };
 // Strength and running each keep their own order (decided with the setup's own days for each): a run that
 // falls out moves to the next free day and does not push the gym plan of the day, nor the other way round.
 const isRun = p => p.items.every(i => exi(i.ex).type === 'min');
@@ -641,7 +685,9 @@ function suggestPlan() {
   return list.sort((x, y) => y.today - x.today || (y.diff === 0) - (x.diff === 0) || x.diff - y.diff)[0];
 }
 function suggestIn(usable) {
-  const r = suggestOne(usable); r.today = usable.some(p => p.days.includes(new Date().getDay())); return r;
+  // „Today“ counts only while a plan of this kind is still open today; once trained, the other kind may come next.
+  const t = keyOf(new Date()), on = plansOn(t), doneT = new Set(S.workouts.filter(w => keyOf(new Date(w.start)) === t).map(w => w.planId));
+  const r = suggestOne(usable); r.today = usable.some(p => on.includes(p) && !doneT.has(p.id)); return r;
 }
 function suggestOne(usable) {
   const sched = usable.filter(p => p.days.length), anchor = sched.length ? sched : usable;
@@ -651,7 +697,7 @@ function suggestOne(usable) {
   const today = dayStart(new Date()), from = last ? dayStart(new Date(last.start)) : new Date(today.getTime() - 864e5);
   for (let k = 1; k <= 14; k++) {
     const d = new Date(from); d.setDate(d.getDate() + k);
-    const p = sched.find(x => x.days.includes(d.getDay()));
+    const on = plansOn(keyOf(d)), p = sched.find(x => on.includes(x));
     if (p) { const diff = Math.round((d - today) / 864e5); return { plan: p, diff, why: diff === 0 ? 'Heute im Plan' : diff < 0 ? 'Als Nächstes dran' : `Als Nächstes dran · geplant ${diff === 1 ? 'für morgen' : 'am ' + DAYS_LONG[d.getDay()]}` }; }
   }
   return { plan: sched[0], why: 'Als Nächstes dran', diff: 0 };
@@ -966,12 +1012,13 @@ function viewHeute() {
   } else if (done.length) {
     const l = done[done.length - 1];
     // Gym and running on the same day: the other plan of today follows right away.
-    const doneIds = new Set(done.map(w => w.planId)), also = sunday ? null : S.plans.find(p => p.items.length && !p.archivedAt && p.days.includes(wd) && !doneIds.has(p.id));
+    const doneIds = new Set(done.map(w => w.planId)), also = sunday ? null : plansOn(keyOf(now)).find(p => !doneIds.has(p.id));
     main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${wMin(l)} Min. · ${wWhat(l)}</p>${sug && !also ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>${also && !S.active ? trainCard(also, 'Heute auch im Plan') : ''}`;
   } else if (sunday) {
     main = `<div class="card"><div class="eyebrow rub">Sonntagsruhe</div><h2>Heute ruht das Training.</h2><p class="sans muted small">Die Pläne lassen den Sonntag aus.</p></div>`;
   } else if (sug) {
-    main = trainCard(sug.plan, sug.why) + `<button class="link" style="justify-self:center" data-a="go" data-r="plaene">Anderen Plan wählen</button>`;
+    const t = keyOf(now), mv = movedTo(sug.plan.id, t), nd = nextDay(), canMove = sug.diff === 0 && plansOn(t).includes(sug.plan);
+    main = trainCard(sug.plan, sug.why) + `<div class="day-acts">${canMove ? `<div class="cardrow"><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~${nd}">Auf ${dayName(nd)} verschieben</button><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~">Ausfallen lassen</button></div>` : ''}<button class="link" data-a="go" data-r="plaene">Anderen Plan wählen</button></div>`;
   } else {
     main = `<div class="card"><h2>Noch kein Plan.</h2><p class="sans muted small">Lege einen Plan an oder beginne einfach.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn small ghost" data-a="newPlan">Plan anlegen</button><button class="btn small ghost" data-a="startEmpty">Leeres Training</button></div></div>`;
   }
@@ -987,9 +1034,36 @@ function viewHeute() {
   return `<div><h1>Heute</h1></div><h2 class="day">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}</h2>
   ${v.text ? `<div class="card"><div class="eyebrow">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}
   ${main}
+  ${weekCard()}
   ${weightCard()}
   ${S.settings.goals ? goalsCard() : ''}
   ${!S.settings.review ? '' : fold('woche', 'Rückblick', wk.length ? `diese Woche ${pl(wk.length, 'Training', 'Trainings')} · ${mins} Min.${wkm ? ' · ' + fmt(wkm) + ' km' : ''}` : 'diese Woche noch kein Training', `<div class="dots" aria-label="Trainingstage der letzten vier Wochen">${dots}</div><p class="note">Die letzten vier Wochen, Montag bis Sonntag. Ein leerer Punkt ist kein Urteil.</p>`)}`;
+}
+
+/* ---------- Wochenübersicht: der Streifen der Woche wie Henochs Gewohnheiten, darunter die Trainings des Tages ---------- */
+const dayName = k => { const d = new Date(k + 'T12:00:00'), t = keyOf(new Date()); return k === t ? 'heute' : k === addDaysKey(t, 1) ? 'morgen' : k === addDaysKey(t, -1) ? 'gestern' : DAYS_LONG[d.getDay()]; };
+function weekCard() {
+  const t = keyOf(new Date()), mon = addDaysKey(t, -((new Date().getDay() + 6) % 7)), week = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(mon, i));
+  const sel = week.includes(ui.wkSel) ? ui.wkSel : t, rest = k => new Date(k + 'T12:00:00').getDay() === 0 && S.settings.sundayRest;
+  const doneOn = k => S.workouts.filter(w => keyOf(new Date(w.start)) === k);
+  const strip = week.map(k => { const d = new Date(k + 'T12:00:00'), dn = doneOn(k).length, pl = plansOn(k).length;
+    return `<button class="day-strip-day${k === t ? ' is-today' : ''}" data-a="wkday" data-k="${k}" aria-pressed="${k === sel}" aria-label="${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}${dn ? ', trainiert' : pl ? ', Training geplant' : ''}"><span class="day-strip-wd">${DAYS[d.getDay()]}</span><span class="day-strip-d">${d.getDate()}</span><i class="day-strip-m${dn ? ' d' : pl ? ' p' : ''}"></i></button>`; }).join('');
+  // The chosen day: what was trained (a green tick), then what is planned and still open (an empty ring, no verdict).
+  const done = doneOn(sel), doneIds = new Set(done.map(w => w.planId)), open = rest(sel) ? [] : plansOn(sel).filter(p => !doneIds.has(p.id));
+  const targets = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(t, i)).filter(k => k !== sel && !rest(k));
+  const rows = done.map(w => `<div class="wk-row"><button class="wk-item" data-a="trainingsTab"><span class="wa-ring on" aria-hidden="true"></span><span><span class="wk-name">${esc(w.plan)}</span><span class="wk-note">erledigt · ${wMin(w)} Min. · ${wWhat(w)}</span></span></button></div>`)
+    .concat(open.map(p => { const mv = movedTo(p.id, sel), from = mv ? mv.from : sel;
+      const items = (mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
+        .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > week[6] ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
+        .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
+      const quick = sel === t ? nextDay() : sel < t ? t : null;
+      return `<div class="wk-row"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">geplant</span></span></button>${quick ? `<button class="wk-pill" data-a="wkMove" data-id="${p.id}~${from}~${quick}" aria-label="${esc(p.name)} auf ${dayName(quick)} verschieben">Auf ${dayName(quick)}</button>` : ''}${emenu('wk-' + p.id, items)}</div>`; }))
+    // Left out (a move with no day): it says so quietly, and can be planned again. No verdict. Moved ones stand only on their new day.
+    .concat((S.moves || []).filter(m => m.from === sel && !m.to).map(m => ({ m, p: S.plans.find(x => x.id === m.id) })).filter(x => x.p && !x.p.archivedAt && !doneIds.has(x.p.id)).map(({ m, p }) =>
+      `<div class="wk-row is-moved"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">fällt aus</span></span></button>${emenu('wkm-' + p.id, [{ label: 'Wieder einplanen', a: 'wkMove', id: `${p.id}~${sel}~${sel}` }])}</div>`)).join('');
+  const d = new Date(sel + 'T12:00:00'), title = sel === t ? 'Heute' : sel === addDaysKey(t, 1) ? 'Morgen' : sel === addDaysKey(t, -1) ? 'Gestern' : `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+  return `<section class="wk"><h3 class="wk-h">Wochenübersicht</h3><div class="card"><div class="day-strip" role="group" aria-label="Tag der Woche wählen">${strip}</div>
+    <h4 class="wk-day">${title}</h4>${rows ? `<div>${rows}</div>` : `<p class="sans muted small">${rest(sel) ? 'Sonntagsruhe. Die Pläne lassen den Sonntag aus.' : 'Kein Training geplant.'}</p>`}</div></section>`;
 }
 
 /* ---------- Wischen, drei Punkte und Symbole wie in Henoch ---------- */
@@ -1023,14 +1097,20 @@ function swipeRow(key, inner, o) {
     ? `<button class="swipe-btn is-delete is-asking" data-a="${b.a}" data-id="${b.id}" aria-label="Ja, ${b.aria}"><span>Ja, löschen</span></button>`
     : `<button class="swipe-btn${b.del ? ' is-delete' : ''}" data-a="${b.del ? 'swAsk' : b.a}" data-k="${key}" data-id="${b.id}" aria-label="${b.aria}" tabindex="${rev ? 0 : -1}">${aico(b.icon)}<span>${b.label}</span></button>`).join('');
   return `<div class="swipe${rev ? ' is-left' : ''}${ui.menu === key ? ' is-menu' : ''}" data-swipe="${key}" data-w="${W}"${o.pin ? ` data-pin-a="${o.pin.a}" data-pin-id="${o.pin.id}"` : ''}>
-    ${o.pin ? `<div class="swipe-pin" aria-hidden="true">${aico('pin')}<span>${o.pin.on ? 'Lösen' : 'Anheften'}</span></div>` : ''}
+    ${o.pin ? `<div class="swipe-pin" aria-hidden="true">${aico('pin')}</div>` : ''}
     <div class="swipe-actions" style="width:${W}px;grid-template-columns:repeat(${o.left.length},1fr)" aria-hidden="${!rev}">${btns}</div>
     <div class="swipe-line" style="transform:translateX(${rev ? -W : 0}px)">${inner}${emenu(key, o.menu)}</div></div>`;
 }
 const planDays = p => p.days.length ? p.days.map(d => DAYS[d]).join(' · ') : 'ohne festen Tag';
+// When a plan was last trained: „heute“, „gestern“ or the day; nothing if never (no verdict).
+function lastTrained(p) {
+  const w = S.workouts.filter(x => x.planId === p.id).sort((a, b) => b.start - a.start)[0]; if (!w) return '';
+  const d = new Date(w.start), k = keyOf(d), t = keyOf(new Date());
+  return k === t ? 'heute' : k === addDaysKey(t, -1) ? 'gestern' : short(d) + (d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '');
+}
 function planRow(p) {
-  const name = esc(p.name), aria = `„${name}“`;
-  const inner = `<button class="item" data-a="go" data-r="plan:${p.id}"><span><span style="font:600 17px var(--serif)">${name}</span>${p.pinnedAt ? '<span class="ktag">Angeheftet</span>' : ''}<br><span class="muted small">${planDays(p)} · ${pl(p.items.length, 'Übung', 'Übungen')}</span></span></button>`;
+  const name = esc(p.name), aria = `„${name}“`, last = lastTrained(p);
+  const inner = `<button class="item" data-a="go" data-r="plan:${p.id}"><span><span style="font:600 17px var(--serif)">${name}</span>${p.pinnedAt ? '<span class="ktag">Angeheftet</span>' : ''}<br><span class="muted small">${planDays(p)} · ${pl(p.items.length, 'Übung', 'Übungen')}</span></span>${last ? `<span class="plast" aria-label="zuletzt trainiert ${last}">zuletzt<br>${last}</span>` : ''}</button>`;
   if (p.archivedAt) return swipeRow('plan-' + p.id, inner, {
     left: [{ icon: 'unarchive', label: 'Zurück', a: 'planRestore', id: p.id, aria: `${aria} zurückholen` }, { icon: 'trash', label: 'Löschen', a: 'planDel', id: p.id, del: true, aria: `${aria} löschen` }],
     menu: [{ label: 'Zurückholen', a: 'planRestore', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
@@ -1140,9 +1220,10 @@ function viewSatz() {
   <h1 class="focus-name">${esc(ex.name)}</h1>
   ${ex.type === 'min' && E.sets.length === 1 ? '</div>' : `<p class="sans" style="font-size:18px">Satz ${c.s + 1} von ${E.sets.length}</p>
   <div class="setdots" aria-hidden="true">${dots}</div></div>`}
-  <div style="display:grid;gap:12px;margin-top:14px">
+  ${s.hold && !edit ? holdView(s) : `<div style="display:grid;gap:12px;margin-top:14px">
   ${showKg(ex) && !(ex.type === 'koerper' && !num(s.kg) && !ui.extra) ? stepper('kg', kgLabel(ex), fmt(s.kg), c.e, c.s) : ''}
   ${stepper('reps', amountLabel(ex), s.reps, c.e, c.s)}</div>
+  ${ex.type === 'zeit' && !edit && !s.done ? '<button class="btn ghost" data-a="holdStart">Uhr starten</button><p class="note" style="text-align:center">Erst fünf Sekunden zum Bereitmachen, dann zählt die Uhr. Danach geht es von selbst weiter.</p>' : ''}`}
   ${ex.type === 'koerper' && !num(s.kg) && !ui.extra ? '<button class="link" style="justify-self:center" data-a="extra">+ Zusatzgewicht</button>' : ''}
   ${ex.type === 'gew' && !num(s.kg) && !edit ? '<p class="hint">Trag das Gewicht ein, mit dem du trainierst.</p>' : ''}
   ${!edit && sameRound(c, nextAfter(c)) ? `<p class="hint">Danach ohne Pause: ${esc(exi(a.exercises[nextAfter(c).e].ex).name)}</p>` : ''}
@@ -1153,6 +1234,27 @@ function viewSatz() {
   <p class="sans muted" style="text-align:center">${info.charAt(0).toUpperCase() + info.slice(1)}</p>
   ${(() => { const w = !edit && c.s === 0 && !E.sets.some(x => x.done) ? warmups(E.ex, num(s.kg)) : []; return w.length ? `<div class="warm"><span class="eyebrow">Vorher aufwärmen</span><span class="num">${w.map(x => `${fmt(x.kg)} kg × ${x.r}`).join(' · ')}</span></div>` : ''; })()}
   ${HOW[E.ex] ? fold('howto', 'So geht’s', '', howList(E.ex)) : ''}`;
+}
+// The clock for exercises on time (Unterarmstütz and the like): a few seconds to get into position, a tone,
+// then the seconds count down; at the end the set counts as done and the rest begins, as after any set.
+const HOLD_READY = 5;
+function holdView(s) {
+  const h = s.hold, now = Date.now(), ready = now < h.at, left = ready ? h.at - now : h.at + h.secs * 1000 - now;
+  return `<div style="position:relative;width:100%;margin-top:10px"><span class="big-ring" data-hring>${ring(260, ready ? 1 : Math.max(0, left) / (h.secs * 1000), 10)}</span>
+    <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="num" style="font-size:60px;font-weight:600;line-height:1" data-hold>${ready ? Math.ceil(left / 1000) : clock(left)}</div><div class="sans muted">${ready ? 'Bereit machen' : `von ${clock(h.secs * 1000)}`}</div></div></div>`;
+}
+function holdTick(x) {
+  const h = x.hold, now = Date.now(), el = $('[data-hold]');
+  if (now < h.at) { if (el) el.textContent = Math.ceil((h.at - now) / 1000); return; }
+  const left = h.at + h.secs * 1000 - now;
+  if (!h.go) { h.go = true; save(); if (left > 0) { chime(false, [[880, 0]]); render(); return; } }
+  if (left <= 0) {
+    x.reps = h.secs; x.manual = true; delete x.hold; save();
+    chime(); try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch (e) {}
+    A.doneSet(); return;
+  }
+  if (el) el.textContent = clock(left);
+  setRing($('[data-hring]'), left / (h.secs * 1000));
 }
 function grpLine(c, ex) {
   const g = groupOfA(c.e);
@@ -1166,6 +1268,7 @@ function barSatz() {
   const a = S.active, c = cur(), s = a.exercises[c.e].sets[c.s];
   if (a.pin && a.pin.edit && s.done) return `<button class="btn big" data-a="saveEdit">Änderung speichern</button><button class="link quiet" data-a="go" data-r="training">Zurück zur Übersicht</button>`;
   const ex = exi(a.exercises[c.e].ex);
+  if (s.hold) return `<button class="btn big ghost" data-a="holdStop">Uhr anhalten</button>`;
   return `<button class="btn big" data-a="doneSet">${ex.type === 'min' ? esc(ex.name) + ' abschließen' : 'Satz abschließen'}</button><button class="link quiet" data-a="skipSet">${ex.type === 'min' ? 'Auslassen' : 'Satz auslassen'}</button>`;
 }
 
@@ -1524,7 +1627,7 @@ function viewMehr() {
     <div class="cardrow"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button></div>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}` },
-    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.23 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.24 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
   ])}`;
 }
@@ -1565,13 +1668,13 @@ function sheet() {
     const k = ui.sheet, ro = k !== 'restore';
     const title = { backup: 'Sicherung', restore: 'Sicherung einspielen', export: 'Export' }[k];
     const note = EMBED
-      ? { backup: 'Kopiere den Text und bewahre ihn auf, etwa in einer Notiz oder als Nachricht an dich selbst. In der echten App wird daraus eine Datei wie in Henoch.', restore: 'Füge den Text einer Sicherung ein. Er ersetzt alle Einträge auf diesem Gerät.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown. Zum Wiederherstellen dient die Sicherung.' }[k]
+      ? { backup: 'Kopiere den Text und bewahre ihn auf, etwa in einer Notiz oder als Nachricht an dich selbst. In der echten App wird daraus eine Datei wie in Henoch.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge hier.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown. Zum Wiederherstellen dient die Sicherung.' }[k]
       : { backup: 'Speichere die Sicherung als Datei, etwa unter „Dateien“ auf dem iPhone, oder kopiere den Text in eine Notiz.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge auf diesem Gerät.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown-Datei oder zum Kopieren. Zum Wiederherstellen dient die Sicherung.' }[k];
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="${title}" data-stop="1"><div class="row"><h2>${title}</h2><button class="link" data-a="closeSheet">Schließen</button></div>
     <p class="note">${note}</p><textarea id="xfer" ${ro ? 'readonly' : ''} style="min-height:160px;font:13px/1.4 var(--sans)" aria-label="${title}">${esc(ui.xfer || '')}</textarea>
     <p class="err" id="xerr" role="alert"></p>
     ${ro ? `${EMBED ? '' : '<button class="btn" data-a="saveX">Als Datei speichern</button>'}<button class="btn ${EMBED ? '' : 'ghost'}" data-a="copyX">Text kopieren</button>`
-      : `${EMBED ? '' : '<label class="btn ghost" style="text-align:center">Datei wählen<input type="file" accept="application/json,.json,text/plain" data-in="xfile" hidden></label>'}<button class="btn" data-a="restoreGo">Einspielen</button>`}</div></div>`;
+      : `<label class="btn ghost" style="text-align:center">Datei wählen<input type="file" accept="application/json,.json,text/plain" data-in="xfile" hidden></label><button class="btn" data-a="restoreGo">Einspielen</button>`}</div></div>`;
   } else if (ui.sheet === 'cal') {
     const t = S.settings.calTime;
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Termine für den Kalender" data-stop="1"><div class="row"><h2>Termine für den Kalender</h2><button class="link" data-a="closeSheet">Schließen</button></div>
@@ -1617,11 +1720,11 @@ function toast(t) { const el = $('#toast'); el.innerHTML = `<div class="toast" r
 /* ---------- Ton am Ende der Pause ---------- */
 let actx = null;
 function primeAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
-function chime(force) {
+function chime(force, notes = [[880, 0], [1175, 0.24]]) {
   if ((!S.settings.sound && !force) || !actx) return;
   try {
     const t = actx.currentTime;
-    [[880, 0], [1175, 0.24]].forEach(([f, o]) => { const os = actx.createOscillator(), g = actx.createGain(); os.type = 'sine'; os.frequency.value = f; g.gain.setValueAtTime(0.0001, t + o); g.gain.exponentialRampToValueAtTime(0.25, t + o + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + o + 0.38); os.connect(g); g.connect(actx.destination); os.start(t + o); os.stop(t + o + 0.42); });
+    notes.forEach(([f, o]) => { const os = actx.createOscillator(), g = actx.createGain(); os.type = 'sine'; os.frequency.value = f; g.gain.setValueAtTime(0.0001, t + o); g.gain.exponentialRampToValueAtTime(0.25, t + o + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + o + 0.38); os.connect(g); g.connect(actx.destination); os.start(t + o); os.stop(t + o + 0.42); });
   } catch (e) {}
 }
 
@@ -1714,7 +1817,8 @@ const A = {
   },
   delPlanYes: () => { S.plans = S.plans.filter(p => p.id !== ui.draft.id); ui.draft = null; save(); go('plaene'); toast('Plan gelöscht'); },
   begin: () => { primeAudio(); S.active.begun = true; save(); go(cur() ? 'satz' : 'training'); },
-  resume: () => go(S.rest ? 'pause' : !cur() ? 'abschluss' : (S.settings.before && !S.active.begun) ? 'vor' : 'satz'),
+  // A tap that wakes the tone again, too: after the app was closed, the end of a rest or of the clock would stay silent.
+  resume: () => { primeAudio(); go(S.rest ? 'pause' : !cur() ? 'abschluss' : (S.settings.before && !S.active.begun) ? 'vor' : 'satz'); },
   step: d => {
     const c = cur(), E = S.active.exercises[c.e], ex = exi(E.ex), s = E.sets[c.s];
     readFocusInputs();
@@ -1734,6 +1838,19 @@ const A = {
     S.rest = { end: Date.now() + rest * 1000, total: rest, after: g.length > 1 ? `Runde ${c.s + 1}, ${groupName(g.length)}` : `${ex.name}, Satz ${c.s + 1}` };
     save(); go('pause');
   },
+  wkday: d => { ui.wkSel = d.k; closeRow(); render(); },
+  // Moved for one day: from its planned day to another; moved back, the move is gone. Old moves are cleared after two weeks.
+  wkMove: d => {
+    const [id, from, to] = d.id.split('~'), p = S.plans.find(x => x.id === id), old = addDaysKey(keyOf(new Date()), -14);
+    S.moves = (S.moves || []).filter(m => !(m.id === id && m.from === from) && (m.to >= old || m.from >= old));
+    if (to !== from) S.moves.push({ id, from, to });
+    closeRow(); ui.wkSel = to || from; save(); render();
+    const n = p ? p.name : 'Training', on = /^(heute|morgen|gestern)$/.test(dayName(from)) ? dayName(from) : `am ${dayName(from)}`;
+    toast(to === from ? `${n} wieder ${on} geplant` : to ? `${n} auf ${dayName(to)} verschoben` : `${n} fällt ${on} aus`);
+  },
+  holdStart: () => { readFocusInputs(); primeAudio(); const c = cur(), s = S.active.exercises[c.e].sets[c.s]; s.hold = { at: Date.now() + HOLD_READY * 1000, secs: Math.max(5, Math.round(num(s.reps)) || 30) }; save(); render(); },
+  // Stopped early: the seconds held so far are entered; during the seconds to get ready nothing changes.
+  holdStop: () => { const c = cur(), s = c && S.active.exercises[c.e].sets[c.s], h = s && s.hold; if (!h) return; const held = Math.floor((Date.now() - h.at) / 1000); if (held > 0) { s.reps = Math.min(h.secs, held); s.manual = true; } delete s.hold; save(); render(); },
   skipSet: () => { const a = S.active, c = cur(); a.exercises[c.e].sets[c.s].skipped = true; a.pin = null; save(); go(cur() ? 'satz' : 'abschluss'); },
   pin: d => { const s = S.active.exercises[+d.e].sets[+d.s]; s.skipped = false; S.active.pin = { e: +d.e, s: +d.s, edit: s.done }; S.rest = null; save(); go('satz'); },
   addSet: d => { const E = S.active.exercises[+d.e], l = E.sets[E.sets.length - 1]; E.sets.push({ kg: l ? l.kg : 0, reps: l ? l.reps : 8, prev: '', done: false, skipped: false }); save(); render(); },
@@ -1804,9 +1921,10 @@ const A = {
   restore: () => { ui.xfer = ''; ui.sheet = 'restore'; sheet(); },
   restoreGo: () => {
     const err = t => { $('#xerr').textContent = t; };
-    let o; try { o = JSON.parse($('#xfer').value.trim()); } catch (e) { err('Das ist keine gültige Sicherung. Bitte den ganzen Text einfügen.'); return; }
+    const text = $('#xfer').value.trim(); if (!text) { err('Wähle zuerst die Sicherungsdatei oder füge ihren Text ein.'); return; }
+    let o; try { o = JSON.parse(text); } catch (e) { err('Das ist keine gültige Sicherung. Bitte den ganzen Text einfügen.'); return; }
     if (!o || o.app !== 'henoch-streiter' || !o.data || !Array.isArray(o.data.workouts)) { err('Das ist keine Sicherung von Henoch Streiter.'); return; }
-    S = { ...o.data, active: null, rest: null }; S.settings = S.settings || {}; S.setupDone = true; save(); ui.sheet = null; sheet(); applyTheme(S.settings.theme || 'system'); go('heute'); toast(`Eingespielt: ${pl(S.workouts.length, 'Training', 'Trainings')}`);
+    S = { ...o.data, active: null, rest: null }; S.settings = S.settings || {}; S.custom = S.custom || []; S.moves = S.moves || []; S.setupDone = true; save(); ui.sheet = null; sheet(); applyTheme(S.settings.theme || 'system'); go('heute'); toast(`Eingespielt: ${pl(S.workouts.length, 'Training', 'Trainings')}`);
   },
   share: d => { ui.tsel = [d.id]; ui.sheet = 'tshare'; sheet(); },
   splitshare: () => { ui.tsel = S.plans.map(p => p.id); ui.sheet = 'tshare'; sheet(); },
@@ -1931,7 +2049,8 @@ function tick() {
   // In a line with the starting time a clock reading would look like a second time of day; there it says minutes.
   if (S.active) document.querySelectorAll('[data-elapsed-min]').forEach(el => el.textContent = `${Math.floor((Date.now() - S.active.start) / 60000)} Min.`);
   if (S.active && route === 'satz') { const c = cur(), E = c && S.active.exercises[c.e], x = E && E.sets[c.s], el = $('#f-reps');
-    if (x && exi(E.ex).type === 'min' && x.startedAt && !x.manual && !x.done && el && document.activeElement !== el) { const m = Math.floor((Date.now() - x.startedAt) / 60000); x.reps = m; if (el.value !== String(m)) el.value = m; } }
+    if (x && exi(E.ex).type === 'min' && x.startedAt && !x.manual && !x.done && el && document.activeElement !== el) { const m = Math.floor((Date.now() - x.startedAt) / 60000); x.reps = m; if (el.value !== String(m)) el.value = m; }
+    if (x && x.hold && !x.done) holdTick(x); }
   const r = S.rest; if (!r) return;
   const left = r.end - Date.now();
   if (left <= 0) {

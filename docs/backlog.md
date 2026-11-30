@@ -15,8 +15,6 @@ Anleitungen, Verlauf mit Kurven, Schablonen für Trainingspartner, Kalender, Sch
 - [ ] **Ton am iPhone im Lautlos-Modus:** bleibt still, kein Vibrieren aus dem Browser (getestet 29.11.2026).
       Ein Ausweg hielte vermutlich andere Musik an; nur als Schalter und nach einem Test mit Andreas.
 - [ ] **Import aus Strong** (CSV; Format an einer echten Datei prüfen).
-- [ ] **Uhr für Übungen auf Zeit** (Unterarmstütz): Im Nachttest vom 29.11.2026 aufgefallen, dass man die
-      45 Sekunden selbst zählen muss. Vorschlag: Ein Tippen startet die Sekunden, das Ende meldet sich wie die Pause.
 - [ ] **Pausenende bei gesperrtem Bildschirm:** Das iPhone hält die Web-App im Hintergrund an; das Pausenende
       meldet sich erst beim Entsperren (dann steht sofort der nächste Satz da). Ein Hinweis zur Bildschirmsperre
       oder eine Kalender-Erinnerung je Pause wären denkbar; erst mit Andreas besprechen.
