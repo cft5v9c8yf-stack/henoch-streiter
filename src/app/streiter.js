@@ -806,7 +806,7 @@ function viewPlaene() {
   // (A to Z, open at first); archived ones below, folded away.
   const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt), rest = live.filter(p => !p.pinnedAt);
   const top = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...rest.filter(p => !p.group)].map(planRow).join('');
-  const groups = planGroups(rest).map(g => { const l = rest.filter(p => p.group === g); return fold('pg-' + esc(g), esc(g), pl(l.length, 'Plan', 'Pläne'), `<div class="list">${l.map(planRow).join('')}</div>`, 'pgroup', true); }).join('');
+  const groups = planGroups(rest).map(g => { const l = rest.filter(p => p.group === g); return fold('pg-' + esc(g), esc(g), '', `<div class="list">${l.map(planRow).join('')}</div>`, 'pgroup', true); }).join('');
   return `<div class="head"><div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
   ${top || groups ? `${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}<p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
   ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div><p class="note">Archivierte Pläne zählen nicht für Heute. Nach links wischen holt zurück oder löscht.</p>`) : ''}
