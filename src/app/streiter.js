@@ -748,6 +748,7 @@ function weekCard() {
 /* ---------- Wischen, drei Punkte und Symbole wie in Henoch ---------- */
 // Henoch's icons (FlowIcon): pin, archive, unarchive, trash, dots.
 const AICON = {
+  grip: [6, 12, 18].map(y => `<circle cx="9" cy="${y}" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join(''),
   pin: '<path d="M9 3.5h6M10 3.5v6.5L7 13.5h10l-3-3.5V3.5M12 13.5v7"/>',
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
   unarchive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M12 17.5v-6M9.5 14 12 11.5l2.5 2.5"/>',
@@ -1168,6 +1169,8 @@ function metricOpts(ex, id) {
   if (ex.type === 'koerper') return kg ? { wdh: 'Wdh.', gew: 'Gewicht', vol: 'Volumen' } : { wdh: 'Wdh.' };
   return { gew: 'Gewicht', wdh: 'Wdh.', vol: 'Volumen', max: 'Maximum' };
 }
+// The chosen exercises in their order: pinned ones first, each group as arranged.
+function cxOrder() { const c = S.settings.chart, pin = new Set(c.pinned || []); return [...c.ex.filter(id => pin.has(id)), ...c.ex.filter(id => !pin.has(id))]; }
 function metricsFor(id) {
   const opts = metricOpts(exi(id), id), l = ((S.settings.chart.by || {})[id] || []).filter(k => k in opts);
   return l.length ? l : [Object.keys(opts)[0]];
@@ -1187,7 +1190,17 @@ function viewAuswertung() {
     ? GROUPS.concat(['Sonstiges']).map(g => { const l = az(cand.filter(id => exi(id).group === g)); return l.length ? `<div class="sec">${g}</div><div class="chips">${l.map(chip).join('')}</div>` : ''; }).join('')
     : `<div class="chips" style="margin-top:6px">${az(cand.filter(id => cg === 'Eigene' ? exi(id).own : exi(id).group === cg)).map(chip).join('')}</div>`;
   // One card per exercise, each with its own measures (chosen in the card); one curve per measure.
-  const charts = c.ex.map(id => `<div class="card"><h2>${esc(exi(id).name)}</h2>${exChart(id)}</div>`).join('');
+  // The cards of the evaluation: drawn by the handle on the left to their place (as Henoch's sorting), pinned ones first,
+  // each folded by a tap on its name; the same behind the three dots.
+  const order = cxOrder(), pinned = new Set(c.pinned || []), closed = c.closed || {};
+  const charts = `<div class="cx-list">${order.map((id, i) => {
+    const ex = exi(id), open = !closed[id], pin = pinned.has(id), same = j => order[j] && pinned.has(order[j]) === pin;
+    const sum = open ? '' : metricsFor(id).map(m => metricOpts(ex, id)[m]).join(', ');
+    const items = [{ label: pin ? 'Nicht mehr anheften' : 'Oben anheften', a: 'cxPin', id }, same(i - 1) ? { label: 'Nach oben', a: 'cxMove', id: `${id}~-1` } : null,
+      same(i + 1) ? { label: 'Nach unten', a: 'cxMove', id: `${id}~1` } : null, { label: 'Aus der Auswertung nehmen', a: 'cex', id }].filter(Boolean);
+    return `<div class="card cx-card" data-cx="${id}"><div class="cx-head"><button class="drag-handle" data-grip="${id}" aria-label="${esc(ex.name)} verschieben">${aico('grip')}</button>
+      <button class="cx-title" data-a="cxFold" data-id="${id}" aria-expanded="${open}"><span><span class="cx-name">${esc(ex.name)}</span>${pin ? '<span class="ktag">Angeheftet</span>' : ''}${sum ? `<span class="cx-sum">${sum}</span>` : ''}</span><span class="cx-chev" aria-hidden="true"></span></button>${emenu('cx-' + id, items)}</div>${open ? exChart(id) : ''}</div>`;
+  }).join('')}</div>`;
   const names = c.ex.map(id => exi(id).name), sumTxt = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ' +' + (names.length - 2) : ''}${names.length ? ' · ' : ''}${RANGES[c.range][0]}`;
   const body = `<div class="eyebrow">Übungen, bis zu vier</div>${chips ? `${have.length > 2 ? tiles(cg, 'cgroup', have) : ''}<div>${chips}</div>` : '<p class="note">Noch keine Trainings.</p>'}
   <p class="note">Die Kennzahlen wählst du in jeder Übung selbst, auch mehrere.</p>
@@ -1213,7 +1226,7 @@ function viewTrainings() {
     const weeks = new Map(); g.list.forEach(w => { const d = new Date(w.start), wk = `${d.getFullYear()}-${isoWeek(d)}`; if (!weeks.has(wk)) weeks.set(wk, { n: isoWeek(d), list: [] }); weeks.get(wk).list.push(w); });
     const mins = g.list.reduce((t, w) => t + wMin(w), 0), km = g.list.reduce((t, w) => t + w.sets.reduce((u, x) => u + (exi(x.ex).type === 'min' ? num(x.kg) : 0), 0), 0);
     const body = [...weeks.values()].map(wk => `<div class="eyebrow tweek">Woche ${wk.n}</div><div class="list">${wk.list.map(row).join('')}</div>`).join('');
-    return fold('tm-' + k, `${MONTHS[g.d.getMonth()]} ${g.d.getFullYear()}`, `${pl(g.list.length, 'Training', 'Trainings')} · ${mins} Min.${km ? ' · ' + fmt(km) + ' km' : ''}`, body, '', i === 0);
+    return fold('tm-' + k, `${MONTHS[g.d.getMonth()]} ${g.d.getFullYear()}`, `${pl(g.list.length, 'Training', 'Trainings')} · ${mins} Min.${km ? ' · ' + fmt(km) + ' km' : ''}`, body, 'wrap', i === 0);
   }).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
 }
 function viewVerlauf() {
@@ -1597,7 +1610,10 @@ const A = {
   },
   vtab: d => { ui.vtab = d.k; render(); },
   trainingsTab: () => { ui.vtab = 'trainings'; go('verlauf'); },
-  cex: d => { const c = S.settings.chart; if (c.ex.includes(d.id)) c.ex = c.ex.filter(x => x !== d.id); else { c.ex.push(d.id); if (c.ex.length > 4) c.ex.shift(); } save(); render(); },
+  cxMove: d => { const [id, dir] = d.id.split('~'), l = cxOrder(), i = l.indexOf(id), j = i + +dir; closeRow(); if (i >= 0 && j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; S.settings.chart.ex = l; save(); render(); },
+  cxPin: d => { const c = S.settings.chart, p = c.pinned || []; closeRow(); c.pinned = p.includes(d.id) ? p.filter(x => x !== d.id) : p.concat(d.id); c.ex = cxOrder(); save(); render(); toast(c.pinned.includes(d.id) ? 'Oben angeheftet' : 'Nicht mehr angeheftet'); },
+  cxFold: d => { const c = S.settings.chart; c.closed = c.closed || {}; c.closed[d.id] = !c.closed[d.id]; save(); render(); },
+  cex: d => { closeRow(); const c = S.settings.chart; if (c.ex.includes(d.id)) { c.pinned = (c.pinned || []).filter(x => x !== d.id); } if (c.ex.includes(d.id)) c.ex = c.ex.filter(x => x !== d.id); else { c.ex.push(d.id); if (c.ex.length > 4) { const pin = c.pinned || [], k = c.ex.findIndex(x => !pin.includes(x)); c.ex.splice(k < 0 ? 0 : k, 1); } } save(); render(); },
   cgroup: d => { ui.cg = d.g; render(); },
   // The measures of one exercise, switched on and off; one always stays.
   cmet: d => { const c = S.settings.chart, opts = metricOpts(exi(d.id), d.id), l = metricsFor(d.id); c.by = c.by || {}; c.by[d.id] = l.includes(d.k) ? (l.length > 1 ? l.filter(x => x !== d.k) : l) : Object.keys(opts).filter(x => l.includes(x) || x === d.k); save(); render(); },
@@ -1747,6 +1763,32 @@ document.addEventListener('toggle', ev => { const d = ev.target; if (!d.dataset 
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== route.split(':')[0]) go(h); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active) wake(); });
 
+// Dragging a card of the evaluation by its handle, as Henoch sorts: the card follows the finger, the others of its
+// group (pinned or not) make room; let go, the order is kept.
+let cxDrag = null;
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('[data-grip]'); if (!h) return;
+  const card = h.closest('.cx-card'), list = card && card.parentElement; if (!list) return;
+  const pin = new Set(S.settings.chart.pinned || []), id = card.dataset.cx, grp = [...list.querySelectorAll('.cx-card')].filter(x => pin.has(x.dataset.cx) === pin.has(id));
+  e.preventDefault(); closeRow(); try { h.setPointerCapture(e.pointerId); } catch (er) {}
+  cxDrag = { id, card, list, grp, rects: grp.map(x => x.getBoundingClientRect()), from: grp.indexOf(card), to: grp.indexOf(card), y0: e.clientY, pid: e.pointerId, pinned: pin.has(id) };
+  list.classList.add('sorting'); card.classList.add('is-dragging'); document.body.classList.add('is-sorting');
+});
+document.addEventListener('pointermove', e => {
+  const d = cxDrag; if (!d || e.pointerId !== d.pid) return; e.preventDefault();
+  const dy = e.clientY - d.y0, r = d.rects[d.from], mid = r.top + r.height / 2 + dy, step = r.height + 12;
+  let to = 0; d.rects.forEach((q, k) => { if (k !== d.from && mid > q.top + q.height / 2) to++; });
+  d.to = to;
+  d.grp.forEach((x, k) => { x.style.transform = x === d.card ? `translateY(${dy}px)` : d.from < to && k > d.from && k <= to ? `translateY(${-step}px)` : to < d.from && k >= to && k < d.from ? `translateY(${step}px)` : ''; });
+}, { passive: false });
+const cxDrop = e => {
+  const d = cxDrag; if (!d || e.pointerId !== d.pid) return; cxDrag = null;
+  d.grp.forEach(x => { x.style.transform = ''; }); d.list.classList.remove('sorting'); d.card.classList.remove('is-dragging'); document.body.classList.remove('is-sorting');
+  if (e.type === 'pointercancel' || d.to === d.from) return;
+  const ids = d.grp.map(x => x.dataset.cx); ids.splice(d.from, 1); ids.splice(d.to, 0, d.id);
+  const rest = cxOrder().filter(x => !ids.includes(x)); S.settings.chart.ex = d.pinned ? [...ids, ...rest] : [...rest, ...ids]; save(); render();
+};
+document.addEventListener('pointerup', cxDrop); document.addEventListener('pointercancel', cxDrop);
 function setRing(holder, frac) { const c = holder && holder.querySelector('.arc'); if (!c) return; const len = parseFloat(c.getAttribute('stroke-dasharray')); c.setAttribute('stroke-dashoffset', len * (1 - frac)); }
 function tick() {
   if (S.active) document.querySelectorAll('[data-elapsed]').forEach(el => el.textContent = clock(Date.now() - S.active.start));
