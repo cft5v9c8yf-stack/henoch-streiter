@@ -156,6 +156,9 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
 /* Wochenübersicht, as Henoch's habits (pages.css .day-strip, .wa-tick): a strip of the week, the trainings of the chosen day. */
 .wk { display: grid; gap: 8px; }
+/* The links under „App und Daten“ two by two; a question to confirm takes the whole width. */
+.linkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; justify-items: start; align-items: center; }
+.linkgrid > .confirm { grid-column: 1 / -1; }
 /* One exercise, several measures: each with its own small heading, a line between them. */
 .msec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 /* Cards of the evaluation: handle, title to fold, menu; while sorting the others make room (Henoch: pages.css .drag-handle). */
