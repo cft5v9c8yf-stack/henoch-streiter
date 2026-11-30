@@ -164,6 +164,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 /* The links under „App und Daten“ two by two; a question to confirm takes the whole width. */
 .linkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; justify-items: start; align-items: center; }
 .linkgrid > .confirm { grid-column: 1 / -1; }
+a.link { text-decoration: none; }
 /* One exercise, several measures: each with its own small heading, a line between them. */
 .msec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 /* Cards of the evaluation: handle, title to fold, menu; while sorting the others make room (Henoch: pages.css .drag-handle). */
@@ -622,6 +623,9 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
+const VERSION = 'Vorschau 0.36';
+// Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
+const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
 const EMBED = window.self !== window.top;
 let S;
@@ -1654,6 +1658,7 @@ const FICON = {
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>'
 };
 const ficon = (n, size = 22) => `<svg class="flow-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FICON[n] || ICON[n]}</svg>`;
@@ -1668,6 +1673,14 @@ function tileGroup(items) {
   }
   return `<div class="tile-group" role="group" aria-label="Bereiche von Mehr">${out}</div>`;
 }
+// What helps to retrace a fault: version, system and whether the app is installed. Nothing else.
+function device() {
+  const u = navigator.userAgent, ios = u.match(/(iPhone|iPad)[^)]*OS (\d+)_(\d+)/), android = u.match(/Android (\d+(?:\.\d+)?)/);
+  const sys = ios ? `${ios[1]}, iOS ${ios[2]}.${ios[3]}` : android ? `Android ${android[1]}` : /Mac OS X/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'anderes Gerät';
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  return `${sys}, ${installed ? 'installiert' : 'im Browser'}`;
+}
+const mailHref = () => `mailto:${MAIL}?subject=${encodeURIComponent('Rückmeldung zu Henoch Streiter')}&body=${encodeURIComponent(`\n\n\n–\nHenoch Streiter, ${VERSION}\n${device()}`)}`;
 function viewMehr() {
   const ask = ui.ask, st = S.settings, on = (k, l) => st[k] ? l : '';
   const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Wochenspruch und Training';
@@ -1695,7 +1708,9 @@ function viewMehr() {
     <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
-    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.35 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    { id: 'rueckmeldung', title: 'Rückmeldung', icon: 'mail', line: 'Fehler und Wünsche', body: `<p class="note">Ein Fehler, ein Wunsch, etwas, das stört: Schreib eine E-Mail an ${MAIL}. Die App sendet nichts selbst. Sie öffnet dein E-Mail-Programm mit einem Entwurf, in dem schon Version und Gerät stehen. Ein Bildschirmfoto hilft oft.</p>
+    <div class="linkgrid"><a class="link" href="${mailHref()}">E-Mail schreiben</a><button class="link" data-a="copyMail">Adresse kopieren</button></div>` },
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">${VERSION} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
   ])}`;
 }
@@ -1855,6 +1870,7 @@ const A = {
   rmSet: d => { const E = S.active.exercises[+d.e]; for (let i = E.sets.length - 1; i >= 0; i--) if (!E.sets[i].done) { E.sets.splice(i, 1); break; } S.active.pin = null; save(); render(); },
   rmEx: d => { S.active.exercises.splice(+d.e, 1); const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; ui.ask = null; save(); render(); },
   testSound: () => { primeAudio(); setTimeout(() => chime(true), 60); },
+  copyMail: () => (navigator.clipboard ? navigator.clipboard.writeText(MAIL) : Promise.reject()).then(() => toast('Adresse kopiert'), () => toast(`Kopieren ging nicht. Die Adresse: ${MAIL}`)),
   // In der Claude-Vorschau (eingebettet) sind Dateien gesperrt; dort nur zeigen, was die Datei enthielte.
   calfile: () => { if (!calPlans().length) return; if (window.self !== window.top) { ui.sheet = 'cal'; sheet(); return; } download('streiter-trainingstage.ics', icsText(S.settings.calTime), 'text/calendar'); toast('Kalenderdatei erstellt. Öffne sie, um die Termine zu übernehmen.'); },
   delW: d => { S.workouts = S.workouts.filter(w => w.id !== d.id); ui.ask = null; ui.expanded = null; closeRow(); save(); render(); toast('Training gelöscht'); },
