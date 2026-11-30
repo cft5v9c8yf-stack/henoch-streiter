@@ -183,6 +183,7 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; -webkit-user-s
 .day-acts .cardrow { justify-content: center; }
 .wk-h { font: 600 1.08rem var(--serif); margin: 8px 0 0; }
 .day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 0 6px; }
+.day-strip:last-child { margin-bottom: 0; }
 .day-strip-day { display: grid; justify-items: center; gap: 2px; padding: 6px 0 5px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--muted); font-family: var(--sans); }
 .day-strip-wd { font-size: 0.75rem; letter-spacing: 0.03em; }
 .day-strip-d { font-size: 1rem; font-weight: 600; color: var(--ink); }
