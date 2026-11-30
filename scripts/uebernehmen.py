@@ -50,7 +50,6 @@ change("const KEY = 'henoch-streiter-vorschau-3';",
 change('workouts: seed(), weights: seedWeights(),', 'workouts: [], weights: [],', 'example data in defaults')
 change('S.weights = S.weights || seedWeights();', 'S.weights = S.weights || [];', 'example weights')
 change_re(r"if \(!S\.goals\) S\.goals = \[\{ kind: 'gewicht'.*?\];", 'if (!S.goals) S.goals = [];', 'example goals')
-change_re(r"\$\{wsw\('keep', 'Beispieldaten behalten'[^}]*\)\}", '', 'switch "Beispieldaten behalten"')
 change_re(r"\$\{ask === 'seed' \? .*?Beispieldaten neu laden</button>`\}", '', 'button "Beispieldaten neu laden"')
 
 # 3. The weekly verse from Henoch's church year, for every year (the preview carries a table to 2028).
