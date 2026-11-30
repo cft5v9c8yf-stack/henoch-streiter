@@ -271,6 +271,8 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .card.grp { padding-left: 16px !important; }
 .tagg { font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 /* Übungen: Kacheln nach Muskelgruppe, darunter eine ruhige Liste */
+/* While searching the group tiles give way: the field in use, or text in it. */
+.searchtiles.is-hidden, #pq:focus + .searchtiles, #exq:focus + .searchtiles { display: none; }
 .gtiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 4px; }
 .gtile { display: grid; justify-items: center; gap: 4px; background: none; border: 0; padding: 0; font: 600 11.5px/1.2 var(--sans); color: var(--muted); min-width: 0; }
 .gtile .ic { width: 52px; height: 52px; border-radius: 14px; background: var(--sheet); border: 1px solid var(--rule); display: grid; place-items: center; color: var(--muted); --hl: var(--accent); }

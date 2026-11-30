@@ -1059,7 +1059,7 @@ function rows(list, action) {
   return `<div class="exlist">${list.map(e => action === 'go' && e.own ? swipeRow('ex-' + e.id, row(e), { left: [{ icon: 'trash', label: 'Löschen', a: 'exDel', id: e.id, del: true, aria: `„${esc(e.name)}“ löschen` }], menu: [{ label: 'Übung löschen', a: 'exDel', id: e.id, confirm: 'Ja, Übung löschen' }] }) : row(e)).join('')}</div>`;
 }
 function exResults(g, q, action) {
-  q = q.trim().toLowerCase();
+  q = q.trim().toLowerCase(); if (q) g = 'Alle';
   let list = allEx();
   if (g === 'Eigene') list = list.filter(e => e.own); else if (g !== 'Alle') list = list.filter(e => e.group === g);
   list = list.filter(match(q)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -1074,7 +1074,7 @@ function exResults(g, q, action) {
 function viewUebungen() {
   return `<div class="head"><div><h1>Übungen</h1><p class="top-line">${allEx().length} Übungen</p></div><button class="btn small ghost" data-a="newEx">Eigene anlegen</button></div>
   <input type="search" id="exq" data-in="exq" placeholder="Suchen" value="${esc(ui.exq)}" aria-label="Übungen durchsuchen">
-  ${tiles(ui.eg, 'egroup')}
+  <div class="searchtiles${ui.exq.trim() ? ' is-hidden' : ''}">${tiles(ui.eg, 'egroup')}</div>
   <div id="exlist" style="display:grid;gap:4px">${exResults(ui.eg, ui.exq, 'go')}</div>`;
 }
 
@@ -1359,7 +1359,7 @@ function sheet() {
     const multi = ui.pickFor === 'plan', goal = ui.pickFor === 'goal';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Übung hinzufügen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${goal ? 'Übung für dein Ziel' : ui.pickFor === 'swap' ? 'Übung tauschen' : multi ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</h2><button class="${multi ? 'btn small' : 'link'}" id="pdone" data-a="closeSheet">${multi ? (ui.added ? `Fertig · ${ui.added}` : 'Fertig') : 'Schließen'}</button></div>${multi ? '<p class="note">Tippe nacheinander auf alle Übungen, die in den Plan sollen. Ein zweiter Tipp nimmt sie wieder heraus.</p>' : ''}
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
-    ${tiles(ui.pg, 'pgroup')}</div>
+    <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
   } else if (ui.sheet === 'form') {
     const f = ui.form, opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
@@ -1783,8 +1783,8 @@ document.addEventListener('input', ev => {
   else if (k === 'gsel') { const id = t.dataset.id; ui.gedit.ids = ui.gedit.ids.filter(x => x !== id); if (t.checked) ui.gedit.ids.push(id); $('#gerr').textContent = ''; }
   else if (k === 'pgrp') { ui.draft.group = t.value; document.querySelectorAll('[data-a=pgrpPick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === t.value.trim())); }
   else if (k === 'prest') ui.draft.items[+t.dataset.i].rest = +t.value;
-  else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); }
-  else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); }
+  else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
+  else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
   else if (k === 'fname') ui.form.name = t.value;
   else if (k === 'fgroup') ui.form.group = t.value;
   else if (k === 'fgear') ui.form.gear = t.value;

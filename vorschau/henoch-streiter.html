@@ -275,6 +275,8 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .card.grp { padding-left: 16px !important; }
 .tagg { font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 /* Übungen: Kacheln nach Muskelgruppe, darunter eine ruhige Liste */
+/* While searching the group tiles give way: the field in use, or text in it. */
+.searchtiles.is-hidden, #pq:focus + .searchtiles, #exq:focus + .searchtiles { display: none; }
 .gtiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 4px; }
 .gtile { display: grid; justify-items: center; gap: 4px; background: none; border: 0; padding: 0; font: 600 11.5px/1.2 var(--sans); color: var(--muted); min-width: 0; }
 .gtile .ic { width: 52px; height: 52px; border-radius: 14px; background: var(--sheet); border: 1px solid var(--rule); display: grid; place-items: center; color: var(--muted); --hl: var(--accent); }
@@ -1405,7 +1407,7 @@ function rows(list, action) {
   return `<div class="exlist">${list.map(e => action === 'go' && e.own ? swipeRow('ex-' + e.id, row(e), { left: [{ icon: 'trash', label: 'Löschen', a: 'exDel', id: e.id, del: true, aria: `„${esc(e.name)}“ löschen` }], menu: [{ label: 'Übung löschen', a: 'exDel', id: e.id, confirm: 'Ja, Übung löschen' }] }) : row(e)).join('')}</div>`;
 }
 function exResults(g, q, action) {
-  q = q.trim().toLowerCase();
+  q = q.trim().toLowerCase(); if (q) g = 'Alle';
   let list = allEx();
   if (g === 'Eigene') list = list.filter(e => e.own); else if (g !== 'Alle') list = list.filter(e => e.group === g);
   list = list.filter(match(q)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -1420,7 +1422,7 @@ function exResults(g, q, action) {
 function viewUebungen() {
   return `<div class="head"><div><h1>Übungen</h1><p class="top-line">${allEx().length} Übungen</p></div><button class="btn small ghost" data-a="newEx">Eigene anlegen</button></div>
   <input type="search" id="exq" data-in="exq" placeholder="Suchen" value="${esc(ui.exq)}" aria-label="Übungen durchsuchen">
-  ${tiles(ui.eg, 'egroup')}
+  <div class="searchtiles${ui.exq.trim() ? ' is-hidden' : ''}">${tiles(ui.eg, 'egroup')}</div>
   <div id="exlist" style="display:grid;gap:4px">${exResults(ui.eg, ui.exq, 'go')}</div>`;
 }
 
@@ -1693,7 +1695,7 @@ function viewMehr() {
     <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
-    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.34 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.35 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
   ])}`;
 }
@@ -1705,7 +1707,7 @@ function sheet() {
     const multi = ui.pickFor === 'plan', goal = ui.pickFor === 'goal';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Übung hinzufügen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${goal ? 'Übung für dein Ziel' : ui.pickFor === 'swap' ? 'Übung tauschen' : multi ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</h2><button class="${multi ? 'btn small' : 'link'}" id="pdone" data-a="closeSheet">${multi ? (ui.added ? `Fertig · ${ui.added}` : 'Fertig') : 'Schließen'}</button></div>${multi ? '<p class="note">Tippe nacheinander auf alle Übungen, die in den Plan sollen. Ein zweiter Tipp nimmt sie wieder heraus.</p>' : ''}
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
-    ${tiles(ui.pg, 'pgroup')}</div>
+    <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
   } else if (ui.sheet === 'form') {
     const f = ui.form, opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
@@ -2129,8 +2131,8 @@ document.addEventListener('input', ev => {
   else if (k === 'gsel') { const id = t.dataset.id; ui.gedit.ids = ui.gedit.ids.filter(x => x !== id); if (t.checked) ui.gedit.ids.push(id); $('#gerr').textContent = ''; }
   else if (k === 'pgrp') { ui.draft.group = t.value; document.querySelectorAll('[data-a=pgrpPick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === t.value.trim())); }
   else if (k === 'prest') ui.draft.items[+t.dataset.i].rest = +t.value;
-  else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); }
-  else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); }
+  else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
+  else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
   else if (k === 'fname') ui.form.name = t.value;
   else if (k === 'fgroup') ui.form.group = t.value;
   else if (k === 'fgear') ui.form.gear = t.value;
