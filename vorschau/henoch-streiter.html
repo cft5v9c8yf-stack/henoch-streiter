@@ -217,6 +217,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .fold[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
 .fold > summary .sum { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 14px; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold-body { padding: 0 16px 14px; display: grid; gap: 8px; }
+.fold-body > .tweek { margin-top: 6px; }
 .fold.flat { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
 .fold.flat > summary { padding: 10px 0 4px; }
 .fold.flat .fold-body { padding: 0 0 2px; }
@@ -850,8 +851,9 @@ function weightCard() {
     <div class="wrow"><div class="wnum"><b>${last ? fmt1(last.kg) : '–'}</b><span> kg</span><div class="sans small muted">Ø 7 Tage: ${avg != null ? fmt1(avg) + ' kg' : '–'}</div>${trend ? `<div class="sans small" style="font-weight:600">Tendenz: ${trend}</div>` : ''}</div>${sparkline(ws.filter(w => w.d >= addDaysKey(today, -29)))}</div>
     ${entry}</div>`;
 }
-function fold(id, title, sum, body, cls) {
-  return `<details class="fold ${cls || ''}" data-fold="${id}" ${S.settings.folds[id] ? 'open' : ''}><summary><span>${title}</span><span class="sum">${sum || ''}</span></summary><div class="fold-body">${body}</div></details>`;
+function fold(id, title, sum, body, cls, openFirst) {
+  const open = S.settings.folds[id] === undefined ? !!openFirst : S.settings.folds[id];
+  return `<details class="fold ${cls || ''}" data-fold="${id}" ${open ? 'open' : ''}><summary><span>${title}</span><span class="sum">${sum || ''}</span></summary><div class="fold-body">${body}</div></details>`;
 }
 function remaining() {
   let secs = 0, done = 0; const ord = order(), total = ord.length;
@@ -1526,13 +1528,20 @@ function viewAuswertung() {
   ${charts || '<p class="note">Öffne „Auswahl“ und wähle eine Übung.</p>'}`;
 }
 function viewTrainings() {
-  const byWeek = new Map();
-  S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => { const d = new Date(w.start), k = `${d.getFullYear()}-${isoWeek(d)}`; if (!byWeek.has(k)) byWeek.set(k, { n: isoWeek(d), list: [] }); byWeek.get(k).list.push(w); });
-  return [...byWeek.values()].map(g => `<div class="eyebrow" style="margin-top:6px">Woche ${g.n}</div><div class="card"><div class="list">${g.list.map(w => {
+  // By month, each to fold up; the latest open at first. Inside, the weeks as before.
+  const byMonth = new Map();
+  S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => { const d = new Date(w.start), k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (!byMonth.has(k)) byMonth.set(k, { d, list: [] }); byMonth.get(k).list.push(w); });
+  const row = w => {
     const open = ui.expanded === w.id;
     const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => valText(ex, x)).join('<br>')}</span></div>`; }).join('')}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
     const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
-    return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; }).join('')}</div></div>`).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
+    return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; };
+  return [...byMonth.entries()].map(([k, g], i) => {
+    const weeks = new Map(); g.list.forEach(w => { const d = new Date(w.start), wk = `${d.getFullYear()}-${isoWeek(d)}`; if (!weeks.has(wk)) weeks.set(wk, { n: isoWeek(d), list: [] }); weeks.get(wk).list.push(w); });
+    const mins = g.list.reduce((t, w) => t + wMin(w), 0), km = g.list.reduce((t, w) => t + w.sets.reduce((u, x) => u + (exi(x.ex).type === 'min' ? num(x.kg) : 0), 0), 0);
+    const body = [...weeks.values()].map(wk => `<div class="eyebrow tweek">Woche ${wk.n}</div><div class="list">${wk.list.map(row).join('')}</div>`).join('');
+    return fold('tm-' + k, `${MONTHS[g.d.getMonth()]} ${g.d.getFullYear()}`, `${pl(g.list.length, 'Training', 'Trainings')} · ${mins} Min.${km ? ' · ' + fmt(km) + ' km' : ''}`, body, '', i === 0);
+  }).join('') || '<p class="note">Noch keine Trainings. Das erste beginnst du unter Heute oder Pläne.</p>';
 }
 function viewVerlauf() {
   return `<div><h1>Verlauf</h1></div>

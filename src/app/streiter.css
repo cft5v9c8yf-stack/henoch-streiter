@@ -213,6 +213,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .fold[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
 .fold > summary .sum { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 14px; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold-body { padding: 0 16px 14px; display: grid; gap: 8px; }
+.fold-body > .tweek { margin-top: 6px; }
 .fold.flat { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
 .fold.flat > summary { padding: 10px 0 4px; }
 .fold.flat .fold-body { padding: 0 0 2px; }
