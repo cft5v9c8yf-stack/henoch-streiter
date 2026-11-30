@@ -230,6 +230,8 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .fold-body > .tweek { margin-top: 6px; }
 /* A summary that says something whole: on a small screen it may take a second line instead of being cut. */
 .fold.wrap > summary .sum { white-space: normal; overflow: visible; }
+/* The name of a group of plans: a little above the plans in it (17px), well below the page title. */
+.fold.pgroup > summary > span:first-child { font: 600 18px/1.25 var(--serif); }
 .fold.flat { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
 .fold.flat > summary { padding: 10px 0 4px; }
 .fold.flat .fold-body { padding: 0 0 2px; }
