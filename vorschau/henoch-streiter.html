@@ -164,7 +164,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 /* The links under „App und Daten“ two by two; a question to confirm takes the whole width. */
 .linkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; justify-items: start; align-items: center; }
 .linkgrid > .confirm { grid-column: 1 / -1; }
-a.link { text-decoration: none; }
+.mailbtns { display: grid; gap: 8px; }
 /* One exercise, several measures: each with its own small heading, a line between them. */
 .msec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 /* Cards of the evaluation: handle, title to fold, menu; while sorting the others make room (Henoch: pages.css .drag-handle). */
@@ -623,7 +623,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.36';
+const VERSION = 'Vorschau 0.37';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1680,7 +1680,14 @@ function device() {
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   return `${sys}, ${installed ? 'installiert' : 'im Browser'}`;
 }
-const mailHref = () => `mailto:${MAIL}?subject=${encodeURIComponent('Rückmeldung zu Henoch Streiter')}&body=${encodeURIComponent(`\n\n\n–\nHenoch Streiter, ${VERSION}\n${device()}`)}`;
+// Three kinds of feedback, each with its own subject; a fault report asks what helps to retrace it.
+const FEEDBACK = {
+  fehler: { label: 'Fehler melden', subject: 'Fehler in Henoch Streiter', ask: 'Was ist passiert?\n\n\nWas hast du davor getan?\n\n\n' },
+  wunsch: { label: 'Wunsch äußern', subject: 'Wunsch für Henoch Streiter', ask: '\n\n\n' },
+  frage: { label: 'Frage stellen', subject: 'Frage zu Henoch Streiter', ask: '\n\n\n' }
+};
+const mailHref = k => `mailto:${MAIL}?subject=${encodeURIComponent(FEEDBACK[k].subject)}&body=${encodeURIComponent(`${FEEDBACK[k].ask}–\nHenoch Streiter, ${VERSION}\n${device()}`)}`;
+const copyMail = (ok, fail = `Die Adresse: ${MAIL}`) => (navigator.clipboard ? navigator.clipboard.writeText(MAIL) : Promise.reject()).then(() => toast(ok), () => toast(fail));
 function viewMehr() {
   const ask = ui.ask, st = S.settings, on = (k, l) => st[k] ? l : '';
   const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Wochenspruch und Training';
@@ -1708,8 +1715,9 @@ function viewMehr() {
     <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
-    { id: 'rueckmeldung', title: 'Rückmeldung', icon: 'mail', line: 'Fehler und Wünsche', body: `<p class="note">Ein Fehler, ein Wunsch, etwas, das stört: Schreib eine E-Mail an ${MAIL}. Die App sendet nichts selbst. Sie öffnet dein E-Mail-Programm mit einem Entwurf, in dem schon Version und Gerät stehen. Ein Bildschirmfoto hilft oft.</p>
-    <div class="linkgrid"><a class="link" href="${mailHref()}">E-Mail schreiben</a><button class="link" data-a="copyMail">Adresse kopieren</button></div>` },
+    { id: 'kontakt', title: 'Kontakt', icon: 'mail', line: 'Fehler, Wünsche, Fragen', body: `<p class="note">Jeder Knopf öffnet dein E-Mail-Programm mit einem Entwurf an ${MAIL}. Version und Gerät stehen schon darin.</p>
+    <div class="mailbtns">${Object.entries(FEEDBACK).map(([k, f]) => `<button class="btn ghost" data-a="mail" data-k="${k}">${f.label}</button>`).join('')}</div>
+    <button class="link" data-a="copyMail">Adresse kopieren</button>` },
     { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">${VERSION} · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
   ])}`;
@@ -1870,7 +1878,9 @@ const A = {
   rmSet: d => { const E = S.active.exercises[+d.e]; for (let i = E.sets.length - 1; i >= 0; i--) if (!E.sets[i].done) { E.sets.splice(i, 1); break; } S.active.pin = null; save(); render(); },
   rmEx: d => { S.active.exercises.splice(+d.e, 1); const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; ui.ask = null; save(); render(); },
   testSound: () => { primeAudio(); setTimeout(() => chime(true), 60); },
-  copyMail: () => (navigator.clipboard ? navigator.clipboard.writeText(MAIL) : Promise.reject()).then(() => toast('Adresse kopiert'), () => toast(`Kopieren ging nicht. Die Adresse: ${MAIL}`)),
+  copyMail: () => copyMail('Adresse kopiert'),
+  // The embedded preview may not hand a mailto link to the mail program; then the address goes to the clipboard.
+  mail: d => { const href = mailHref(d.k); if (!EMBED) { location.href = href; return; } if (!window.open(href, '_blank')) copyMail(`Hier öffnet sich kein E-Mail-Programm. Die Adresse ${MAIL} ist kopiert.`, `Hier öffnet sich kein E-Mail-Programm. Schreib an ${MAIL}.`); },
   // In der Claude-Vorschau (eingebettet) sind Dateien gesperrt; dort nur zeigen, was die Datei enthielte.
   calfile: () => { if (!calPlans().length) return; if (window.self !== window.top) { ui.sheet = 'cal'; sheet(); return; } download('streiter-trainingstage.ics', icsText(S.settings.calTime), 'text/calendar'); toast('Kalenderdatei erstellt. Öffne sie, um die Termine zu übernehmen.'); },
   delW: d => { S.workouts = S.workouts.filter(w => w.id !== d.id); ui.ask = null; ui.expanded = null; closeRow(); save(); render(); toast('Training gelöscht'); },
