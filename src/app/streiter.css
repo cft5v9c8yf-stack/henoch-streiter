@@ -158,7 +158,20 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .wk { display: grid; gap: 8px; }
 /* One exercise, several measures: each with its own small heading, a line between them. */
 .msec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
-.card > h2 + .msec, .card > .row + .msec, .mseg + .msec, .card > .msec:first-child { border-top: 0; padding-top: 2px; }
+/* Cards of the evaluation: handle, title to fold, menu; while sorting the others make room (Henoch: pages.css .drag-handle). */
+.cx-list { display: grid; gap: 12px; }
+.cx-head { display: flex; align-items: center; gap: 2px; margin: -4px -6px -4px -8px; }
+.drag-handle { flex: none; width: 32px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cx-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: inherit; padding: 4px 2px; text-align: left; font: inherit; }
+.cx-title > span:first-child { flex: 1; min-width: 0; }
+.cx-name { font: 600 19px/1.25 var(--serif); }
+.cx-sum { display: block; font: 13px var(--sans); color: var(--muted); }
+.cx-chev { flex: none; width: 7px; height: 7px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 0; }
+.cx-title[aria-expanded="true"] .cx-chev { transform: rotate(225deg); margin-top: 4px; }
+.cx-list.sorting .cx-card { transition: transform .15s ease; }
+.cx-list.sorting .cx-card.is-dragging { transition: none; position: relative; z-index: 3; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
+body.is-sorting, body.is-sorting * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.card > .cx-head + .msec, .card > h2 + .msec, .card > .row + .msec, .mseg + .msec, .card > .msec:first-child { border-top: 0; padding-top: 2px; }
 .mhint { margin: -6px 0 0; font: 0.75rem var(--sans); color: var(--muted); }
 /* Beside a plan in the list: when it was last trained. */
 .plast { flex: none; text-align: right; font: 13px/1.35 var(--sans); color: var(--muted); white-space: nowrap; }
@@ -214,6 +227,8 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .fold > summary .sum { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 14px; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold-body { padding: 0 16px 14px; display: grid; gap: 8px; }
 .fold-body > .tweek { margin-top: 6px; }
+/* A summary that says something whole: on a small screen it may take a second line instead of being cut. */
+.fold.wrap > summary .sum { white-space: normal; overflow: visible; }
 .fold.flat { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
 .fold.flat > summary { padding: 10px 0 4px; }
 .fold.flat .fold-body { padding: 0 0 2px; }
