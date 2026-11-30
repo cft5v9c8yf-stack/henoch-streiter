@@ -775,7 +775,7 @@ function swipeRow(key, inner, o) {
   const W = o.left.length * 66, rev = ui.swiped === key;
   const btns = o.left.map(b => b.del && ui.swAsk === key
     ? `<button class="swipe-btn is-delete is-asking" data-a="${b.a}" data-id="${b.id}" aria-label="Ja, ${b.aria}"><span>Ja, löschen</span></button>`
-    : `<button class="swipe-btn${b.del ? ' is-delete' : ''}" data-a="${b.del ? 'swAsk' : b.a}" data-k="${key}" data-id="${b.id}" aria-label="${b.aria}" tabindex="${rev ? 0 : -1}">${aico(b.icon)}<span>${b.label}</span></button>`).join('');
+    : `<button class="swipe-btn${b.del ? ' is-delete' : ''}" data-a="${b.del ? 'swAsk' : b.a}" data-k="${key}" data-id="${b.id}" aria-label="${b.aria}" title="${b.label}" tabindex="${rev ? 0 : -1}">${aico(b.icon)}</button>`).join('');
   return `<div class="swipe${rev ? ' is-left' : ''}${ui.menu === key ? ' is-menu' : ''}" data-swipe="${key}" data-w="${W}"${o.pin ? ` data-pin-a="${o.pin.a}" data-pin-id="${o.pin.id}"` : ''}>
     ${o.pin ? `<div class="swipe-pin" aria-hidden="true">${aico('pin')}</div>` : ''}
     <div class="swipe-actions" style="width:${W}px;grid-template-columns:repeat(${o.left.length},1fr)" aria-hidden="${!rev}">${btns}</div>
@@ -797,14 +797,18 @@ function planRow(p) {
   return swipeRow('plan-' + p.id, inner, {
     pin: { on: !!p.pinnedAt, a: 'planPin', id: p.id },
     left: [{ icon: 'archive', label: 'Archiv', a: 'planArchive', id: p.id, aria: `${aria} archivieren` }, { icon: 'trash', label: 'Löschen', a: 'planDel', id: p.id, del: true, aria: `${aria} löschen` }],
-    menu: [{ label: p.pinnedAt ? 'Nicht mehr anheften' : 'Oben anheften', a: 'planPin', id: p.id }, { label: 'Teilen', a: 'share', id: p.id }, { label: 'Plan archivieren', a: 'planArchive', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
+    menu: [{ label: p.pinnedAt ? 'Nicht mehr anheften' : 'Oben anheften', a: 'planPin', id: p.id }, { label: p.group ? 'Gruppe ändern' : 'In eine Gruppe', a: 'grpPick', id: p.id }, { label: 'Teilen', a: 'share', id: p.id }, { label: 'Plan archivieren', a: 'planArchive', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
 }
+// The groups of plans, A to Z (a group is just a name a plan carries).
+const planGroups = (list = S.plans) => [...new Set(list.map(p => (p.group || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
 function viewPlaene() {
-  // Pinned first (in the order they were pinned), then the others; archived ones below, folded away.
-  const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt);
-  const rows = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...live.filter(p => !p.pinnedAt)].map(planRow).join('');
-  return `<div class="head"><div><h1>Pläne</h1></div><button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div>
-  ${rows ? `<div class="card"><div class="list">${rows}</div></div><p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
+  // Pinned first (in the order they were pinned), then those without a group; each group a fold of its own
+  // (A to Z, open at first); archived ones below, folded away.
+  const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt), rest = live.filter(p => !p.pinnedAt);
+  const top = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...rest.filter(p => !p.group)].map(planRow).join('');
+  const groups = planGroups(rest).map(g => { const l = rest.filter(p => p.group === g); return fold('pg-' + esc(g), esc(g), '', `<div class="list">${l.map(planRow).join('')}</div><button class="link" style="justify-self:start" data-a="groupEdit" data-k="${esc(g)}">Gruppe bearbeiten</button>`, 'pgroup', true); }).join('');
+  return `<div class="head"><div><h1>Pläne</h1></div><div class="head-acts">${S.plans.some(p => !p.archivedAt) ? '<button class="btn small ghost" data-a="groupEdit" data-k="">Neue Gruppe</button>' : ''}<button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div></div>
+  ${top || groups ? `${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}<p class="note" style="text-align:center">Nach rechts wischen heftet an, nach links archiviert oder löscht. Dasselbe hinter den drei Punkten.</p>` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
   ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div><p class="note">Archivierte Pläne zählen nicht für Heute. Nach links wischen holt zurück oder löscht.</p>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
   <div class="cardrow" style="justify-content:center">${S.plans.length ? '<button class="link" data-a="splitshare">Pläne teilen</button>' : ''}<button class="link" data-a="planimport">Schablone einspielen</button></div>
@@ -852,6 +856,7 @@ function viewPlanEdit() {
   return `<div class="topline"><button class="link" data-a="cancelPlan">Abbrechen</button><button class="link" data-a="savePlan">Speichern</button></div>
   <div><h1>${d.id === 'neu' ? 'Neuer Plan' : 'Plan bearbeiten'}</h1><p class="top-line">${pl(d.items.length, 'Übung', 'Übungen')}</p></div>
   <div class="card form"><label for="pname">Name<input class="field" id="pname" data-in="pname" value="${esc(d.name)}" placeholder="z. B. Oberkörper" autocomplete="off"></label>
+    <div style="display:grid;gap:8px"><label for="pgrp">Gruppe<input class="field" id="pgrp" data-in="pgrp" value="${esc(d.group || '')}" placeholder="z. B. Studio, Zuhause, Laufen" autocomplete="off"></label>${planGroups().length ? `<div class="chips" role="group" aria-label="Vorhandene Gruppen">${planGroups().map(g => `<button class="pick" data-a="pgrpPick" data-k="${esc(g)}" aria-pressed="${(d.group || '') === g}">${esc(g)}</button>`).join('')}</div>` : ''}</div>
     <div style="display:grid;gap:6px"><span style="font:600 14px var(--sans)">An welchen Tagen?</span><div class="days" role="group" aria-label="Wochentage">${days}</div>${S.settings.sundayRest ? '<p class="note">Sonntagsruhe ist eingeschaltet.</p>' : ''}</div></div>
   <div class="card"><div class="row"><div class="eyebrow">Übungen</div>${d.items.length > 1 ? `<button class="link" data-a="pcircuit">${d.items.slice(0, -1).every(x => x.link) ? 'Zirkel auflösen' : 'Alle als Zirkel'}</button>` : ''}</div>${items ? `<div class="list">${items}</div><p class="note">Tippe auf eine Übung für Sätze, Wiederholungen und Pause; alles Weitere hinter den drei Punkten.${d.items.some(x => x.link) ? ' Verbundene Übungen laufen reihum, die Pause kommt nach der Runde.' : ''}</p>` : '<p class="note">Noch keine Übungen.</p>'}
   <button class="btn ghost" data-a="openPicker" data-for="plan">Übungen hinzufügen</button></div>
@@ -1367,6 +1372,23 @@ function sheet() {
       <p class="err" id="nf-err" role="alert">${esc(ui.formErr)}</p>
       <button class="btn" data-a="createEx">Übung anlegen</button></div></div></div>`;
     setTimeout(() => { const n = $('#nf-name'); n && !f.name && n.focus(); }, 30);
+  } else if (ui.sheet === 'grppick') {
+    // One plan into a group with one tap: an existing one, a new one, or none.
+    const p = planById(ui.grpFor), gs = planGroups();
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Gruppe wählen" data-stop="1"><div class="row"><h2>Gruppe für „${esc(p.name)}“</h2><button class="link" data-a="closeSheet">Abbrechen</button></div>
+    <div class="form" style="display:grid;gap:12px">${gs.length ? `<div class="chips" role="group" aria-label="Gruppen">${gs.map(g => `<button class="pick" data-a="grpSet" data-k="${esc(g)}" aria-pressed="${p.group === g}">${esc(g)}</button>`).join('')}</div>` : '<p class="note">Noch keine Gruppe. Lege die erste an.</p>'}
+      <label for="gnew">Neue Gruppe<span class="row" style="gap:8px;justify-content:stretch"><input class="field" id="gnew" placeholder="z. B. Studio, Zuhause, Laufen" autocomplete="off" style="flex:1;min-width:0"><button class="btn small" style="width:auto" data-a="grpNew">Anlegen</button></span></label>
+      ${p.group ? '<button class="link quiet" style="justify-self:start" data-a="grpSet" data-k="">Ohne Gruppe</button>' : ''}</div></div></div>`;
+  } else if (ui.sheet === 'group') {
+    // A group: its own name, and the plans it holds (a plan is in one group at most).
+    const g = ui.gedit, plans = S.plans.filter(p => !p.archivedAt).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="${g.orig ? 'Gruppe bearbeiten' : 'Neue Gruppe'}" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${g.orig ? 'Gruppe bearbeiten' : 'Neue Gruppe'}</h2><button class="link" data-a="closeSheet">Abbrechen</button></div></div>
+    <div class="scroll"><div class="form" style="display:grid;gap:12px"><label for="gname">Name<input class="field" id="gname" data-in="gname" value="${esc(g.name)}" placeholder="z. B. Studio, Zuhause, Laufen" autocomplete="off"></label>
+      <div class="eyebrow">Pläne in dieser Gruppe</div>
+      <div class="card" style="gap:12px">${plans.map(p => `<label class="check"><input type="checkbox" data-in="gsel" data-id="${p.id}" ${g.ids.includes(p.id) ? 'checked' : ''}> <span>${esc(p.name)}${p.group && p.group !== g.orig ? ` <span class="muted small">· jetzt in ${esc(p.group)}</span>` : ''}</span></label>`).join('')}</div>
+      <p class="err" id="gerr" role="alert"></p>
+      <button class="btn" data-a="groupSave">Gruppe speichern</button>
+      ${g.orig ? '<button class="link quiet" style="justify-self:center" data-a="groupDissolve">Gruppe auflösen</button><p class="note" style="text-align:center;margin-top:-6px">Die Pläne bleiben, nur die Gruppe geht.</p>' : ''}</div></div></div></div>`;
   } else if (ui.sheet === 'tshare') {
     const sel = ui.tsel || [], chosen = S.plans.filter(p => sel.includes(p.id)), txt = chosen.length ? templateText(chosen) : '';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Pläne teilen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>Pläne teilen</h2><button class="link" data-a="closeSheet">Schließen</button></div><p class="note">Für deinen Trainingspartner: Übungen, Sätze, Wiederholungen, Pausen und Tage, aber keine Gewichte. Er trainiert mit seinen eigenen.</p></div>
@@ -1520,8 +1542,21 @@ const A = {
   pmove: d => { const i = +d.i, j = i + +d.d, l = ui.draft.items; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; ui.peOpen = j; render(); },
   prm: d => { const l = ui.draft.items; l.splice(+d.i, 1); if (l.length) l[l.length - 1].link = false; ui.peOpen = null; render(); },
   cancelPlan: () => { const id = ui.draft && ui.draft.id; ui.draft = null; ui.formErr = ''; go(id && id !== 'neu' ? 'plan:' + id : 'plaene'); },
+  grpPick: d => { closeRow(); ui.grpFor = d.id; ui.sheet = 'grppick'; render(); sheet(); },
+  grpSet: d => { const p = planById(ui.grpFor); if (d.k) p.group = d.k; else delete p.group; ui.sheet = null; save(); sheet(); render(); toast(d.k ? `„${p.name}“ in „${d.k}“` : `„${p.name}“ ohne Gruppe`); },
+  grpNew: () => { const v = $('#gnew').value.trim(); if (!v) { $('#gnew').focus(); return; } A.grpSet({ k: v }); },
+  groupEdit: d => { const orig = d.k || ''; ui.gedit = { orig, name: orig, ids: orig ? S.plans.filter(p => p.group === orig).map(p => p.id) : [] }; ui.sheet = 'group'; sheet(); },
+  groupSave: () => {
+    const g = ui.gedit, name = (g.name || '').trim(), err = t => { $('#gerr').textContent = t; };
+    if (!name) { err('Gib der Gruppe einen Namen.'); return; }
+    if (!g.ids.length) { err('Wähle mindestens einen Plan.'); return; }
+    S.plans.forEach(p => { if (g.ids.includes(p.id)) p.group = name; else if (g.orig && p.group === g.orig) delete p.group; });
+    ui.sheet = null; ui.gedit = null; save(); sheet(); render(); toast(g.orig ? 'Gruppe gespeichert' : `Gruppe „${name}“ angelegt`);
+  },
+  groupDissolve: () => { const o = ui.gedit.orig; S.plans.forEach(p => { if (p.group === o) delete p.group; }); ui.sheet = null; ui.gedit = null; save(); sheet(); render(); toast(`Gruppe „${o}“ aufgelöst`); },
+  pgrpPick: d => { ui.draft.group = (ui.draft.group || '').trim() === d.k ? '' : d.k; render(); },
   savePlan: () => {
-    const d = ui.draft, name = d.name.trim();
+    const d = ui.draft, name = d.name.trim(); d.group = (d.group || '').trim(); if (!d.group) delete d.group;
     if (!name) { ui.formErr = 'Gib dem Plan einen Namen.'; render(); return; }
     if (!d.items.length) { ui.formErr = 'Füge mindestens eine Übung hinzu.'; render(); return; }
     d.name = name;
@@ -1744,6 +1779,9 @@ document.addEventListener('input', ev => {
   else if (k === 'asplan') { S.active.asPlan = t.checked; save(); render(); }
   else if (k === 'asplanname') { S.active.planName = t.value; save(); }
   else if (k === 'pname') ui.draft.name = t.value;
+  else if (k === 'gname') { ui.gedit.name = t.value; $('#gerr').textContent = ''; }
+  else if (k === 'gsel') { const id = t.dataset.id; ui.gedit.ids = ui.gedit.ids.filter(x => x !== id); if (t.checked) ui.gedit.ids.push(id); $('#gerr').textContent = ''; }
+  else if (k === 'pgrp') { ui.draft.group = t.value; document.querySelectorAll('[data-a=pgrpPick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === t.value.trim())); }
   else if (k === 'prest') ui.draft.items[+t.dataset.i].rest = +t.value;
   else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); }
   else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); }
@@ -1756,7 +1794,7 @@ document.addEventListener('input', ev => {
   else if (k === 'plate') { ui.plate = t.value; $('#plateout').innerHTML = plates(t.value); }
   else if (k === 'caltime') { if (/^\d{2}:\d{2}$/.test(t.value)) { S.settings.calTime = t.value; save(); } }
 });
-document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel') t.dispatchEvent(new Event('input', { bubbles: true })); });
+document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel') t.dispatchEvent(new Event('input', { bubbles: true })); });
 document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches('input:not([type=checkbox]), textarea, select')) document.documentElement.classList.add('is-typing'); });
 document.addEventListener('focusout', () => setTimeout(() => { const t = document.activeElement; if (!(t && t.matches && t.matches('input:not([type=checkbox]), textarea, select'))) document.documentElement.classList.remove('is-typing'); }, 60));
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
