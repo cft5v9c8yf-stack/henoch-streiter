@@ -19,5 +19,3 @@ Anleitungen, Verlauf mit Kurven, Schablonen für Trainingspartner, Kalender, Sch
 - [ ] **Pausenende bei gesperrtem Bildschirm:** Das iPhone hält die Web-App im Hintergrund an; das Pausenende
       meldet sich erst beim Entsperren (dann steht sofort der nächste Satz da). Ein Hinweis zur Bildschirmsperre
       oder eine Kalender-Erinnerung je Pause wären denkbar; erst mit Andreas besprechen.
-- [ ] Später vielleicht eine eigene Adresse (etwa `streiter.henoch.app`): DNS-Eintrag, `public/CNAME`,
-      `BASE_PATH: /` in `pages.yml`. Der Speicher hängt an der Adresse: vorher sichern, danach einspielen.
