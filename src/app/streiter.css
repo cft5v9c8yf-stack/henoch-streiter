@@ -156,6 +156,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
 /* Wochenübersicht, as Henoch's habits (pages.css .day-strip, .wa-tick): a strip of the week, the trainings of the chosen day. */
 .wk { display: grid; gap: 8px; }
+/* Beside a plan in the list: when it was last trained. */
+.plast { flex: none; text-align: right; font: 13px/1.35 var(--sans); color: var(--muted); white-space: nowrap; }
 /* Under the card of today's plan: moving and leaving out together, choosing another plan below. */
 .day-acts { display: grid; justify-items: center; gap: 4px; }
 .day-acts .cardrow { justify-content: center; }

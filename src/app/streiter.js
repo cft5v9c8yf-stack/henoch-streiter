@@ -780,9 +780,15 @@ function swipeRow(key, inner, o) {
     <div class="swipe-line" style="transform:translateX(${rev ? -W : 0}px)">${inner}${emenu(key, o.menu)}</div></div>`;
 }
 const planDays = p => p.days.length ? p.days.map(d => DAYS[d]).join(' · ') : 'ohne festen Tag';
+// When a plan was last trained: „heute“, „gestern“ or the day; nothing if never (no verdict).
+function lastTrained(p) {
+  const w = S.workouts.filter(x => x.planId === p.id).sort((a, b) => b.start - a.start)[0]; if (!w) return '';
+  const d = new Date(w.start), k = keyOf(d), t = keyOf(new Date());
+  return k === t ? 'heute' : k === addDaysKey(t, -1) ? 'gestern' : short(d) + (d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '');
+}
 function planRow(p) {
-  const name = esc(p.name), aria = `„${name}“`;
-  const inner = `<button class="item" data-a="go" data-r="plan:${p.id}"><span><span style="font:600 17px var(--serif)">${name}</span>${p.pinnedAt ? '<span class="ktag">Angeheftet</span>' : ''}<br><span class="muted small">${planDays(p)} · ${pl(p.items.length, 'Übung', 'Übungen')}</span></span></button>`;
+  const name = esc(p.name), aria = `„${name}“`, last = lastTrained(p);
+  const inner = `<button class="item" data-a="go" data-r="plan:${p.id}"><span><span style="font:600 17px var(--serif)">${name}</span>${p.pinnedAt ? '<span class="ktag">Angeheftet</span>' : ''}<br><span class="muted small">${planDays(p)} · ${pl(p.items.length, 'Übung', 'Übungen')}</span></span>${last ? `<span class="plast" aria-label="zuletzt trainiert ${last}">zuletzt<br>${last}</span>` : ''}</button>`;
   if (p.archivedAt) return swipeRow('plan-' + p.id, inner, {
     left: [{ icon: 'unarchive', label: 'Zurück', a: 'planRestore', id: p.id, aria: `${aria} zurückholen` }, { icon: 'trash', label: 'Löschen', a: 'planDel', id: p.id, del: true, aria: `${aria} löschen` }],
     menu: [{ label: 'Zurückholen', a: 'planRestore', id: p.id }, { label: 'Plan löschen', a: 'planDel', id: p.id, confirm: 'Ja, Plan löschen' }] });
