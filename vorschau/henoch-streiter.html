@@ -182,9 +182,6 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; -webkit-user-s
 .mhint { margin: -6px 0 0; font: 0.75rem var(--sans); color: var(--muted); }
 /* Beside a plan in the list: when it was last trained. */
 .plast { flex: none; text-align: right; font: 13px/1.35 var(--sans); color: var(--muted); white-space: nowrap; }
-/* Under the card of today's plan: moving and leaving out together, choosing another plan below. */
-.day-acts { display: grid; justify-items: center; gap: 4px; }
-.day-acts .cardrow { justify-content: center; }
 .wk-h { font: 600 1.08rem var(--serif); margin: 8px 0 0; }
 .day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 0 6px; }
 .day-strip:last-child { margin-bottom: 0; }
@@ -1031,24 +1028,19 @@ function viewHeute() {
   const now = new Date(), wd = now.getDay(), sunday = wd === 0 && S.settings.sundayRest;
   const done = S.workouts.filter(w => keyOf(new Date(w.start)) === keyOf(now));
   const sug = suggestPlan();
-  // What the card of the day shows is not listed again under „Heute“ in the week overview.
-  const shown = new Set();
+  // Above only the training to start; moving, leaving out and another plan stand in the week overview.
   let main;
   if (S.active) {
-    shown.add('p:' + S.active.planId);
     main = `<div class="card"><div class="eyebrow rub">Training läuft</div><h2>${esc(S.active.plan)}</h2><p class="sans muted small">seit ${hm(new Date(S.active.start))} · <span class="num" data-elapsed-min>${Math.floor((Date.now() - S.active.start) / 60000)} Min.</span></p><button class="btn big" data-a="resume">Weiter</button></div>`;
   } else if (done.length) {
     const l = done[done.length - 1];
     // Gym and running on the same day: the other plan of today follows right away.
     const doneIds = new Set(done.map(w => w.planId)), also = sunday ? null : plansOn(keyOf(now)).find(p => !doneIds.has(p.id));
-    shown.add('w:' + l.id); if (also) shown.add('p:' + also.id);
     main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${wMin(l)} Min. · ${wWhat(l)}</p>${sug && !also ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>${also && !S.active ? trainCard(also, 'Heute auch im Plan') : ''}`;
   } else if (sunday) {
     main = `<div class="card"><div class="eyebrow rub">Sonntagsruhe</div><h2>Heute ruht das Training.</h2><p class="sans muted small">Die Pläne lassen den Sonntag aus.</p></div>`;
   } else if (sug) {
-    const t = keyOf(now), mv = movedTo(sug.plan.id, t), nd = nextDay(), canMove = sug.diff === 0 && plansOn(t).includes(sug.plan);
-    shown.add('p:' + sug.plan.id);
-    main = trainCard(sug.plan, sug.why) + `<div class="day-acts">${canMove ? `<div class="cardrow"><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~${nd}">Auf ${dayName(nd)} verschieben</button><button class="link" data-a="wkMove" data-id="${sug.plan.id}~${mv ? mv.from : t}~">Ausfallen lassen</button></div>` : ''}<button class="link" data-a="go" data-r="plaene">Anderen Plan wählen</button></div>`;
+    main = trainCard(sug.plan, sug.why);
   } else {
     main = `<div class="card"><h2>Noch kein Plan.</h2><p class="sans muted small">Lege einen Plan an oder beginne einfach.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn small ghost" data-a="newPlan">Plan anlegen</button><button class="btn small ghost" data-a="startEmpty">Leeres Training</button></div></div>`;
   }
@@ -1064,7 +1056,7 @@ function viewHeute() {
   return `<div><h1>Heute</h1></div><h2 class="day">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}</h2>
   ${v.text ? `<div class="card"><div class="eyebrow">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}
   ${main}
-  ${weekCard(shown)}
+  ${weekCard()}
   ${weightCard()}
   ${S.settings.goals ? goalsCard() : ''}
   ${!S.settings.review ? '' : fold('woche', 'Rückblick', wk.length ? `diese Woche ${pl(wk.length, 'Training', 'Trainings')} · ${mins} Min.${wkm ? ' · ' + fmt(wkm) + ' km' : ''}` : 'diese Woche noch kein Training', `<div class="dots" aria-label="Trainingstage der letzten vier Wochen">${dots}</div><p class="note">Die letzten vier Wochen, Montag bis Sonntag. Ein leerer Punkt ist kein Urteil.</p>`)}`;
@@ -1072,21 +1064,20 @@ function viewHeute() {
 
 /* ---------- Wochenübersicht: der Streifen der Woche wie Henochs Gewohnheiten, darunter die Trainings des Tages ---------- */
 const dayName = k => { const d = new Date(k + 'T12:00:00'), t = keyOf(new Date()); return k === t ? 'heute' : k === addDaysKey(t, 1) ? 'morgen' : k === addDaysKey(t, -1) ? 'gestern' : DAYS_LONG[d.getDay()]; };
-function weekCard(shown = new Set()) {
+function weekCard() {
   const t = keyOf(new Date()), mon = addDaysKey(t, -((new Date().getDay() + 6) % 7)), week = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(mon, i));
   const sel = week.includes(ui.wkSel) ? ui.wkSel : t, rest = k => new Date(k + 'T12:00:00').getDay() === 0 && S.settings.sundayRest;
   const doneOn = k => S.workouts.filter(w => keyOf(new Date(w.start)) === k);
   const strip = week.map(k => { const d = new Date(k + 'T12:00:00'), dn = doneOn(k).length, pl = plansOn(k).length;
     return `<button class="day-strip-day${k === t ? ' is-today' : ''}" data-a="wkday" data-k="${k}" aria-pressed="${k === sel}" aria-label="${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}${dn ? ', trainiert' : pl ? ', Training geplant' : ''}"><span class="day-strip-wd">${DAYS[d.getDay()]}</span><span class="day-strip-d">${d.getDate()}</span><i class="day-strip-m${dn ? ' d' : pl ? ' p' : ''}"></i></button>`; }).join('');
   // The chosen day: what was trained (a green tick), then what is planned and still open (an empty ring, no verdict).
-  const doneAll = doneOn(sel), doneIds = new Set(doneAll.map(w => w.planId)), here = x => sel === t && shown.has(x);
-  const done = doneAll.filter(w => !here('w:' + w.id)), open = rest(sel) ? [] : plansOn(sel).filter(p => !doneIds.has(p.id) && !here('p:' + p.id));
+  const done = doneOn(sel), doneIds = new Set(done.map(w => w.planId)), open = rest(sel) ? [] : plansOn(sel).filter(p => !doneIds.has(p.id));
   const targets = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(t, i)).filter(k => k !== sel && !rest(k));
   const rows = done.map(w => `<div class="wk-row"><button class="wk-item" data-a="trainingsTab"><span class="wa-ring on" aria-hidden="true"></span><span><span class="wk-name">${esc(w.plan)}</span><span class="wk-note">erledigt · ${wMin(w)} Min. · ${wWhat(w)}</span></span></button></div>`)
     .concat(open.map(p => { const mv = movedTo(p.id, sel), from = mv ? mv.from : sel;
       const items = (mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
         .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > week[6] ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
-        .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
+        .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }], sel === t ? [{ label: 'Anderen Plan wählen', a: 'otherPlan', id: p.id }] : []);
       const quick = sel === t ? nextDay() : sel < t ? t : null;
       return `<div class="wk-row"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">geplant</span></span></button>${quick ? `<button class="wk-pill" data-a="wkMove" data-id="${p.id}~${from}~${quick}" aria-label="${esc(p.name)} auf ${dayName(quick)} verschieben">Auf ${dayName(quick)}</button>` : ''}${emenu('wk-' + p.id, items)}</div>`; }))
     // Left out (a move with no day): it says so quietly, and can be planned again. No verdict. Moved ones stand only on their new day.
@@ -1094,7 +1085,7 @@ function weekCard(shown = new Set()) {
       `<div class="wk-row is-moved"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">fällt aus</span></span></button>${emenu('wkm-' + p.id, [{ label: 'Wieder einplanen', a: 'wkMove', id: `${p.id}~${sel}~${sel}` }])}</div>`)).join('');
   const d = new Date(sel + 'T12:00:00'), title = sel === t ? 'Heute' : sel === addDaysKey(t, 1) ? 'Morgen' : sel === addDaysKey(t, -1) ? 'Gestern' : `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
   return `<section class="wk"><h3 class="wk-h">Wochenübersicht</h3><div class="card"><div class="day-strip" role="group" aria-label="Tag der Woche wählen">${strip}</div>
-    ${sel === t && !rows ? '' : `<h4 class="wk-day">${title}</h4>${rows ? `<div>${rows}</div>` : `<p class="sans muted small">${rest(sel) ? 'Sonntagsruhe. Die Pläne lassen den Sonntag aus.' : 'Kein Training geplant.'}</p>`}`}</div></section>`;
+    <h4 class="wk-day">${title}</h4>${rows ? `<div>${rows}</div>` : `<p class="sans muted small">${rest(sel) ? 'Sonntagsruhe. Die Pläne lassen den Sonntag aus.' : 'Kein Training geplant.'}</p>`}</div></section>`;
 }
 
 /* ---------- Wischen, drei Punkte und Symbole wie in Henoch ---------- */
@@ -1694,7 +1685,7 @@ function viewMehr() {
     <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
-    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.29 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.30 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
   ])}`;
 }
@@ -1905,6 +1896,7 @@ const A = {
     S.rest = { end: Date.now() + rest * 1000, total: rest, after: g.length > 1 ? `Runde ${c.s + 1}, ${groupName(g.length)}` : `${ex.name}, Satz ${c.s + 1}` };
     save(); go('pause');
   },
+  otherPlan: () => { closeRow(); go('plaene'); },
   wkday: d => { ui.wkSel = d.k; closeRow(); render(); },
   // Moved for one day: from its planned day to another; moved back, the move is gone. Old moves are cleared after two weeks.
   wkMove: d => {
