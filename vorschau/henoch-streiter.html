@@ -160,6 +160,9 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .figs b { display: block; font: 600 19px var(--sans); font-variant-numeric: tabular-nums; }
 /* Wochenübersicht, as Henoch's habits (pages.css .day-strip, .wa-tick): a strip of the week, the trainings of the chosen day. */
 .wk { display: grid; gap: 8px; }
+/* The links under „App und Daten“ two by two; a question to confirm takes the whole width. */
+.linkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; justify-items: start; align-items: center; }
+.linkgrid > .confirm { grid-column: 1 / -1; }
 /* One exercise, several measures: each with its own small heading, a line between them. */
 .msec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 /* Cards of the evaluation: handle, title to fold, menu; while sorting the others make room (Henoch: pages.css .drag-handle). */
@@ -1681,10 +1684,10 @@ function viewMehr() {
     { id: 'einrichtung', title: 'Einrichtung', icon: 'compass', line: 'Pläne, Tage und Ziele', body: `<p class="note">Pläne, Tage und Ziele noch einmal in fünf Schritten festlegen.</p><button class="link" data-a="setupAgain">Einrichtung erneut durchgehen</button>` },
     { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div><p class="note">„System“ folgt der Einstellung deines Geräts.</p></div>
     <p class="note">Alles bleibt in diesem Browser. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
-    <div class="cardrow"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button></div>
+    <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
-    ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}` },
-    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.27 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
+    ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
+    { id: 'ueber', title: 'Über Streiter', icon: 'info', line: 'Leitvers, Version', body: `<p class="sans small">Vorschau 0.28 · Ergänzung zu Henoch für das Krafttraining. Keine Serien, keine Punkte, keine Abzeichen.</p>
     <div style="display:grid;gap:2px;margin-top:4px"><p class="verse" style="font-size:17px">„Leide mit als ein guter Streiter Jesu Christi.“</p><p class="sans muted small" style="white-space:nowrap">2. Timotheus 2,3</p></div>` }
   ])}`;
 }
