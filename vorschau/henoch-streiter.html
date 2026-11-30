@@ -342,6 +342,8 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .emenu-list button { padding: 12px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 16px var(--sans); text-align: left; }
 .emenu-list button:focus-visible { background: var(--paper); }
 .iconrow { display: flex; gap: 2px; align-items: center; }
+.tctl { display: flex; align-items: center; gap: 6px; flex: none; }
+.topline > .eyebrow.ell { flex: 1; min-width: 0; }
 .ibtn[aria-pressed="true"] { color: var(--gold); }
 .ktag { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin-left: 8px; white-space: nowrap; }
 /* Henoch's tile group (pages.css): two tiles to a row, the open one's content beneath its row. */
@@ -649,7 +651,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.45';
+const VERSION = 'Vorschau 0.46';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -910,16 +912,26 @@ function remaining() {
   ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e); secs += 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g); });
   return { min: Math.max(1, Math.round(secs / 60)), frac: total ? done / total : 0 };
 }
+// At the top of every training screen: interrupt (back to the app, the clock stands still) and break off.
+const tctl = (over = true) => `<span class="tctl">${over ? '<button class="link" data-a="go" data-r="training">Übersicht</button>' : ''}<span class="iconrow">${ibtn('pause', 'Training unterbrechen', 'tPause', '')}${ibtn('close', 'Training abbrechen', 'ask', '', null, 'tquit')}</span></span>`;
+function quitBlock() {
+  if (ui.ask !== 'tquit') return '';
+  const n = doneSets().length, end = route === 'abschluss';
+  return n ? `<div class="confirm"><span>Training abbrechen? ${pl(n, 'Satz ist', 'Sätze sind')} erledigt.</span>${end ? '' : '<button class="btn small ghost" data-a="go" data-r="abschluss">Zum Abschluss</button>'}<button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
+    : `<div class="confirm"><span>Training abbrechen? Es ist noch kein Satz erledigt.</span><button class="btn small ghost" data-a="endEmpty">Ja, abbrechen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`;
+}
 function topline() {
   const a = S.active, r = remaining();
-  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)}</span><button class="link" data-a="go" data-r="training">Übersicht</button></div>
-  <div class="prow"><div class="progress" aria-hidden="true"><i style="width:${Math.round(r.frac * 100)}%"></i></div><span data-elapsed aria-label="Trainingszeit">${clock(Date.now() - a.start)}</span></div>`;
+  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)}</span>${tctl()}</div>${quitBlock()}
+  <div class="prow"><div class="progress" aria-hidden="true"><i style="width:${Math.round(r.frac * 100)}%"></i></div><span data-elapsed aria-label="Trainingszeit">${clock(activeMs(a))}</span></div>`;
 }
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // How long a training took: the time on the clock, or for a run written down afterwards the minutes entered, whichever is longer.
 const runMin = sets => sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? num(s.reps) : 0), 0);
 const durMin = (start, end, sets) => Math.max(1, Math.round((end - start) / 60000), Math.round(runMin(sets)));
-const wMin = w => durMin(w.start, w.end, w.sets);
+const wMin = w => durMin(w.start, w.end - (w.pause || 0), w.sets);
+// The time trained so far: from the start, without the interruptions (and standing still while interrupted).
+const activeMs = a => (a.pausedAt || Date.now()) - a.start - (a.pausedMs || 0);
 // What a training was, in short: the distance for a run, otherwise the number of sets.
 const wWhat = w => { const km = w.sets.reduce((t, x) => t + (exi(x.ex).type === 'min' ? num(x.kg) : 0), 0); return km && w.sets.every(x => exi(x.ex).type === 'min') ? fmt(km) + ' km' : pl(w.sets.length, 'Satz', 'Sätze'); };
 const joinDe = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
@@ -1039,7 +1051,7 @@ function ring(size, frac, stroke) {
 }
 
 /* ---------- Ansichten ---------- */
-const FOCUS = ['vor', 'satz', 'pause', 'abschluss'];
+const FOCUS = ['vor', 'satz', 'pause', 'training', 'abschluss'];
 const SOLAS = '<footer class="solas" lang="la"><span>Sola scriptura</span> · <span>Sola gratia</span> · <span>Sola fide</span> · <span>Solus Christus</span></footer>';
 const APPICON = '<svg class="appicon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2E4057"/><path d="M21 32a11 11 0 0 1 22 0z" fill="#D9AE00"/><path d="M32 32C30 42 22 50 10 60H54C44 50 34 42 32 32Z" fill="#F6F4EF" fill-opacity=".18"/><path d="M10 60C22 50 30 42 32 32C34 42 44 50 54 60" fill="none" stroke="#F6F4EF" stroke-width="2.2"/><path d="M9 32H47" stroke="#F6F4EF" stroke-width="2.2"/><circle cx="9" cy="32" r="1.8" fill="#F6F4EF"/><path d="M50 27.5a4.5 4.5 0 0 0 0 9z" fill="#F6F4EF"/><rect x="50" y="30.6" width="7" height="2.8" rx="1" fill="#F6F4EF"/><circle cx="58.5" cy="32" r="1.8" fill="#F6F4EF"/></svg>';
 function tabs() {
@@ -1065,7 +1077,7 @@ function viewHeute() {
   // Above only the training to start; moving, leaving out and another plan stand in the week overview.
   let main;
   if (S.active) {
-    main = `<div class="card"><div class="eyebrow rub">Training läuft</div><h2>${esc(S.active.plan)}</h2><p class="sans muted small">seit ${startedAt(S.active.start)} · <span class="num" data-elapsed-min>${Math.floor((Date.now() - S.active.start) / 60000)} Min.</span></p><button class="btn big" data-a="resume">Weiter</button></div>`;
+    main = `<div class="card"><div class="eyebrow rub">${S.active.pausedAt ? 'Training unterbrochen' : 'Training läuft'}</div><h2>${esc(S.active.plan)}</h2><p class="sans muted small">seit ${startedAt(S.active.start)} · <span class="num" data-elapsed-min>${Math.floor(activeMs(S.active) / 60000)} Min.</span></p><button class="btn big" data-a="resume">Fortsetzen</button></div>`;
   } else if (done.length) {
     const l = done[done.length - 1];
     // Gym and running on the same day: the other plan of today follows right away.
@@ -1125,6 +1137,8 @@ function weekCard() {
 /* ---------- Wischen, drei Punkte und Symbole wie in Henoch ---------- */
 // Henoch's icons (FlowIcon): pin, archive, unarchive, trash, dots.
 const AICON = {
+  pause: '<path d="M9 6.5v11M15 6.5v11"/>',
+  close: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
   grip: [6, 12, 18].map(y => `<circle cx="9" cy="${y}" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join(''),
   pin: '<path d="M9 3.5h6M10 3.5v6.5L7 13.5h10l-3-3.5V3.5M12 13.5v7"/>',
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
@@ -1201,8 +1215,8 @@ function viewPlan(id) {
   ${p.archivedAt ? `<p class="note">Archiviert. Der Plan zählt nicht für Heute; zurückholen geht oben.</p>` : ''}
   <div class="cardrow" style="justify-content:flex-end;margin-top:-6px"><button class="link" data-a="share" data-id="${p.id}">Teilen</button><button class="link" data-a="editPlan" data-id="${p.id}">Bearbeiten</button></div>
   ${S.active ? (S.active.planId === p.id
-      ? `<div class="card"><div class="eyebrow">Training läuft</div><h2>${esc(p.name)}</h2><p class="sans muted small">seit ${startedAt(S.active.start)}</p><button class="btn" data-a="resume">Training fortsetzen</button></div>`
-      : `<div class="card"><h2>${esc(p.name)}</h2><p class="sans muted small">Gerade läuft „${esc(S.active.plan)}“, seit ${startedAt(S.active.start)}. Diesen Plan kannst du danach beginnen.</p><button class="btn" data-a="resume">Zum laufenden Training</button></div>`)
+      ? `<div class="card"><div class="eyebrow">Training ${S.active.pausedAt ? 'unterbrochen' : 'läuft'}</div><h2>${esc(p.name)}</h2><p class="sans muted small">seit ${startedAt(S.active.start)}</p><button class="btn" data-a="resume">Training fortsetzen</button></div>`
+      : `<div class="card"><h2>${esc(p.name)}</h2><p class="sans muted small">${S.active.pausedAt ? 'Unterbrochen ist' : 'Gerade läuft'} „${esc(S.active.plan)}“, seit ${startedAt(S.active.start)}. Diesen Plan kannst du danach beginnen.</p><button class="btn" data-a="resume">Zum laufenden Training</button></div>`)
     : p.items.length ? trainCard(p, p.days.length ? joinDe(p.days.map(d => DAYS_LONG[d])) : 'Ohne festen Tag', false) : `<div class="card"><h2>${esc(p.name)}</h2><p class="note">Dieser Plan hat noch keine Übungen.</p><button class="btn ghost" data-a="editPlan" data-id="${p.id}">Übungen hinzufügen</button></div>`}
   ${rows ? `<div class="card"><div class="eyebrow">Übungen</div><div>${rows}</div></div>` : ''}`;
 }
@@ -1252,7 +1266,8 @@ const PRAYER_BEFORE = [
   'Amen.'
 ];
 function viewVor() {
-  return `<div style="display:grid;gap:14px;padding-top:8px">
+  return `<div class="topline"><span class="eyebrow ell">${esc(S.active.plan)}</span>${tctl(false)}</div>${quitBlock()}
+  <div style="display:grid;gap:14px;padding-top:8px">
     <div class="eyebrow rub" style="text-align:center">Vor der Übung</div>
     <div style="display:grid;gap:10px;font:400 17px/1.55 var(--serif)">${PRAYER_BEFORE.map(t => `<p>${t}</p>`).join('')}</div>
     <p class="sans muted small" style="text-align:center">Friedensgebet, Frankreich 1912</p></div>`;
@@ -1360,19 +1375,15 @@ function viewTraining() {
     const lk = ei < a.exercises.length - 1 ? `<button class="link" data-a="link" data-e="${ei}">${E.link ? 'Von der nächsten lösen' : 'Mit der nächsten verbinden'}</button>` : '';
     return `<div class="card ${inG ? 'grp' : ''}">${inG ? `<div class="tagg">${groupName(g.length)} · ${g.indexOf(ei) + 1}/${g.length}</div>` : ''}<div class="row"><h2>${esc(ex.name)}</h2><span class="sans muted small">${ex.gear}</span></div><div>${rows}</div>
       <div class="cardrow"><button class="link" data-a="addSet" data-e="${ei}">+ Satz</button>${E.sets.length > 1 && E.sets.some(s => !s.done) ? `<button class="link" data-a="rmSet" data-e="${ei}">− Satz</button>` : ''}${lk}${!anyDone ? `<button class="link" data-a="swap" data-e="${ei}">Tauschen</button>` : ''}<button class="link quiet" data-a="ask" data-k="rmex${ei}">Übung entfernen</button></div>${rm}</div>`; }).join('');
-  const discard = discardBlock();
   const anyDone = a.exercises.some(E => E.sets.some(s => s.done)), next = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
-  return `<div><h1>Übersicht</h1><p class="top-line">${esc(a.plan)} · seit ${hm(new Date(a.start))} · <span class="num" data-elapsed-min></span></p></div>
+  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)}</span>${tctl(false)}</div>${quitBlock()}
+  <div><h1>Übersicht</h1><p class="top-line">seit ${startedAt(a.start)} · <span class="num" data-elapsed-min></span></p></div>
   ${next ? `<button class="btn big" data-a="resume">${anyDone ? 'Weiter mit dem nächsten Satz' : 'Mit dem ersten Satz beginnen'}</button>` : ''}
   ${blocks || '<p class="note">Noch keine Übung. Füge die erste hinzu.</p>'}
   <button class="btn ghost" data-a="openPicker">Übung hinzufügen</button>
-  ${anyDone ? '<button class="btn ghost" data-a="go" data-r="abschluss">Training jetzt abschließen</button>' : ''}
-  ${discard}`;
+  ${anyDone ? '<button class="btn ghost" data-a="go" data-r="abschluss">Training jetzt abschließen</button>' : ''}`;
 }
 
-const discardBlock = () => ui.ask === 'discard'
-  ? `<div class="confirm"><span>Training verwerfen? Nichts wird gespeichert.</span><button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
-  : `<button class="link quiet" data-a="ask" data-k="discard">Training verwerfen</button>`;
 function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)) }))); }
 function stats(sets, start, end) {
   const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
@@ -1393,15 +1404,14 @@ function viewAbschluss() {
   const used = a.exercises.filter(E => E.sets.some(s => s.done));
   const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done); return `<div class="crow"><span>${esc(ex.name)}${E.sets[0] && E.sets[0].prev ? `<br><span class="small muted">letztes Mal ${esc(E.sets[0].prev)}</span>` : ''}</span><span class="num">${d.map(s => valText(ex, { kg: num(s.kg), reps: Math.round(num(s.reps)) })).join('<br>')}</span></div>`; }).join('');
   const asPlan = a.planId || !sets.length ? '' : `<div class="card"><label class="check"><input type="checkbox" id="asplan" data-in="asplan" ${a.asPlan ? 'checked' : ''}> Als Plan speichern</label>${a.asPlan ? `<input class="field" id="asplanname" data-in="asplanname" value="${esc(a.planName || '')}" placeholder="Name des Plans" aria-label="Name des Plans">` : ''}</div>`;
-  return `<div class="topline"><span class="eyebrow">${esc(a.plan)} · ${hm(new Date(a.start))}–${hm(new Date(now))}</span><button class="link" data-a="go" data-r="training">Übersicht</button></div>
+  return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)} · ${hm(new Date(a.start))}–${hm(new Date(now))}</span>${tctl()}</div>${quitBlock()}
   <h1>Abschluss</h1>
-  ${stats(sets, a.start, now)}
+  ${stats(sets, a.start, now - (a.pausedMs || 0))}
   ${open ? '<p class="note">Einige Sätze sind noch offen. Sie werden nicht gespeichert.</p>' : ''}
   <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${THANKS.map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
   ${summary ? fold('gemacht', 'Was du gemacht hast', sets.every(x => exi(x.ex).type === 'min') ? wWhat({ sets }) : `${pl(used.length, 'Übung', 'Übungen')} · ${pl(sets.length, 'Satz', 'Sätze')}`, summary) : ''}
   ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>`)}
-  ${asPlan}
-  ${sets.length ? discardBlock() : ''}`;
+  ${asPlan}`;
 }
 function barAbschluss() { return doneSets().length ? '<button class="btn big" data-a="finish">Training abschließen</button>' : '<button class="btn big" data-a="endEmpty">Ohne Eintrag beenden</button>'; }
 
@@ -1806,7 +1816,7 @@ function restbar() {
   const el = $('#restbar'), r = S.rest, page = route.split(':')[0];
   if (FOCUS.includes(page) || (!r && (!S.active || ['heute', 'training', 'setup'].includes(page)))) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  if (!r) { el.innerHTML = `<div><button class="open" data-a="resume" aria-label="Laufendes Training öffnen"><span><span class="ell" style="font:600 15px var(--sans)">Training läuft</span><span class="sans muted small ell">${esc(S.active.plan)} · seit ${startedAt(S.active.start)}</span></span></button><button class="btn small ghost" data-a="resume">Fortsetzen</button></div>`; return; }
+  if (!r) { el.innerHTML = `<div><button class="open" data-a="resume" aria-label="Laufendes Training öffnen"><span><span class="ell" style="font:600 15px var(--sans)">Training ${S.active.pausedAt ? 'unterbrochen' : 'läuft'}</span><span class="sans muted small ell">${esc(S.active.plan)} · seit ${startedAt(S.active.start)}</span></span></button><button class="btn small ghost" data-a="resume">Fortsetzen</button></div>`; return; }
   el.innerHTML = `<div><button class="open" data-a="go" data-r="pause" aria-label="Pause groß anzeigen"><span data-ring="small">${ring(40, Math.max(0, r.end - Date.now()) / (r.total * 1000), 4)}</span><span><span class="num" style="font-weight:600;font-size:18px" data-rest>${clock(r.end - Date.now())}</span><span class="sans muted small ell">Pause</span></span></button><button class="btn small ghost" data-a="restSkip">Beenden</button></div>`;
 }
 
@@ -1953,7 +1963,7 @@ const A = {
   delPlanYes: () => { S.plans = S.plans.filter(p => p.id !== ui.draft.id); ui.draft = null; save(); go('plaene'); toast('Plan gelöscht'); },
   begin: () => { primeAudio(); S.active.begun = true; save(); go(cur() ? 'satz' : 'training'); },
   // A tap that wakes the tone again, too: after the app was closed, the end of a rest or of the clock would stay silent.
-  resume: () => { primeAudio(); go(S.rest ? 'pause' : !cur() ? 'abschluss' : (S.settings.before && !S.active.begun) ? 'vor' : 'satz'); },
+  resume: () => { const a = S.active; if (a && a.pausedAt) { a.pausedMs = (a.pausedMs || 0) + Date.now() - a.pausedAt; delete a.pausedAt; save(); wake(); } primeAudio(); go(S.rest ? 'pause' : !cur() ? 'abschluss' : (S.settings.before && !S.active.begun) ? 'vor' : 'satz'); },
   step: d => {
     const c = cur(), E = S.active.exercises[c.e], ex = exi(E.ex), s = E.sets[c.s];
     readFocusInputs();
@@ -2022,11 +2032,12 @@ const A = {
   restSkip: () => { S.rest = null; save(); go(cur() ? 'satz' : 'abschluss'); },
   ask: d => { ui.ask = d.k || null; render(); },
   tile: d => { S.settings.folds = S.settings.folds || {}; S.settings.folds.mehr = S.settings.folds.mehr === d.k ? null : d.k; save(); render(); },
+  tPause: () => { const a = S.active; if (!a) return; a.pausedAt = Date.now(); S.rest = null; ui.ask = null; save(); try { lock && lock.release(); } catch (e) {} go('heute'); toast('Training unterbrochen'); },
   endEmpty: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training beendet, ohne Eintrag'); },
   discardYes: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training verworfen'); },
   finish: () => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;
-    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), sets, note: (a.note || '').trim() });
+    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), ...(a.pausedMs ? { pause: a.pausedMs } : {}), sets, note: (a.note || '').trim() });
     if (a.asPlan) S.plans.push({ id: 'p' + Date.now(), name: (a.planName || '').trim() || 'Mein Plan ' + (S.plans.length + 1), days: [], items: a.exercises.filter(E => E.sets.some(s => s.done)).map(E => { const d = E.sets.filter(s => s.done), l = d[d.length - 1], r = d.map(s => Math.round(num(s.reps))); return { ex: E.ex, sets: d.length, reps: Math.round(num(l.reps)), ...(sameReps(r) ? {} : { repsBy: r }), kg: num(l.kg), rest: E.rest }; }) });
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
     go('heute'); toast(a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen');
@@ -2193,7 +2204,7 @@ document.addEventListener('focusout', () => setTimeout(() => { const t = documen
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
 document.addEventListener('toggle', ev => { const d = ev.target; if (!d.dataset || !d.dataset.fold) return; if (S.settings.folds[d.dataset.fold] !== d.open) { S.settings.folds[d.dataset.fold] = d.open; save(); } }, true);
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== route.split(':')[0]) go(h); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active) wake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active && !S.active.pausedAt) wake(); });
 
 // Dragging a card of the evaluation by its handle, as Henoch sorts: the card follows the finger, the others of its
 // group (pinned or not) make room; let go, the order is kept.
@@ -2223,9 +2234,9 @@ const cxDrop = e => {
 document.addEventListener('pointerup', cxDrop); document.addEventListener('pointercancel', cxDrop);
 function setRing(holder, frac) { const c = holder && holder.querySelector('.arc'); if (!c) return; const len = parseFloat(c.getAttribute('stroke-dasharray')); c.setAttribute('stroke-dashoffset', len * (1 - frac)); }
 function tick() {
-  if (S.active) document.querySelectorAll('[data-elapsed]').forEach(el => el.textContent = clock(Date.now() - S.active.start));
+  if (S.active) document.querySelectorAll('[data-elapsed]').forEach(el => el.textContent = clock(activeMs(S.active)));
   // In a line with the starting time a clock reading would look like a second time of day; there it says minutes.
-  if (S.active) document.querySelectorAll('[data-elapsed-min]').forEach(el => el.textContent = `${Math.floor((Date.now() - S.active.start) / 60000)} Min.`);
+  if (S.active) document.querySelectorAll('[data-elapsed-min]').forEach(el => el.textContent = `${Math.floor(activeMs(S.active) / 60000)} Min.`);
   if (S.active && route === 'satz') { const c = cur(), E = c && S.active.exercises[c.e], x = E && E.sets[c.s], el = $('#f-reps');
     if (x && exi(E.ex).type === 'min' && x.startedAt && !x.manual && !x.done && el && document.activeElement !== el) { const m = Math.floor((Date.now() - x.startedAt) / 60000); x.reps = m; if (el.value !== String(m)) el.value = m; }
     if (x && x.hold && !x.done) holdTick(x); }
