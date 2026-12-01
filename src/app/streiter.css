@@ -6,7 +6,7 @@
   --sun: #c49c00; --way: #e8e3db; --gold-soft: #f7efd6; --gold: #7f6200;
   --shadow: rgb(29 35 48 / 0.18);
   --icon-gold: #a78100;
-  --control-line: #8a8578; --done: #4f7a17;
+  --control-line: #8a8578; --done: #4f7a17; --then: #3f6595;
   /* Das Glas der Leiste, wie in Henoch: eine helle, durchscheinende Kapsel. */
   --glass-top: rgba(255, 255, 255, 0.38); --glass-bottom: rgba(255, 255, 255, 0.14);
   --glass-shine: rgba(255, 255, 255, 0.7); --glass-edge: rgba(255, 255, 255, 0.9); --glass-shadow: rgba(40, 30, 10, 0.18);
@@ -20,7 +20,7 @@
   --rubric: #e07a6e; --accent: #d8d0c0; --on-accent: #131a26; --link: #e0b93a;
   --sun: #d9ae00; --way: #242832; --gold-soft: #2e2a1c; --gold: #e0b93a; --shadow: rgb(0 0 0 / 0.5);
   --icon-gold: #d9ae00;
-  --control-line: #66707f; --done: #9acd32;
+  --control-line: #66707f; --done: #9acd32; --then: #8fb3e6;
   --glass-top: rgba(60, 64, 74, 0.55); --glass-bottom: rgba(27, 36, 50, 0.4);
   --glass-shine: rgba(255, 255, 255, 0.18); --glass-edge: rgba(255, 255, 255, 0.25); --glass-shadow: rgba(0, 0, 0, 0.5);
   --lens-top: rgba(255, 255, 255, 0.18); --lens-bottom: rgba(255, 255, 255, 0.06); --lens-edge: rgba(255, 255, 255, 0.3);
@@ -30,7 +30,7 @@
   --rubric: #e07a6e; --accent: #d8d0c0; --on-accent: #131a26; --link: #e0b93a;
   --sun: #d9ae00; --way: #242832; --gold-soft: #2e2a1c; --gold: #e0b93a; --shadow: rgb(0 0 0 / 0.5);
   --icon-gold: #d9ae00;
-  --control-line: #66707f; --done: #9acd32;
+  --control-line: #66707f; --done: #9acd32; --then: #8fb3e6;
   --glass-top: rgba(60, 64, 74, 0.55); --glass-bottom: rgba(27, 36, 50, 0.4);
   --glass-shine: rgba(255, 255, 255, 0.18); --glass-edge: rgba(255, 255, 255, 0.25); --glass-shadow: rgba(0, 0, 0, 0.5);
   --lens-top: rgba(255, 255, 255, 0.18); --lens-bottom: rgba(255, 255, 255, 0.06); --lens-edge: rgba(255, 255, 255, 0.3);
@@ -135,6 +135,16 @@ input[type=search], input.field, select { width: 100%; border: 1px solid var(--r
 label.check { display: flex; gap: 10px; align-items: center; font: 15px var(--sans); }
 label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .cmp { margin-left: 6px; color: var(--muted); font-weight: 600; }
+/* The comparison at the end: today, last time and the four-week average one above the other, each in its colour. */
+.cx { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-family: var(--sans); }
+.cx:last-child { border-bottom: 0; }
+.cx-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; margin-bottom: 2px; }
+.cxl { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; }
+.cxl > span:first-child { display: grid; place-items: center; }
+.cxl > span:last-child { font-variant-numeric: tabular-nums; }
+.cxl.now { color: var(--done); font-weight: 600; }
+.cxl.then { color: var(--then); }
+.cxl.avg { color: var(--muted); }
 .energy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .energy .pick { padding: 8px 0; text-align: center; }
 .pu label.check { align-items: flex-start; } .pu label.check input { flex: none; margin-top: 1px; }

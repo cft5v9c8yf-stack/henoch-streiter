@@ -1079,16 +1079,31 @@ function setsText(ex, l) {
   if (ex.type === 'gew' && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
   return l.map(x => valText(ex, { kg: num(x.kg), reps: Math.round(num(x.reps)) })).join(' · ');
 }
+// Ø 4 Wochen: the trainings of the last 28 days before this one, at least two; heaviest weight and repetitions per set
+// (for running km and minutes, for body weight and time the repetitions or seconds per training).
+function avg4(exId) {
+  const ex = exi(exId), t0 = Date.now() - 28 * 864e5, l = S.workouts.filter(w => w.start >= t0).map(w => w.sets.filter(x => x.ex === exId)).filter(x => x.length);
+  if (l.length < 2) return '';
+  const mean = f => l.reduce((t, x) => t + f(x), 0) / l.length;
+  if (ex.type === 'min') return valText(ex, { kg: Math.round(mean(x => x.reduce((u, y) => u + num(y.kg), 0)) * 10) / 10, reps: Math.round(mean(x => x.reduce((u, y) => u + Math.round(num(y.reps)), 0))) });
+  if (ex.type === 'gew') return valText(ex, { kg: Math.round(mean(x => Math.max(...x.map(y => num(y.kg)))) * 2) / 2, reps: Math.round(mean(x => x.reduce((u, y) => u + Math.round(num(y.reps)), 0) / x.length)) });
+  return valText(ex, { kg: 0, reps: Math.round(mean(x => Math.max(...x.map(y => Math.round(num(y.reps)))))) });
+}
 const moved = sets => sets.reduce((t, x) => t + (['gew', 'koerper'].includes(exi(x.ex).type) ? num(x.kg) * Math.round(num(x.reps)) : 0), 0);
 function viewAbschluss() {
   const a = S.active, sets = doneSets(), now = Date.now(), open = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
   const used = a.exercises.filter(E => E.sets.some(s => s.done));
-  let any = false;
-  const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done), last = lastSets(E.ex); if (last.length) any = true;
-    return `<div class="crow"><span>${esc(ex.name)}<br><span class="small muted">${last.length ? 'letztes Mal ' + esc(setsText(ex, last)) : 'zum ersten Mal'}</span></span><span class="num">${esc(setsText(ex, d))}${last.length ? `<span class="cmp" aria-label="${{ '↑': 'mehr als', '↓': 'weniger als', '→': 'wie' }[cmpArrow(cmpMetric(ex, d), cmpMetric(ex, last))]} letztes Mal">${cmpArrow(cmpMetric(ex, d), cmpMetric(ex, last))}</span>` : ''}</span></div>`; }).join('');
-  const prevW = a.planId ? S.workouts.filter(w => w.planId === a.planId).sort((x, y) => y.start - x.start)[0] : null;
-  const mNow = moved(sets), mThen = prevW ? moved(prevW.sets) : 0;
-  const total = mNow && mThen ? `<div class="crow"><span>Bewegt<br><span class="small muted">letztes Mal ${fmt(Math.round(mThen))} kg</span></span><span class="num">${fmt(Math.round(mNow))} kg<span class="cmp">${cmpArrow([mNow], [mThen])}</span></span></div>` : '';
+  // Icons instead of words: today a dot in a ring, last time a clock turning back, the average the sign Ø.
+  const CXI = { now: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>', then: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.5H8"/><path d="M12 8.5V12l2.5 1.5"/>', avg: '<circle cx="12" cy="12" r="7"/><path d="m5.5 18.5 13-13"/>' };
+  const line = (cls, label, val) => val ? `<div class="cxl ${cls}"><span role="img" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CXI[cls]}</svg></span><span>${esc(val)}</span></div>` : '';
+  const arrow = (now, then) => { const r = cmpArrow(now, then); return r ? `<span class="cmp" aria-label="${{ '↑': 'mehr als', '↓': 'weniger als', '→': 'wie' }[r]} letztes Mal">${r}</span>` : ''; };
+  const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done), last = lastSets(E.ex);
+    return `<div class="cx"><div class="cx-h"><span>${esc(ex.name)}</span>${last.length ? arrow(cmpMetric(ex, d), cmpMetric(ex, last)) : ''}</div>
+      ${line('now', 'Heute', setsText(ex, d))}${line('then', 'Letztes Mal', last.length ? setsText(ex, last) : 'zum ersten Mal')}${line('avg', 'Durchschnitt der letzten vier Wochen', avg4(E.ex))}</div>`; }).join('');
+  const planW = a.planId ? S.workouts.filter(w => w.planId === a.planId).sort((x, y) => y.start - x.start) : [], prevW = planW[0];
+  const mNow = moved(sets), mThen = prevW ? moved(prevW.sets) : 0, recent = planW.filter(w => w.start >= Date.now() - 28 * 864e5);
+  const mAvg = recent.length >= 2 ? recent.reduce((t, w) => t + moved(w.sets), 0) / recent.length : 0;
+  const total = mNow && mThen ? `<div class="cx"><div class="cx-h"><span>Bewegt</span>${arrow([mNow], [mThen])}</div>${line('now', 'Heute', fmt(Math.round(mNow)) + ' kg')}${line('then', 'Letztes Mal', fmt(Math.round(mThen)) + ' kg')}${mAvg ? line('avg', 'Durchschnitt der letzten vier Wochen', fmt(Math.round(mAvg)) + ' kg') : ''}</div>` : '';
   const energy = `<div class="card"><div class="row"><div class="eyebrow">Energie heute</div><span class="sans muted small">${a.energy ? a.energy + ' von 10' : 'freiwillig'}</span></div>
     <div class="energy" role="group" aria-label="Energie heute, 1 bis 10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button class="pick" data-a="energy" data-k="${n}" aria-pressed="${a.energy === n}">${n}</button>`).join('')}</div></div>`;
   const asPlan = a.planId || !sets.length ? '' : `<div class="card"><label class="check"><input type="checkbox" id="asplan" data-in="asplan" ${a.asPlan ? 'checked' : ''}> Als Plan speichern</label>${a.asPlan ? `<input class="field" id="asplanname" data-in="asplanname" value="${esc(a.planName || '')}" placeholder="Name des Plans" aria-label="Name des Plans">` : ''}</div>`;
@@ -1097,7 +1112,7 @@ function viewAbschluss() {
   ${stats(sets, a.start, now - (a.pausedMs || 0))}
   ${open ? '<p class="note">Einige Sätze sind noch offen. Sie werden nicht gespeichert.</p>' : ''}
   <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${THANKS.map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
-  ${summary ? `<div class="card"><div class="eyebrow">${any ? 'Im Vergleich zum letzten Mal' : 'Was du gemacht hast'}</div><div>${summary}${total}</div></div>` : ''}
+  ${summary ? `<div class="card" style="padding-top:6px;padding-bottom:6px"><div>${summary}${total}</div></div>` : ''}
   ${sets.length ? energy : ''}
   ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>`)}
   ${asPlan}`;
