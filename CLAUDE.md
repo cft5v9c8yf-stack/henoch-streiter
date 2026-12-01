@@ -21,6 +21,10 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 4. **Keine Serien, Ketten, Abzeichen, Punkte, Ranglisten**, auch nicht dezent. Kein „Neuer Bestwert“; der
    schwerste Satz steht nur als Angabe bei der Übung. Fortschritt wird dokumentiert, nie bewertet.
+   *Ausnahme auf ausdrücklichen Wunsch (01.12.2026):* Die Zusammenfassung am Ende des Trainings stellt jede Übung
+   und das bewegte Gewicht untereinander: heute (grün, `--done`), letztes Mal (blau, `--then`) und den Schnitt der
+   letzten vier Wochen, mit ↑ ↓ → zum letzten Mal. Die Farben kennzeichnen die Zeilen, nicht besser oder schlechter;
+   kein Lob. Dazu die eigene Einschätzung „Energie heute“ 1–10, freiwillig und nur dokumentiert.
 5. **Kein Rot für Versäumtes.** Rot (`--rubric`) ist für Rubriken reserviert.
 6. **Kein Rückstand.** Wer zwei Wochen aussetzt, bekommt zehn Prozent weniger vorgeschlagen, keinen Vorwurf.
 7. **Erinnerungen nie mit Schuldgefühl**, nur an die Zeit.

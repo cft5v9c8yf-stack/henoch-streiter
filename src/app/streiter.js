@@ -542,7 +542,7 @@ const tctl = (over = true) => `<span class="tctl">${over ? '<button class="link"
 function quitBlock() {
   if (ui.ask !== 'tquit') return '';
   const n = doneSets().length, end = route === 'abschluss';
-  return n ? `<div class="confirm"><span>Training abbrechen? ${pl(n, 'Satz ist', 'Sätze sind')} erledigt.</span>${end ? '' : '<button class="btn small ghost" data-a="go" data-r="abschluss">Zum Abschluss</button>'}<button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
+  return n ? `<div class="confirm"><span>Training abbrechen? ${pl(n, 'Satz ist', 'Sätze sind')} erledigt.</span>${end ? '' : '<button class="btn small ghost" data-a="go" data-r="abschluss">Training beenden</button>'}<button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
     : `<div class="confirm"><span>Training abbrechen? Es ist noch kein Satz erledigt.</span><button class="btn small ghost" data-a="endEmpty">Ja, abbrechen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`;
 }
 function topline() {
@@ -1012,6 +1012,39 @@ function viewTraining() {
   ${anyDone ? '<button class="btn ghost" data-a="go" data-r="abschluss">Training jetzt abschließen</button>' : ''}`;
 }
 
+// Strong asks the same at the end: what of today should go into the plan? Changes made on purpose (swapped, added,
+// removed, sets added or taken away) are proposed; what was only not done this time is offered, not proposed (rule 3).
+function planDiff(a) {
+  const p = a.mapped && a.planId && planById(a.planId); if (!p) return [];
+  const out = [], seen = new Set();
+  a.exercises.forEach((E, ei) => {
+    const done = E.sets.filter(x => x.done).length, name = exi(E.ex).name;
+    if (E.from == null) { if (done) out.push({ text: `${name} neu im Plan`, on: true, add: ei }); return; }
+    const old = p.items[E.from]; if (!old) return; seen.add(E.from);
+    if (!done) { out.push({ text: `${name}: diesmal nicht gemacht. Aus dem Plan nehmen`, on: false, f: E.from, del: true }); return; }
+    if (E.ex !== old.ex) out.push({ text: `${name} statt ${exi(old.ex).name}`, on: true, f: E.from, ex: E.ex });
+    if (E.sets.length !== old.sets) out.push({ text: `${name}: ${pl(E.sets.length, 'Satz', 'Sätze')} statt ${old.sets}`, on: true, f: E.from, n: E.sets.length });
+    else if (done < old.sets) out.push({ text: `${name}: ${done} von ${old.sets} Sätzen gemacht. Auf ${pl(done, 'Satz', 'Sätze')} kürzen`, on: false, f: E.from, n: done });
+  });
+  p.items.forEach((it, k) => { if (!seen.has(k)) out.push({ text: `${exi(it.ex).name} aus dem Plan nehmen`, on: true, f: k, del: true }); });
+  return out;
+}
+function applyPlanDiff(a, changes) {
+  const p = planById(a.planId); if (!p) return;
+  const items = p.items.map(i => ({ ...i })), del = new Set(), after = {};
+  changes.forEach(c => {
+    if (c.del) del.add(c.f);
+    if (c.ex) items[c.f].ex = c.ex;
+    if (c.n != null) { const it = items[c.f]; it.sets = c.n; if (it.repsBy) { it.repsBy = Array.from({ length: c.n }, (_, i) => repsAt(it, Math.min(i, it.repsBy.length - 1))); if (sameReps(it.repsBy)) { it.reps = it.repsBy[0]; delete it.repsBy; } } }
+    if (c.add != null) {
+      // a new exercise goes in after the planned one it followed in the training
+      const E = a.exercises[c.add], d = E.sets.filter(x => x.done), r = d.map(x => Math.round(num(x.reps)));
+      const prev = a.exercises.slice(0, c.add).reverse().find(x => x.from != null), k = prev ? prev.from : -1;
+      (after[k] = after[k] || []).push({ ex: E.ex, sets: E.sets.length, reps: r[r.length - 1], kg: num(d[d.length - 1].kg), rest: E.rest });
+    }
+  });
+  p.items = [...(after[-1] || []), ...items.flatMap((it, k) => [...(del.has(k) ? [] : [it]), ...(after[k] || [])])];
+}
 function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)) }))); }
 function stats(sets, start, end) {
   const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
@@ -1027,17 +1060,60 @@ const THANKS = [
   { t: 'Lobe den HERRN, meine Seele, und vergiß nicht, was er dir Gutes getan hat.', r: 'Psalm 103,2' },
   { t: 'Und alles, was ihr tut mit Worten oder mit Werken, das tut alles in dem Namen des HERRN Jesu, und danket Gott und dem Vater durch ihn.', r: 'Kolosser 3,17' }
 ];
+// The summary at the end: each exercise beside the last time, with ↑ ↓ → (rule 4, exception asked for on 01.12.2026).
+// Plain and neutral: one colour, no praise, no "best". Weights compare weight × repetitions of all sets, as "Bewegt" does.
+function cmpMetric(ex, l) {
+  if (!l.length) return null;
+  if (ex.type === 'gew') return [l.reduce((u, x) => u + num(x.kg) * Math.round(num(x.reps)), 0)];
+  if (ex.type === 'min') return [l.reduce((u, x) => u + num(x.kg), 0)];
+  if (ex.type === 'zeit') return [Math.max(...l.map(x => Math.round(num(x.reps))))];
+  return [l.reduce((u, x) => u + Math.round(num(x.reps)), 0)];
+}
+function cmpArrow(now, then) {
+  if (!now || !then) return '';
+  for (let i = 0; i < now.length; i++) { if (now[i] > then[i]) return '↑'; if (now[i] < then[i]) return '↓'; }
+  return '→';
+}
+function setsText(ex, l) {
+  const kgs = l.map(x => num(x.kg));
+  if (ex.type === 'gew' && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
+  return l.map(x => valText(ex, { kg: num(x.kg), reps: Math.round(num(x.reps)) })).join(' · ');
+}
+// Ø 4 Wochen: the trainings of the last 28 days before this one, at least two; heaviest weight and repetitions per set
+// (for running km and minutes, for body weight and time the repetitions or seconds per training).
+function avg4(exId) {
+  const ex = exi(exId), t0 = Date.now() - 28 * 864e5, l = S.workouts.filter(w => w.start >= t0).map(w => w.sets.filter(x => x.ex === exId)).filter(x => x.length);
+  if (l.length < 2) return '';
+  const mean = f => l.reduce((t, x) => t + f(x), 0) / l.length;
+  if (ex.type === 'min') return valText(ex, { kg: Math.round(mean(x => x.reduce((u, y) => u + num(y.kg), 0)) * 10) / 10, reps: Math.round(mean(x => x.reduce((u, y) => u + Math.round(num(y.reps)), 0))) });
+  if (ex.type === 'gew') return valText(ex, { kg: Math.round(mean(x => Math.max(...x.map(y => num(y.kg)))) * 2) / 2, reps: Math.round(mean(x => x.reduce((u, y) => u + Math.round(num(y.reps)), 0) / x.length)) });
+  return valText(ex, { kg: 0, reps: Math.round(mean(x => Math.max(...x.map(y => Math.round(num(y.reps)))))) });
+}
+const moved = sets => sets.reduce((t, x) => t + (['gew', 'koerper'].includes(exi(x.ex).type) ? num(x.kg) * Math.round(num(x.reps)) : 0), 0);
 function viewAbschluss() {
   const a = S.active, sets = doneSets(), now = Date.now(), open = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
   const used = a.exercises.filter(E => E.sets.some(s => s.done));
-  const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done); return `<div class="crow"><span>${esc(ex.name)}${E.sets[0] && E.sets[0].prev ? `<br><span class="small muted">letztes Mal ${esc(E.sets[0].prev)}</span>` : ''}</span><span class="num">${d.map(s => valText(ex, { kg: num(s.kg), reps: Math.round(num(s.reps)) })).join('<br>')}</span></div>`; }).join('');
+  // Icons instead of words: today a dot in a ring, last time a clock turning back, the average the sign Ø.
+  const CXI = { now: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>', then: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.5H8"/><path d="M12 8.5V12l2.5 1.5"/>', avg: '<circle cx="12" cy="12" r="7"/><path d="m5.5 18.5 13-13"/>' };
+  const line = (cls, label, val) => val ? `<div class="cxl ${cls}"><span role="img" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CXI[cls]}</svg></span><span>${esc(val)}</span></div>` : '';
+  const arrow = (now, then) => { const r = cmpArrow(now, then); return r ? `<span class="cmp" aria-label="${{ '↑': 'mehr als', '↓': 'weniger als', '→': 'wie' }[r]} letztes Mal">${r}</span>` : ''; };
+  const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done), last = lastSets(E.ex);
+    return `<div class="cx"><div class="cx-h"><span>${esc(ex.name)}</span>${last.length ? arrow(cmpMetric(ex, d), cmpMetric(ex, last)) : ''}</div>
+      ${line('now', 'Heute', setsText(ex, d))}${line('then', 'Letztes Mal', last.length ? setsText(ex, last) : 'zum ersten Mal')}${line('avg', 'Durchschnitt der letzten vier Wochen', avg4(E.ex))}</div>`; }).join('');
+  const planW = a.planId ? S.workouts.filter(w => w.planId === a.planId).sort((x, y) => y.start - x.start) : [], prevW = planW[0];
+  const mNow = moved(sets), mThen = prevW ? moved(prevW.sets) : 0, recent = planW.filter(w => w.start >= Date.now() - 28 * 864e5);
+  const mAvg = recent.length >= 2 ? recent.reduce((t, w) => t + moved(w.sets), 0) / recent.length : 0;
+  const total = mNow && mThen ? `<div class="cx"><div class="cx-h"><span>Bewegt</span>${arrow([mNow], [mThen])}</div>${line('now', 'Heute', fmt(Math.round(mNow)) + ' kg')}${line('then', 'Letztes Mal', fmt(Math.round(mThen)) + ' kg')}${mAvg ? line('avg', 'Durchschnitt der letzten vier Wochen', fmt(Math.round(mAvg)) + ' kg') : ''}</div>` : '';
+  const energy = `<div class="card"><div class="row"><div class="eyebrow">Energie heute</div><span class="sans muted small">${a.energy ? a.energy + ' von 10' : 'freiwillig'}</span></div>
+    <div class="energy" role="group" aria-label="Energie heute, 1 bis 10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button class="pick" data-a="energy" data-k="${n}" aria-pressed="${a.energy === n}">${n}</button>`).join('')}</div></div>`;
   const asPlan = a.planId || !sets.length ? '' : `<div class="card"><label class="check"><input type="checkbox" id="asplan" data-in="asplan" ${a.asPlan ? 'checked' : ''}> Als Plan speichern</label>${a.asPlan ? `<input class="field" id="asplanname" data-in="asplanname" value="${esc(a.planName || '')}" placeholder="Name des Plans" aria-label="Name des Plans">` : ''}</div>`;
   return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)} · ${hm(new Date(a.start))}–${hm(new Date(now))}</span>${tctl()}</div>${quitBlock()}
   <h1>Abschluss</h1>
   ${stats(sets, a.start, now - (a.pausedMs || 0))}
   ${open ? '<p class="note">Einige Sätze sind noch offen. Sie werden nicht gespeichert.</p>' : ''}
   <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${THANKS.map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
-  ${summary ? fold('gemacht', 'Was du gemacht hast', sets.every(x => exi(x.ex).type === 'min') ? wWhat({ sets }) : `${pl(used.length, 'Übung', 'Übungen')} · ${pl(sets.length, 'Satz', 'Sätze')}`, summary) : ''}
+  ${summary ? `<div class="card" style="padding-top:6px;padding-bottom:6px"><div>${summary}${total}</div></div>` : ''}
+  ${sets.length ? energy : ''}
   ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>`)}
   ${asPlan}`;
 }
@@ -1240,7 +1316,7 @@ function viewTrainings() {
   const row = w => {
     const open = ui.expanded === w.id;
     const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => valText(ex, x)).join('<br>')}</span></div>`; }).join('')}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
-    const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
+    const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy}` : ''}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
     return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; };
   return [...byMonth.entries()].map(([k, g], i) => {
     const weeks = new Map(); g.list.forEach(w => { const d = new Date(w.start), wk = `${d.getFullYear()}-${isoWeek(d)}`; if (!weeks.has(wk)) weeks.set(wk, { n: isoWeek(d), list: [] }); weeks.get(wk).list.push(w); });
@@ -1285,7 +1361,7 @@ function icsText(time) {
 function exportText() {
   const day = d => `${short(d)} ${d.getFullYear()}`, out = [`# Henoch Streiter`, ``, `Stand: ${day(new Date())}`, ``, `## Trainings`];
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => {
-    out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}`, ``);
+    out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy} von 10` : ''}`, ``);
     [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x)).join(' · ')}`); });
     if (w.note) out.push(``, `Notiz: ${w.note}`);
   });
@@ -1379,6 +1455,12 @@ function sheet() {
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
     <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
+  } else if (ui.sheet === 'planupd') {
+    const p = planById(S.active.planId);
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Plan anpassen" data-stop="1"><h2>Plan anpassen?</h2>
+    <p class="sans muted small">Heute war einiges anders als im Plan „${esc(p ? p.name : S.active.plan)}“. Was davon soll in den Plan?</p>
+    <div class="pu" style="display:grid;gap:12px">${ui.pu.map((c, i) => `<label class="check sans"><input type="checkbox" data-in="pu" data-i="${i}" ${c.on ? 'checked' : ''}> ${esc(c.text)}</label>`).join('')}</div>
+    <button class="btn" data-a="finishUpd">Plan anpassen und abschließen</button><button class="btn ghost" data-a="finishKeep">Plan so lassen</button></div></div>`;
   } else if (ui.sheet === 'nextpick') {
     // The open exercises, each with its next set: one tap and it is the set now. The one skipped comes again afterwards.
     const a = S.active, c = cur(), C = a.exercises[c.e];
@@ -1495,7 +1577,7 @@ function chime(force, notes = [[880, 0], [1175, 0.24]]) {
 let lock = null;
 async function wake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 function start(planName, items, planId) {
-  S.active = { plan: planName, planId: planId || null, start: Date.now(), note: '', pin: null, exercises: items.map(i => newExercise(i.ex, i)) };
+  S.active = { plan: planName, planId: planId || null, mapped: !!planId, start: Date.now(), note: '', pin: null, exercises: items.map((i, k) => planId ? { ...newExercise(i.ex, i), from: k } : newExercise(i.ex, i)) };
   S.rest = null; save(); wake(); primeAudio();
   if (!items.length) { go('training'); ui.sheet = 'picker'; ui.pickFor = 'training'; ui.pq = ''; ui.pg = 'Alle'; sheet(); return; }
   go(S.settings.before ? 'vor' : 'satz');
@@ -1633,6 +1715,7 @@ const A = {
   // Stopped early: the seconds held so far are entered; during the seconds to get ready nothing changes.
   holdStop: () => { const c = cur(), s = c && S.active.exercises[c.e].sets[c.s], h = s && s.hold; if (!h) return; const held = Math.floor((Date.now() - h.at) / 1000); if (held > 0) { s.reps = Math.min(h.secs, held); s.manual = true; } delete s.hold; save(); render(); },
   skipSet: () => { const a = S.active, c = cur(); a.exercises[c.e].sets[c.s].skipped = true; a.pin = null; save(); go(cur() ? 'satz' : 'abschluss'); },
+  energy: d => { const a = S.active, n = +d.k; a.energy = a.energy === n ? null : n; save(); render(); },
   nextPick: () => { ui.sheet = 'nextpick'; sheet(); },
   nextGo: d => { ui.sheet = null; sheet(); A.pin({ e: d.e, s: d.s }); },
   pin: d => { const s = S.active.exercises[+d.e].sets[+d.s]; s.skipped = false; S.active.pin = { e: +d.e, s: +d.s, edit: s.done }; if (!s.done) S.active.stay = +d.e; S.rest = null; save(); go('satz'); },
@@ -1642,7 +1725,7 @@ const A = {
   egroup: d => { ui.eg = d.g; document.querySelectorAll('[data-a=egroup]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === ui.eg)); $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); },
   swap: d => { const E = S.active.exercises[+d.e]; ui.swapE = +d.e; ui.pickFor = 'swap'; ui.sheet = 'picker'; ui.pq = ''; ui.pg = TILES.includes(exi(E.ex).group) ? exi(E.ex).group : 'Alle'; ui.added = 0; sheet(); },
   pick: d => {
-    if (ui.pickFor === 'swap' && S.active) { const E = S.active.exercises[ui.swapE], n = newExercise(d.id, { sets: E.sets.length, reps: E.sets[0] ? E.sets[0].reps : 8, kg: 0, rest: E.rest }); n.link = E.link; n.sets.forEach(x => { x.target = E.sets[0] ? E.sets[0].target : null; }); S.active.exercises[ui.swapE] = n; S.active.pin = null; ui.sheet = null; save(); sheet(); render(); toast(`Getauscht: ${exi(d.id).name}`); return; }
+    if (ui.pickFor === 'swap' && S.active) { const E = S.active.exercises[ui.swapE], n = newExercise(d.id, { sets: E.sets.length, reps: E.sets[0] ? E.sets[0].reps : 8, kg: 0, rest: E.rest }); n.link = E.link; if (E.from != null) n.from = E.from; n.sets.forEach(x => { x.target = E.sets[0] ? E.sets[0].target : null; }); S.active.exercises[ui.swapE] = n; S.active.pin = null; ui.sheet = null; save(); sheet(); render(); toast(`Getauscht: ${exi(d.id).name}`); return; }
     if (ui.pickFor === 'wgoal' && ui.wiz) { const x = { ex: d.id, target: '' }; if (ui.wzsSlot >= 0) ui.wiz.str[ui.wzsSlot] = x; else ui.wiz.str.push(x); ui.sheet = null; sheet(); render(); return; }
     if (ui.pickFor === 'goal' && ui.gdraft) { const g = ui.gdraft[ui.goalSlot]; g.ex = d.id; g.target = undefined; ui.sheet = null; sheet(); render(); return; }
     if (ui.pickFor === 'plan' && ui.draft) {
@@ -1673,11 +1756,19 @@ const A = {
   endEmpty: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training beendet, ohne Eintrag'); },
   discardYes: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training verworfen'); },
   finish: () => {
+    const a = S.active; if (!doneSets().length) return;
+    const diff = planDiff(a);
+    if (diff.length) { ui.pu = diff; ui.sheet = 'planupd'; sheet(); return; }
+    A.finishNow();
+  },
+  finishKeep: () => { ui.pu = null; ui.sheet = null; sheet(); A.finishNow(); },
+  finishUpd: () => { const acc = (ui.pu || []).filter(c => c.on); if (acc.length) applyPlanDiff(S.active, acc); ui.pu = null; ui.sheet = null; sheet(); A.finishNow(acc.length ? 'Training abgeschlossen, Plan angepasst' : ''); },
+  finishNow: msg => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;
-    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), ...(a.pausedMs ? { pause: a.pausedMs } : {}), sets, note: (a.note || '').trim() });
+    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), ...(a.pausedMs ? { pause: a.pausedMs } : {}), ...(a.energy ? { energy: a.energy } : {}), sets, note: (a.note || '').trim() });
     if (a.asPlan) S.plans.push({ id: 'p' + Date.now(), name: (a.planName || '').trim() || 'Mein Plan ' + (S.plans.length + 1), days: [], items: a.exercises.filter(E => E.sets.some(s => s.done)).map(E => { const d = E.sets.filter(s => s.done), l = d[d.length - 1], r = d.map(s => Math.round(num(s.reps))); return { ex: E.ex, sets: d.length, reps: Math.round(num(l.reps)), ...(sameReps(r) ? {} : { repsBy: r }), kg: num(l.kg), rest: E.rest }; }) });
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
-    go('heute'); toast(a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen');
+    go('heute'); toast(msg || (a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen'));
   },
   vtab: d => { ui.vtab = d.k; render(); },
   trainingsTab: () => { ui.vtab = 'trainings'; go('verlauf'); },
@@ -1818,6 +1909,7 @@ document.addEventListener('input', ev => {
   else if (k === 'wz') ui.wiz[t.dataset.k] = t.value;
   else if (k === 'wzs') ui.wiz.str[+t.dataset.i].target = t.value;
   else if (k === 'note') { S.active.note = t.value; save(); }
+  else if (k === 'pu') ui.pu[+t.dataset.i].on = t.checked;
   else if (k === 'asplan') { S.active.asPlan = t.checked; save(); render(); }
   else if (k === 'asplanname') { S.active.planName = t.value; save(); }
   else if (k === 'pname') ui.draft.name = t.value;
@@ -1835,7 +1927,7 @@ document.addEventListener('input', ev => {
   else if (k === 'xfile') { const f = t.files && t.files[0]; if (f) f.text().then(x => { $('#xfer').value = x; $('#xerr').textContent = ''; }); }
   else if (k === 'caltime') { if (/^\d{2}:\d{2}$/.test(t.value)) { S.settings.calTime = t.value; save(); } }
 });
-document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel') t.dispatchEvent(new Event('input', { bubbles: true })); });
+document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel' || k === 'pu') t.dispatchEvent(new Event('input', { bubbles: true })); });
 document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches('input:not([type=checkbox]), textarea, select')) document.documentElement.classList.add('is-typing'); });
 document.addEventListener('focusout', () => setTimeout(() => { const t = document.activeElement; if (!(t && t.matches && t.matches('input:not([type=checkbox]), textarea, select'))) document.documentElement.classList.remove('is-typing'); }, 60));
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
