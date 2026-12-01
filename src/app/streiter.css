@@ -134,6 +134,9 @@ input[type=search], input.field, select { width: 100%; border: 1px solid var(--r
 .err { font: 600 14px var(--sans); color: var(--rubric); }
 label.check { display: flex; gap: 10px; align-items: center; font: 15px var(--sans); }
 label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.cmp { margin-left: 6px; color: var(--muted); font-weight: 600; }
+.energy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.energy .pick { padding: 8px 0; text-align: center; }
 .pu label.check { align-items: flex-start; } .pu label.check input { flex: none; margin-top: 1px; }
 .switch { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; background: none; border: 0; padding: 0; text-align: left; font-family: var(--sans); }
 .switch .k { width: 44px; height: 26px; border-radius: 13px; background: var(--rule); position: relative; flex: none; transition: background .15s; }

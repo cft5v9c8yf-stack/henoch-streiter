@@ -138,6 +138,9 @@ input[type=search], input.field, select { width: 100%; border: 1px solid var(--r
 .err { font: 600 14px var(--sans); color: var(--rubric); }
 label.check { display: flex; gap: 10px; align-items: center; font: 15px var(--sans); }
 label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.cmp { margin-left: 6px; color: var(--muted); font-weight: 600; }
+.energy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.energy .pick { padding: 8px 0; text-align: center; }
 .pu label.check { align-items: flex-start; } .pu label.check input { flex: none; margin-top: 1px; }
 .switch { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; background: none; border: 0; padding: 0; text-align: left; font-family: var(--sans); }
 .switch .k { width: 44px; height: 26px; border-radius: 13px; background: var(--rule); position: relative; flex: none; transition: background .15s; }
@@ -652,7 +655,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.48';
+const VERSION = 'Vorschau 0.49';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1437,17 +1440,45 @@ const THANKS = [
   { t: 'Lobe den HERRN, meine Seele, und vergiß nicht, was er dir Gutes getan hat.', r: 'Psalm 103,2' },
   { t: 'Und alles, was ihr tut mit Worten oder mit Werken, das tut alles in dem Namen des HERRN Jesu, und danket Gott und dem Vater durch ihn.', r: 'Kolosser 3,17' }
 ];
+// The summary at the end: each exercise beside the last time, with ↑ ↓ → (rule 4, exception asked for on 01.12.2026).
+// Plain and neutral: one colour, no praise, no "best". Weights compare weight × repetitions of all sets, as "Bewegt" does.
+function cmpMetric(ex, l) {
+  if (!l.length) return null;
+  if (ex.type === 'gew') return [l.reduce((u, x) => u + num(x.kg) * Math.round(num(x.reps)), 0)];
+  if (ex.type === 'min') return [l.reduce((u, x) => u + num(x.kg), 0)];
+  if (ex.type === 'zeit') return [Math.max(...l.map(x => Math.round(num(x.reps))))];
+  return [l.reduce((u, x) => u + Math.round(num(x.reps)), 0)];
+}
+function cmpArrow(now, then) {
+  if (!now || !then) return '';
+  for (let i = 0; i < now.length; i++) { if (now[i] > then[i]) return '↑'; if (now[i] < then[i]) return '↓'; }
+  return '→';
+}
+function setsText(ex, l) {
+  const kgs = l.map(x => num(x.kg));
+  if (ex.type === 'gew' && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
+  return l.map(x => valText(ex, { kg: num(x.kg), reps: Math.round(num(x.reps)) })).join(' · ');
+}
+const moved = sets => sets.reduce((t, x) => t + (['gew', 'koerper'].includes(exi(x.ex).type) ? num(x.kg) * Math.round(num(x.reps)) : 0), 0);
 function viewAbschluss() {
   const a = S.active, sets = doneSets(), now = Date.now(), open = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
   const used = a.exercises.filter(E => E.sets.some(s => s.done));
-  const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done); return `<div class="crow"><span>${esc(ex.name)}${E.sets[0] && E.sets[0].prev ? `<br><span class="small muted">letztes Mal ${esc(E.sets[0].prev)}</span>` : ''}</span><span class="num">${d.map(s => valText(ex, { kg: num(s.kg), reps: Math.round(num(s.reps)) })).join('<br>')}</span></div>`; }).join('');
+  let any = false;
+  const summary = used.map(E => { const ex = exi(E.ex), d = E.sets.filter(s => s.done), last = lastSets(E.ex); if (last.length) any = true;
+    return `<div class="crow"><span>${esc(ex.name)}<br><span class="small muted">${last.length ? 'letztes Mal ' + esc(setsText(ex, last)) : 'zum ersten Mal'}</span></span><span class="num">${esc(setsText(ex, d))}${last.length ? `<span class="cmp" aria-label="${{ '↑': 'mehr als', '↓': 'weniger als', '→': 'wie' }[cmpArrow(cmpMetric(ex, d), cmpMetric(ex, last))]} letztes Mal">${cmpArrow(cmpMetric(ex, d), cmpMetric(ex, last))}</span>` : ''}</span></div>`; }).join('');
+  const prevW = a.planId ? S.workouts.filter(w => w.planId === a.planId).sort((x, y) => y.start - x.start)[0] : null;
+  const mNow = moved(sets), mThen = prevW ? moved(prevW.sets) : 0;
+  const total = mNow && mThen ? `<div class="crow"><span>Bewegt<br><span class="small muted">letztes Mal ${fmt(Math.round(mThen))} kg</span></span><span class="num">${fmt(Math.round(mNow))} kg<span class="cmp">${cmpArrow([mNow], [mThen])}</span></span></div>` : '';
+  const energy = `<div class="card"><div class="row"><div class="eyebrow">Energie heute</div><span class="sans muted small">${a.energy ? a.energy + ' von 10' : 'freiwillig'}</span></div>
+    <div class="energy" role="group" aria-label="Energie heute, 1 bis 10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button class="pick" data-a="energy" data-k="${n}" aria-pressed="${a.energy === n}">${n}</button>`).join('')}</div></div>`;
   const asPlan = a.planId || !sets.length ? '' : `<div class="card"><label class="check"><input type="checkbox" id="asplan" data-in="asplan" ${a.asPlan ? 'checked' : ''}> Als Plan speichern</label>${a.asPlan ? `<input class="field" id="asplanname" data-in="asplanname" value="${esc(a.planName || '')}" placeholder="Name des Plans" aria-label="Name des Plans">` : ''}</div>`;
   return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)} · ${hm(new Date(a.start))}–${hm(new Date(now))}</span>${tctl()}</div>${quitBlock()}
   <h1>Abschluss</h1>
   ${stats(sets, a.start, now - (a.pausedMs || 0))}
   ${open ? '<p class="note">Einige Sätze sind noch offen. Sie werden nicht gespeichert.</p>' : ''}
   <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${THANKS.map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
-  ${summary ? fold('gemacht', 'Was du gemacht hast', sets.every(x => exi(x.ex).type === 'min') ? wWhat({ sets }) : `${pl(used.length, 'Übung', 'Übungen')} · ${pl(sets.length, 'Satz', 'Sätze')}`, summary) : ''}
+  ${summary ? `<div class="card"><div class="eyebrow">${any ? 'Im Vergleich zum letzten Mal' : 'Was du gemacht hast'}</div><div>${summary}${total}</div></div>` : ''}
+  ${sets.length ? energy : ''}
   ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>`)}
   ${asPlan}`;
 }
@@ -1650,7 +1681,7 @@ function viewTrainings() {
   const row = w => {
     const open = ui.expanded === w.id;
     const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => valText(ex, x)).join('<br>')}</span></div>`; }).join('')}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
-    const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
+    const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy}` : ''}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
     return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; };
   return [...byMonth.entries()].map(([k, g], i) => {
     const weeks = new Map(); g.list.forEach(w => { const d = new Date(w.start), wk = `${d.getFullYear()}-${isoWeek(d)}`; if (!weeks.has(wk)) weeks.set(wk, { n: isoWeek(d), list: [] }); weeks.get(wk).list.push(w); });
@@ -1695,7 +1726,7 @@ function icsText(time) {
 function exportText() {
   const day = d => `${short(d)} ${d.getFullYear()}`, out = [`# Henoch Streiter`, ``, `Stand: ${day(new Date())}`, ``, `## Trainings`];
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => {
-    out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}`, ``);
+    out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy} von 10` : ''}`, ``);
     [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x)).join(' · ')}`); });
     if (w.note) out.push(``, `Notiz: ${w.note}`);
   });
@@ -2049,6 +2080,7 @@ const A = {
   // Stopped early: the seconds held so far are entered; during the seconds to get ready nothing changes.
   holdStop: () => { const c = cur(), s = c && S.active.exercises[c.e].sets[c.s], h = s && s.hold; if (!h) return; const held = Math.floor((Date.now() - h.at) / 1000); if (held > 0) { s.reps = Math.min(h.secs, held); s.manual = true; } delete s.hold; save(); render(); },
   skipSet: () => { const a = S.active, c = cur(); a.exercises[c.e].sets[c.s].skipped = true; a.pin = null; save(); go(cur() ? 'satz' : 'abschluss'); },
+  energy: d => { const a = S.active, n = +d.k; a.energy = a.energy === n ? null : n; save(); render(); },
   nextPick: () => { ui.sheet = 'nextpick'; sheet(); },
   nextGo: d => { ui.sheet = null; sheet(); A.pin({ e: d.e, s: d.s }); },
   pin: d => { const s = S.active.exercises[+d.e].sets[+d.s]; s.skipped = false; S.active.pin = { e: +d.e, s: +d.s, edit: s.done }; if (!s.done) S.active.stay = +d.e; S.rest = null; save(); go('satz'); },
@@ -2098,7 +2130,7 @@ const A = {
   finishUpd: () => { const acc = (ui.pu || []).filter(c => c.on); if (acc.length) applyPlanDiff(S.active, acc); ui.pu = null; ui.sheet = null; sheet(); A.finishNow(acc.length ? 'Training abgeschlossen, Plan angepasst' : ''); },
   finishNow: msg => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;
-    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), ...(a.pausedMs ? { pause: a.pausedMs } : {}), sets, note: (a.note || '').trim() });
+    S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), ...(a.pausedMs ? { pause: a.pausedMs } : {}), ...(a.energy ? { energy: a.energy } : {}), sets, note: (a.note || '').trim() });
     if (a.asPlan) S.plans.push({ id: 'p' + Date.now(), name: (a.planName || '').trim() || 'Mein Plan ' + (S.plans.length + 1), days: [], items: a.exercises.filter(E => E.sets.some(s => s.done)).map(E => { const d = E.sets.filter(s => s.done), l = d[d.length - 1], r = d.map(s => Math.round(num(s.reps))); return { ex: E.ex, sets: d.length, reps: Math.round(num(l.reps)), ...(sameReps(r) ? {} : { repsBy: r }), kg: num(l.kg), rest: E.rest }; }) });
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
     go('heute'); toast(msg || (a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen'));
