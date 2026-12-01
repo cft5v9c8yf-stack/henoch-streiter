@@ -134,6 +134,12 @@ input[type=search], input.field, select { width: 100%; border: 1px solid var(--r
 .err { font: 600 14px var(--sans); color: var(--rubric); }
 label.check { display: flex; gap: 10px; align-items: center; font: 15px var(--sans); }
 label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+/* A hint, once: what a gesture or a hidden way does; tapped away or used, it never comes again. */
+.tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 10px 12px; background: var(--gold-soft); border-radius: 12px; font: 14px/1.4 var(--sans); color: var(--ink); }
+.tip .flow-icon { color: var(--icon-gold); margin-top: 1px; }
+.tip .link { grid-column: 2; justify-self: start; padding: 4px 0 0; font-size: 14px; }
+/* Reminder to back up: quiet, only about the time. */
+.nudge { display: grid; gap: 10px; }
 .cmp { margin-left: 6px; color: var(--muted); font-weight: 600; }
 /* The comparison at the end: today, last time and the four-week average one above the other, each in its colour. */
 .cx { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-family: var(--sans); }

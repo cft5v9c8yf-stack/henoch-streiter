@@ -138,6 +138,12 @@ input[type=search], input.field, select { width: 100%; border: 1px solid var(--r
 .err { font: 600 14px var(--sans); color: var(--rubric); }
 label.check { display: flex; gap: 10px; align-items: center; font: 15px var(--sans); }
 label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+/* A hint, once: what a gesture or a hidden way does; tapped away or used, it never comes again. */
+.tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 10px 12px; background: var(--gold-soft); border-radius: 12px; font: 14px/1.4 var(--sans); color: var(--ink); }
+.tip .flow-icon { color: var(--icon-gold); margin-top: 1px; }
+.tip .link { grid-column: 2; justify-self: start; padding: 4px 0 0; font-size: 14px; }
+/* Reminder to back up: quiet, only about the time. */
+.nudge { display: grid; gap: 10px; }
 .cmp { margin-left: 6px; color: var(--muted); font-weight: 600; }
 /* The comparison at the end: today, last time and the four-week average one above the other, each in its colour. */
 .cx { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-family: var(--sans); }
@@ -665,7 +671,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.50';
+const VERSION = 'Vorschau 0.51';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1121,11 +1127,24 @@ function viewHeute() {
   ${weekCard()}
   ${weightCard()}
   ${S.settings.goals ? goalsCard() : ''}
+  ${backupNudge()}
   ${!S.settings.review ? '' : fold('woche', 'Rückblick', wk.length ? `diese Woche ${pl(wk.length, 'Training', 'Trainings')} · ${mins} Min.${wkm ? ' · ' + fmt(wkm) + ' km' : ''}` : 'diese Woche noch kein Training', `<div class="dots" aria-label="Trainingstage der letzten vier Wochen">${dots}</div>`)}`;
 }
 
 /* ---------- Wochenübersicht: der Streifen der Woche wie Henochs Gewohnheiten, darunter die Trainings des Tages ---------- */
 const dayName = k => { const d = new Date(k + 'T12:00:00'), t = keyOf(new Date()); return k === t ? 'heute' : k === addDaysKey(t, 1) ? 'morgen' : k === addDaysKey(t, -1) ? 'gestern' : DAYS_LONG[d.getDay()]; };
+// Monthly, quietly: when the last backup is a month old (or none after two weeks of trainings). Only the time, no blame.
+function backupNudge() {
+  const st = S.settings, now = Date.now(), own = S.workouts.filter(w => !w.example);
+  if (own.length < 3 || (st.backupLater || 0) > now) return '';
+  const last = st.lastBackup, first = Math.min(...own.map(w => w.start));
+  if (last ? now - last < 30 * 864e5 : now - first < 14 * 864e5) return '';
+  const weeks = last ? Math.max(1, Math.floor((now - last) / (7 * 864e5))) : 0;
+  return `<div class="card nudge"><div class="row"><div class="eyebrow">Sicherung</div><span class="sans muted small">${last ? `zuletzt vor ${pl(weeks, 'Woche', 'Wochen')}` : 'noch keine'}</span></div>
+    <p class="sans small" style="margin:0">Deine Einträge liegen nur auf diesem Gerät. Eine Sicherung als Datei bewahrt sie auf.</p>
+    <div class="cardrow"><button class="btn small" data-a="backup">Sicherung erstellen</button><button class="link quiet" data-a="backupLater">Später</button></div></div>`;
+}
+const lastBackupText = () => S.settings.lastBackup ? `Letzte Sicherung: ${short(new Date(S.settings.lastBackup))} ${new Date(S.settings.lastBackup).getFullYear()}` : 'Noch keine Sicherung.';
 function weekCard() {
   const t = keyOf(new Date()), mon = addDaysKey(t, -((new Date().getDay() + 6) % 7)), week = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(mon, i));
   const sel = week.includes(ui.wkSel) ? ui.wkSel : t, rest = k => new Date(k + 'T12:00:00').getDay() === 0 && S.settings.sundayRest;
@@ -1147,7 +1166,7 @@ function weekCard() {
       `<div class="wk-row is-moved"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">fällt aus</span></span></button>${emenu('wkm-' + p.id, [{ label: 'Wieder einplanen', a: 'wkMove', id: `${p.id}~${sel}~${sel}` }])}</div>`)).join('');
   const d = new Date(sel + 'T12:00:00'), title = sel === t ? 'Heute' : sel === addDaysKey(t, 1) ? 'Morgen' : sel === addDaysKey(t, -1) ? 'Gestern' : `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
   return `<section class="wk"><h3 class="wk-h">Wochenübersicht</h3><div class="card"><div class="day-strip" role="group" aria-label="Tag der Woche wählen">${strip}</div>
-    <h4 class="wk-day">${title}</h4>${rows ? `<div>${rows}</div>` : `<p class="sans muted small">${rest(sel) ? 'Sonntagsruhe. Die Pläne lassen den Sonntag aus.' : 'Kein Training geplant.'}</p>`}</div></section>`;
+    <h4 class="wk-day">${title}</h4>${rows ? `<div>${rows}</div>` : `<p class="sans muted small">${rest(sel) ? 'Sonntagsruhe. Die Pläne lassen den Sonntag aus.' : 'Kein Training geplant.'}</p>`}</div>${rows.includes('wk-pill') || rows.includes('emenu') ? tip('woche', 'Ein Training verschiebst du mit „Auf morgen“ oder über das Menü mit den drei Punkten. Dort steht auch „Ausfallen lassen“.') : ''}</section>`;
 }
 
 /* ---------- Wischen, drei Punkte und Symbole wie in Henoch ---------- */
@@ -1215,7 +1234,7 @@ function viewPlaene() {
   const top = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...rest.filter(p => !p.group)].map(planRow).join('');
   const groups = planGroups(rest).map(g => { const l = rest.filter(p => p.group === g); return fold('pg-' + esc(g), esc(g), '', `<div class="list">${l.map(planRow).join('')}</div><button class="link" style="justify-self:start" data-a="groupEdit" data-k="${esc(g)}">Gruppe bearbeiten</button>`, 'pgroup', true); }).join('');
   return `<div class="head"><div><h1>Pläne</h1></div><div class="head-acts">${S.plans.some(p => !p.archivedAt) ? '<button class="btn small ghost" data-a="groupEdit" data-k="">Neue Gruppe</button>' : ''}<button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div></div>
-  ${top || groups ? `${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
+  ${top || groups ? `${tip('plaene', 'Wische einen Plan nach rechts, um ihn oben anzuheften, nach links zum Archivieren oder Löschen. Dasselbe steht hinter den drei Punkten.')}${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
   ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
   <div class="cardrow" style="justify-content:center">${S.plans.length ? '<button class="link" data-a="splitshare">Pläne teilen</button>' : ''}<button class="link" data-a="planimport">Schablone einspielen</button></div>`;
@@ -1396,6 +1415,7 @@ function viewTraining() {
   const anyDone = a.exercises.some(E => E.sets.some(s => s.done)), next = a.exercises.some(E => E.sets.some(s => !s.done && !s.skipped));
   return `<div class="topline"><span class="eyebrow ell">${esc(a.plan)}</span>${tctl(false)}</div>${quitBlock()}
   <div><h1>Übersicht</h1><p class="top-line">seit ${startedAt(a.start)} · <span class="num" data-elapsed-min></span></p></div>
+  ${blocks ? tip('uebersicht', 'Tippe auf einen Satz, um ihn als Nächstes zu machen oder einen erledigten zu ändern. „Tauschen“ ersetzt eine Übung.') : ''}
   ${next ? `<button class="btn big" data-a="resume">${anyDone ? 'Weiter mit dem nächsten Satz' : 'Mit dem ersten Satz beginnen'}</button>` : ''}
   ${blocks || '<p class="note">Noch keine Übung. Füge die erste hinzu.</p>'}
   <button class="btn ghost" data-a="openPicker">Übung hinzufügen</button>
@@ -1638,15 +1658,13 @@ function exChart(id, from) {
       let body;
       if (pts.length < 2) body = `<p class="note">${pts.length ? 'Ein Training in diesem Zeitraum; für einen Verlauf braucht es mindestens zwei.' : 'Kein Training mit dieser Übung in diesem Zeitraum.'}</p>`;
       else {
-        const first = pts[0].v, last = pts[pts.length - 1].v, best = Math.max(...pts.map(p => p.v)), diff = Math.round((last - first) * 100) / 100;
-        body = `<div class="figs"><span><b>${fmt(first)}</b><span class="muted">Anfang</span></span><span><b>${fmt(last)}</b><span class="muted">zuletzt</span></span><span><b>${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmt(Math.abs(diff))}</b><span class="muted">Unterschied</span></span><span><b>${fmt(best)}</b><span class="muted">höchster</span></span></div>
+        const first = pts[0].v, last = pts[pts.length - 1].v, diff = Math.round((last - first) * 100) / 100;
+        body = `<div class="figs"><span><b>${fmt(first)}</b><span class="muted">Anfang</span></span><span><b>${fmt(last)}</b><span class="muted">zuletzt</span></span><span><b>${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmt(Math.abs(diff))}</b><span class="muted">Unterschied</span></span></div>
       ${lineChart(pts, unit, ex.name + ', ' + (opts[m] || METRICS[metric]))}`;
       }
-      const label = run ? (metric === 'wdh' ? 'Dauer in Min.' : 'Strecke in km') : (metric === 'wdh' ? (ex.type === 'zeit' ? 'Sekunden' : 'Wiederholungen') : METRICS[metric] + ' in kg');
-      return `<div class="msec"><div class="row"><span class="eyebrow">${label}</span><span class="sans muted small">${pts.length}×</span></div><p class="mhint">${run ? (metric === 'wdh' ? 'Minuten je Lauf' : 'Kilometer je Lauf') : METRIC_HINT[metric]}</p>${note ? `<p class="note">${note}</p>` : ''}${body}</div>`;
+      return `<div class="msec"><p class="sans muted small" style="margin:0">${run ? (metric === 'wdh' ? 'Minuten je Lauf' : 'Kilometer je Lauf') : `${METRIC_HINT[metric][0].toUpperCase() + METRIC_HINT[metric].slice(1)} · ${metric === 'wdh' ? amountLabel(ex) : 'kg'}`}</p>${note ? `<p class="note">${note}</p>` : ''}${body}</div>`;
     }).join('');
-    const pick = Object.keys(opts).length > 1 ? `<div class="seg mseg" role="group" aria-label="Kennzahlen für ${esc(ex.name)}">${Object.entries(opts).map(([k, v]) => `<button data-a="cmet" data-id="${id}" data-k="${k}" aria-pressed="${chosen.includes(k)}">${v}</button>`).join('')}</div>` : '';
-  return pick + parts;
+  return parts;
 }
 // The measures that fit an exercise; with body weight or on time only where weights were entered.
 function metricOpts(ex, id) {
@@ -1684,7 +1702,10 @@ function viewAuswertung() {
     const ex = exi(id), open = !closed[id], pin = pinned.has(id), same = j => order[j] && pinned.has(order[j]) === pin;
     const sum = open ? '' : metricsFor(id).map(m => metricOpts(ex, id)[m]).join(', ');
     const items = [{ label: pin ? 'Nicht mehr anheften' : 'Oben anheften', a: 'cxPin', id }, same(i - 1) ? { label: 'Nach oben', a: 'cxMove', id: `${id}~-1` } : null,
-      same(i + 1) ? { label: 'Nach unten', a: 'cxMove', id: `${id}~1` } : null, { label: 'Aus der Auswertung nehmen', a: 'cex', id }].filter(Boolean);
+      same(i + 1) ? { label: 'Nach unten', a: 'cxMove', id: `${id}~1` } : null,
+      // the measures, more than one at a time if wanted: shown with a tick, a tap shows or hides one (the last one stays)
+      ...Object.entries(metricOpts(ex, id)).length > 1 ? Object.entries(metricOpts(ex, id)).map(([k, v]) => ({ label: `${metricsFor(id).includes(k) ? '✓ ' : ''}${v === 'Wdh.' ? 'Wiederholungen' : v}`, a: 'cmetM', id: `${id}~${k}` })) : [],
+      { label: 'Aus der Auswertung nehmen', a: 'cex', id }].filter(Boolean);
     return `<div class="card cx-card" data-cx="${id}"><div class="cx-head"><button class="drag-handle" data-grip="${id}" aria-label="${esc(ex.name)} verschieben">${aico('grip')}</button>
       <button class="cx-title" data-a="cxFold" data-id="${id}" aria-expanded="${open}"><span><span class="cx-name">${esc(ex.name)}</span>${pin ? '<span class="ktag">Angeheftet</span>' : ''}${sum ? `<span class="cx-sum">${sum}</span>` : ''}</span><span class="cx-chev" aria-hidden="true"></span></button>${emenu('cx-' + id, items)}</div>${open ? exChart(id) : ''}</div>`;
   }).join('')}</div>`;
@@ -1700,6 +1721,9 @@ function viewAuswertung() {
   ${charts || '<p class="note">Öffne „Auswahl“ und wähle eine Übung.</p>'}`;
 }
 function viewTrainings() {
+  return (S.workouts.length ? tip('verlauf', 'Tippe auf ein Training, um alle Sätze zu sehen. Nach links gewischt lässt es sich löschen.') : '') + trainingsList();
+}
+function trainingsList() {
   // By month, each to fold up; the latest open at first. Inside, the weeks as before.
   const byMonth = new Map();
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => { const d = new Date(w.start), k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (!byMonth.has(k)) byMonth.set(k, { d, list: [] }); byMonth.get(k).list.push(w); });
@@ -1778,9 +1802,13 @@ const FICON = {
   archive: '<path d="M3.5 4.5h17v4h-17ZM5 8.5V20h14V8.5M10 12.5h4"/>',
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
   chevronLeft: '<path d="m15 6-6 6 6 6"/>'
 };
 const ficon = (n, size = 22) => `<svg class="flow-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FICON[n] || ICON[n]}</svg>`;
+// Each hint once: it explains a gesture or a hidden way the first time, then never again (tapped away or used).
+const tip = (k, text) => (S.settings.tips || {})[k] ? '' : `<div class="tip" role="note">${ficon('info', 18)}<span>${text}</span><button class="link" data-a="tipOk" data-k="${k}">Verstanden</button></div>`;
+function tipDone(k) { S.settings.tips = S.settings.tips || {}; if (!S.settings.tips[k]) { S.settings.tips[k] = true; save(); } }
 function tileGroup(items) {
   const openId = (S.settings.folds || {}).mehr || null;
   let out = '';
@@ -1825,7 +1853,7 @@ function viewMehr() {
     ${sw('warmup', 'Aufwärmsätze', 'Hinweis vor schweren Langhantel-Übungen')}
     ${calCard()}` },
     { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div></div>
-    <p class="note">Alles bleibt in diesem Browser. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p>
+    <p class="note">Alles bleibt in diesem Browser. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p><p class="sans muted small" style="margin:-6px 0 0">${lastBackupText()}</p>
     <div class="linkgrid"><button class="link" data-a="backup">Sicherung erstellen</button><button class="link" data-a="restore">Sicherung einspielen</button><button class="link" data-a="exportMd">Als Text exportieren</button><button class="link" data-a="setupAgain">Einrichtung wiederholen</button>
     ${ask === 'seed' ? `<div class="confirm"><span>Beispieldaten neu laden? Eigene Einträge gehen verloren.</span><button class="btn small ghost" data-a="seedYes">Neu laden</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="seed">Beispieldaten neu laden</button>`}
     ${ask === 'clear' ? `<div class="confirm"><span>Alle Trainings und Gewichte löschen?</span><button class="btn small ghost" data-a="clearYes">Alles löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link" data-a="ask" data-k="clear">Alle Einträge löschen</button>`}</div>` },
@@ -2093,7 +2121,7 @@ const A = {
   otherPlan: () => { closeRow(); go('plaene'); },
   wkday: d => { ui.wkSel = d.k; closeRow(); render(); },
   // Moved for one day: from its planned day to another; moved back, the move is gone. Old moves are cleared after two weeks.
-  wkMove: d => {
+  wkMove: d => { tipDone('woche');
     const [id, from, to] = d.id.split('~'), p = S.plans.find(x => x.id === id), old = addDaysKey(keyOf(new Date()), -14);
     S.moves = (S.moves || []).filter(m => !(m.id === id && m.from === from) && (m.to >= old || m.from >= old));
     if (to !== from) S.moves.push({ id, from, to });
@@ -2105,10 +2133,11 @@ const A = {
   // Stopped early: the seconds held so far are entered; during the seconds to get ready nothing changes.
   holdStop: () => { const c = cur(), s = c && S.active.exercises[c.e].sets[c.s], h = s && s.hold; if (!h) return; const held = Math.floor((Date.now() - h.at) / 1000); if (held > 0) { s.reps = Math.min(h.secs, held); s.manual = true; } delete s.hold; save(); render(); },
   skipSet: () => { const a = S.active, c = cur(); a.exercises[c.e].sets[c.s].skipped = true; a.pin = null; save(); go(cur() ? 'satz' : 'abschluss'); },
+  tipOk: d => { tipDone(d.k); render(); },
   energy: d => { const a = S.active, n = +d.k; a.energy = a.energy === n ? null : n; save(); render(); },
   nextPick: () => { ui.sheet = 'nextpick'; sheet(); },
   nextGo: d => { ui.sheet = null; sheet(); A.pin({ e: d.e, s: d.s }); },
-  pin: d => { const s = S.active.exercises[+d.e].sets[+d.s]; s.skipped = false; S.active.pin = { e: +d.e, s: +d.s, edit: s.done }; if (!s.done) S.active.stay = +d.e; S.rest = null; save(); go('satz'); },
+  pin: d => { tipDone('uebersicht'); const s = S.active.exercises[+d.e].sets[+d.s]; s.skipped = false; S.active.pin = { e: +d.e, s: +d.s, edit: s.done }; if (!s.done) S.active.stay = +d.e; S.rest = null; save(); go('satz'); },
   addSet: d => { const E = S.active.exercises[+d.e], l = E.sets[E.sets.length - 1]; E.sets.push({ kg: l ? l.kg : 0, reps: l ? l.reps : 8, prev: '', done: false, skipped: false }); save(); render(); },
   openPicker: d => { ui.added = 0; ui.pickFor = d && d.for === 'plan' ? 'plan' : 'training'; ui.sheet = 'picker'; ui.pq = ''; ui.pg = 'Alle'; sheet(); },
   pgroup: d => { ui.pg = d.g; document.querySelectorAll('[data-a=pgroup]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === ui.pg)); const l = $('#plist'); l.innerHTML = exResults(ui.pg, ui.pq, 'pick'); l.scrollTop = 0; },
@@ -2168,6 +2197,7 @@ const A = {
   cex: d => { closeRow(); const c = S.settings.chart; if (c.ex.includes(d.id)) { c.pinned = (c.pinned || []).filter(x => x !== d.id); } if (c.ex.includes(d.id)) c.ex = c.ex.filter(x => x !== d.id); else { c.ex.push(d.id); if (c.ex.length > 4) { const pin = c.pinned || [], k = c.ex.findIndex(x => !pin.includes(x)); c.ex.splice(k < 0 ? 0 : k, 1); } } save(); render(); },
   cgroup: d => { ui.cg = d.g; render(); },
   // The measures of one exercise, switched on and off; one always stays.
+  cmetM: d => { const [id, k] = d.id.split('~'); closeRow(); A.cmet({ id, k }); },
   cmet: d => { const c = S.settings.chart, opts = metricOpts(exi(d.id), d.id), l = metricsFor(d.id); c.by = c.by || {}; c.by[d.id] = l.includes(d.k) ? (l.length > 1 ? l.filter(x => x !== d.k) : l) : Object.keys(opts).filter(x => l.includes(x) || x === d.k); save(); render(); },
   crange: d => { S.settings.chart.range = d.k; save(); render(); },
   expand: d => { ui.expanded = ui.expanded === d.id ? null : d.id; render(); },
@@ -2213,10 +2243,11 @@ const A = {
     save(); ui.sheet = null; sheet(); go(r.added.length === 1 ? 'plan:' + r.added[0].id : 'plaene');
     toast(`${pl(r.added.length, 'Plan', 'Pläne')} eingespielt${r.created ? ', ' + pl(r.created, 'eigene Übung', 'eigene Übungen') + ' angelegt' : ''}${r.freed ? '. Deine bisherigen Pläne haben diese Tage abgegeben' : ''}`);
   },
-  sendX: () => { const t = $('#xfer').value; try { if (navigator.share) { navigator.share({ title: 'Henoch Streiter', text: t }).catch(e => { if (!e || e.name !== 'AbortError') A.copyX(); }); return; } } catch (e) {} A.copyX(); },
-  saveX: () => { const md = ui.sheet === 'export'; download(`henoch-streiter-${keyOf(new Date())}.${md ? 'md' : 'json'}`, ui.xfer, md ? 'text/markdown' : 'application/json'); toast(md ? 'Export gespeichert' : 'Sicherung gespeichert'); },
+  sendX: () => { if (ui.sheet === 'backup') { S.settings.lastBackup = Date.now(); S.settings.backupLater = 0; save(); render(); } const t = $('#xfer').value; try { if (navigator.share) { navigator.share({ title: 'Henoch Streiter', text: t }).catch(e => { if (!e || e.name !== 'AbortError') A.copyX(); }); return; } } catch (e) {} A.copyX(); },
+  backupLater: () => { S.settings.backupLater = Date.now() + 14 * 864e5; save(); render(); },
+  saveX: () => { if (ui.sheet === 'backup') { S.settings.lastBackup = Date.now(); S.settings.backupLater = 0; save(); render(); } const md = ui.sheet === 'export'; download(`henoch-streiter-${keyOf(new Date())}.${md ? 'md' : 'json'}`, ui.xfer, md ? 'text/markdown' : 'application/json'); toast(md ? 'Export gespeichert' : 'Sicherung gespeichert'); },
   exportMd: () => { ui.xfer = exportText(); ui.sheet = 'export'; sheet(); },
-  copyX: () => { const t = $('#xfer'); const done = () => toast('Kopiert'); try { navigator.clipboard.writeText(t.value).then(done, () => { t.focus(); t.select(); toast('Text markiert, bitte kopieren'); }); } catch (e) { t.focus(); t.select(); toast('Text markiert, bitte kopieren'); } },
+  copyX: () => { if (ui.sheet === 'backup') { S.settings.lastBackup = Date.now(); S.settings.backupLater = 0; save(); render(); } const t = $('#xfer'); const done = () => toast('Kopiert'); try { navigator.clipboard.writeText(t.value).then(done, () => { t.focus(); t.select(); toast('Text markiert, bitte kopieren'); }); } catch (e) { t.focus(); t.select(); toast('Text markiert, bitte kopieren'); } },
   setupAgain: () => { ui.wiz = initWiz(); ui.step = 0; go('setup'); },
   wnext: () => { ui.step = Math.min(WIZ - 1, ui.step + 1); render(); window.scrollTo(0, 0); },
   wback: () => { ui.step = Math.max(0, ui.step - 1); render(); window.scrollTo(0, 0); },
@@ -2274,6 +2305,7 @@ document.addEventListener('pointerup', () => {
   if (s.pin && s.at > 88 * 0.6) { A[s.row.dataset.pinA]({ id: s.row.dataset.pinId }); return; }
   const key = s.row.dataset.swipe, open = s.at < -s.W / 2;
   if (ui.swiped !== key || !open) ui.swAsk = null;
+  if (open) tipDone(key.startsWith('plan-') ? 'plaene' : key.startsWith('w-') ? 'verlauf' : 'swipe');
   ui.swiped = open ? key : null; ui.menu = null; render();
 });
 document.addEventListener('pointercancel', () => { if (swS && swS.active) { swS = null; render(); } else swS = null; });
