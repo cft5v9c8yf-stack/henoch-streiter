@@ -284,7 +284,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .ob-where .opt b { font-size: 16px; }
 .ob-where .opt span { font-size: 13px; }
 .ob-where .opt[aria-pressed="true"] b::after { content: none; }
-.ob-links { display: flex; justify-content: center; gap: 24px; }
+.ob-links, .barlinks { display: flex; justify-content: center; gap: 24px; }
 .wrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .wnum b { font: 600 34px/1 var(--sans); font-variant-numeric: tabular-nums; }
 .wnum > span { font: 600 15px var(--sans); color: var(--muted); }
@@ -651,7 +651,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.46';
+const VERSION = 'Vorschau 0.47';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1013,6 +1013,8 @@ function newExercise(exId, plan) {
 function cur() {
   const a = S.active; if (!a) return null;
   if (a.pin) { const s = a.exercises[a.pin.e] && a.exercises[a.pin.e].sets[a.pin.s]; if (s && (a.pin.edit || (!s.done && !s.skipped))) return a.pin; }
+  // An exercise taken out of turn stays until its sets (with its superset) are done; then the order goes on where it was.
+  if (a.stay != null && a.exercises[a.stay]) { const g = groupOfA(a.stay); for (const o of order()) { const x = a.exercises[o.e].sets[o.s]; if (g.includes(o.e) && !x.done && !x.skipped) return o; } }
   for (const o of order()) { const x = a.exercises[o.e].sets[o.s]; if (!x.done && !x.skipped) return o; }
   return null;
 }
@@ -1347,7 +1349,9 @@ function barSatz() {
   if (a.pin && a.pin.edit && s.done) return `<button class="btn big" data-a="saveEdit">Änderung speichern</button><button class="link quiet" data-a="go" data-r="training">Zurück zur Übersicht</button>`;
   const ex = exi(a.exercises[c.e].ex);
   if (s.hold) return `<button class="btn big ghost" data-a="holdStop">Uhr anhalten</button>`;
-  return `<button class="btn big" data-a="doneSet">${ex.type === 'min' ? esc(ex.name) + ' abschließen' : 'Satz abschließen'}</button><button class="link quiet" data-a="skipSet">${ex.type === 'min' ? 'Auslassen' : 'Satz auslassen'}</button>`;
+  // Quietly beside "skip": another exercise first, when a machine is taken; the set itself stays the one thing on the screen.
+  const other = a.exercises.some((E, ei) => ei !== c.e && E.sets.some(x => !x.done && !x.skipped));
+  return `<button class="btn big" data-a="doneSet">${ex.type === 'min' ? esc(ex.name) + ' abschließen' : 'Satz abschließen'}</button><div class="barlinks"><button class="link quiet" data-a="skipSet">${ex.type === 'min' ? 'Auslassen' : 'Satz auslassen'}</button>${other ? '<button class="link quiet" data-a="nextPick">Andere Übung</button>' : ''}</div>`;
 }
 
 function viewPause() {
@@ -1751,6 +1755,13 @@ function sheet() {
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
     <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
+  } else if (ui.sheet === 'nextpick') {
+    // The open exercises, each with its next set: one tap and it is the set now. The one skipped comes again afterwards.
+    const a = S.active, c = cur(), C = a.exercises[c.e];
+    const rows = a.exercises.map((E, ei) => ({ E, ei, si: E.sets.findIndex(x => !x.done && !x.skipped) })).filter(x => x.si >= 0 && x.ei !== c.e);
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Andere Übung vorziehen" data-stop="1"><div class="row"><h2>Andere Übung vorziehen</h2><button class="link" data-a="closeSheet">Schließen</button></div>
+    <div>${rows.map(x => { const ex = exi(x.E.ex); return `<button class="exrow" data-a="nextGo" data-e="${x.ei}" data-s="${x.si}"><span>${esc(ex.name)}</span><span class="g">Satz ${x.si + 1} von ${x.E.sets.length} · ${valText(ex, x.E.sets[x.si])}</span></button>`; }).join('')}</div>
+    ${C.sets.some(x => x.done) ? '' : `<button class="link" style="justify-self:start" data-a="swap" data-e="${c.e}">${esc(exi(C.ex).name)} durch eine andere ersetzen</button>`}</div></div>`;
   } else if (ui.sheet === 'form') {
     const f = ui.form, opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Eigene Übung anlegen" data-stop="1"><div class="row"><h2>Eigene Übung</h2><button class="link" data-a="closeSheet">Abbrechen</button></div>
@@ -1896,7 +1907,7 @@ const A = {
   extra: () => { ui.extra = true; render(); },
   saveEdit: () => { readFocusInputs(); S.active.pin = null; save(); go('training'); toast('Satz geändert'); },
   rmSet: d => { const E = S.active.exercises[+d.e]; for (let i = E.sets.length - 1; i >= 0; i--) if (!E.sets[i].done) { E.sets.splice(i, 1); break; } S.active.pin = null; save(); render(); },
-  rmEx: d => { S.active.exercises.splice(+d.e, 1); const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; ui.ask = null; save(); render(); },
+  rmEx: d => { S.active.exercises.splice(+d.e, 1); const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; S.active.stay = null; ui.ask = null; save(); render(); },
   testSound: () => { primeAudio(); setTimeout(() => chime(true), 60); },
   copyMail: () => copyMail('Adresse kopiert'),
   // The embedded preview may not hand a mailto link to the mail program; then the address goes to the clipboard.
@@ -1998,7 +2009,9 @@ const A = {
   // Stopped early: the seconds held so far are entered; during the seconds to get ready nothing changes.
   holdStop: () => { const c = cur(), s = c && S.active.exercises[c.e].sets[c.s], h = s && s.hold; if (!h) return; const held = Math.floor((Date.now() - h.at) / 1000); if (held > 0) { s.reps = Math.min(h.secs, held); s.manual = true; } delete s.hold; save(); render(); },
   skipSet: () => { const a = S.active, c = cur(); a.exercises[c.e].sets[c.s].skipped = true; a.pin = null; save(); go(cur() ? 'satz' : 'abschluss'); },
-  pin: d => { const s = S.active.exercises[+d.e].sets[+d.s]; s.skipped = false; S.active.pin = { e: +d.e, s: +d.s, edit: s.done }; S.rest = null; save(); go('satz'); },
+  nextPick: () => { ui.sheet = 'nextpick'; sheet(); },
+  nextGo: d => { ui.sheet = null; sheet(); A.pin({ e: d.e, s: d.s }); },
+  pin: d => { const s = S.active.exercises[+d.e].sets[+d.s]; s.skipped = false; S.active.pin = { e: +d.e, s: +d.s, edit: s.done }; if (!s.done) S.active.stay = +d.e; S.rest = null; save(); go('satz'); },
   addSet: d => { const E = S.active.exercises[+d.e], l = E.sets[E.sets.length - 1]; E.sets.push({ kg: l ? l.kg : 0, reps: l ? l.reps : 8, prev: '', done: false, skipped: false }); save(); render(); },
   openPicker: d => { ui.added = 0; ui.pickFor = d && d.for === 'plan' ? 'plan' : 'training'; ui.sheet = 'picker'; ui.pq = ''; ui.pg = 'Alle'; sheet(); },
   pgroup: d => { ui.pg = d.g; document.querySelectorAll('[data-a=pgroup]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === ui.pg)); const l = $('#plist'); l.innerHTML = exResults(ui.pg, ui.pq, 'pick'); l.scrollTop = 0; },

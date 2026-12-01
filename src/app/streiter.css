@@ -280,7 +280,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .ob-where .opt b { font-size: 16px; }
 .ob-where .opt span { font-size: 13px; }
 .ob-where .opt[aria-pressed="true"] b::after { content: none; }
-.ob-links { display: flex; justify-content: center; gap: 24px; }
+.ob-links, .barlinks { display: flex; justify-content: center; gap: 24px; }
 .wrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .wnum b { font: 600 34px/1 var(--sans); font-variant-numeric: tabular-nums; }
 .wnum > span { font: 600 15px var(--sans); color: var(--muted); }
