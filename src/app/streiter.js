@@ -542,7 +542,7 @@ const tctl = (over = true) => `<span class="tctl">${over ? '<button class="link"
 function quitBlock() {
   if (ui.ask !== 'tquit') return '';
   const n = doneSets().length, end = route === 'abschluss';
-  return n ? `<div class="confirm"><span>Training abbrechen? ${pl(n, 'Satz ist', 'Sätze sind')} erledigt.</span>${end ? '' : '<button class="btn small ghost" data-a="go" data-r="abschluss">Zum Abschluss</button>'}<button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
+  return n ? `<div class="confirm"><span>Training abbrechen? ${pl(n, 'Satz ist', 'Sätze sind')} erledigt.</span>${end ? '' : '<button class="btn small ghost" data-a="go" data-r="abschluss">Training beenden</button>'}<button class="btn small ghost" data-a="discardYes">Verwerfen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`
     : `<div class="confirm"><span>Training abbrechen? Es ist noch kein Satz erledigt.</span><button class="btn small ghost" data-a="endEmpty">Ja, abbrechen</button><button class="btn small ghost" data-a="ask" data-k="">Weiter trainieren</button></div>`;
 }
 function topline() {
@@ -1012,6 +1012,39 @@ function viewTraining() {
   ${anyDone ? '<button class="btn ghost" data-a="go" data-r="abschluss">Training jetzt abschließen</button>' : ''}`;
 }
 
+// Strong asks the same at the end: what of today should go into the plan? Changes made on purpose (swapped, added,
+// removed, sets added or taken away) are proposed; what was only not done this time is offered, not proposed (rule 3).
+function planDiff(a) {
+  const p = a.mapped && a.planId && planById(a.planId); if (!p) return [];
+  const out = [], seen = new Set();
+  a.exercises.forEach((E, ei) => {
+    const done = E.sets.filter(x => x.done).length, name = exi(E.ex).name;
+    if (E.from == null) { if (done) out.push({ text: `${name} neu im Plan`, on: true, add: ei }); return; }
+    const old = p.items[E.from]; if (!old) return; seen.add(E.from);
+    if (!done) { out.push({ text: `${name}: diesmal nicht gemacht. Aus dem Plan nehmen`, on: false, f: E.from, del: true }); return; }
+    if (E.ex !== old.ex) out.push({ text: `${name} statt ${exi(old.ex).name}`, on: true, f: E.from, ex: E.ex });
+    if (E.sets.length !== old.sets) out.push({ text: `${name}: ${pl(E.sets.length, 'Satz', 'Sätze')} statt ${old.sets}`, on: true, f: E.from, n: E.sets.length });
+    else if (done < old.sets) out.push({ text: `${name}: ${done} von ${old.sets} Sätzen gemacht. Auf ${pl(done, 'Satz', 'Sätze')} kürzen`, on: false, f: E.from, n: done });
+  });
+  p.items.forEach((it, k) => { if (!seen.has(k)) out.push({ text: `${exi(it.ex).name} aus dem Plan nehmen`, on: true, f: k, del: true }); });
+  return out;
+}
+function applyPlanDiff(a, changes) {
+  const p = planById(a.planId); if (!p) return;
+  const items = p.items.map(i => ({ ...i })), del = new Set(), after = {};
+  changes.forEach(c => {
+    if (c.del) del.add(c.f);
+    if (c.ex) items[c.f].ex = c.ex;
+    if (c.n != null) { const it = items[c.f]; it.sets = c.n; if (it.repsBy) { it.repsBy = Array.from({ length: c.n }, (_, i) => repsAt(it, Math.min(i, it.repsBy.length - 1))); if (sameReps(it.repsBy)) { it.reps = it.repsBy[0]; delete it.repsBy; } } }
+    if (c.add != null) {
+      // a new exercise goes in after the planned one it followed in the training
+      const E = a.exercises[c.add], d = E.sets.filter(x => x.done), r = d.map(x => Math.round(num(x.reps)));
+      const prev = a.exercises.slice(0, c.add).reverse().find(x => x.from != null), k = prev ? prev.from : -1;
+      (after[k] = after[k] || []).push({ ex: E.ex, sets: E.sets.length, reps: r[r.length - 1], kg: num(d[d.length - 1].kg), rest: E.rest });
+    }
+  });
+  p.items = [...(after[-1] || []), ...items.flatMap((it, k) => [...(del.has(k) ? [] : [it]), ...(after[k] || [])])];
+}
 function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)) }))); }
 function stats(sets, start, end) {
   const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
@@ -1379,6 +1412,12 @@ function sheet() {
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
     <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
+  } else if (ui.sheet === 'planupd') {
+    const p = planById(S.active.planId);
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Plan anpassen" data-stop="1"><h2>Plan anpassen?</h2>
+    <p class="sans muted small">Heute war einiges anders als im Plan „${esc(p ? p.name : S.active.plan)}“. Was davon soll in den Plan?</p>
+    <div class="pu" style="display:grid;gap:12px">${ui.pu.map((c, i) => `<label class="check sans"><input type="checkbox" data-in="pu" data-i="${i}" ${c.on ? 'checked' : ''}> ${esc(c.text)}</label>`).join('')}</div>
+    <button class="btn" data-a="finishUpd">Plan anpassen und abschließen</button><button class="btn ghost" data-a="finishKeep">Plan so lassen</button></div></div>`;
   } else if (ui.sheet === 'nextpick') {
     // The open exercises, each with its next set: one tap and it is the set now. The one skipped comes again afterwards.
     const a = S.active, c = cur(), C = a.exercises[c.e];
@@ -1495,7 +1534,7 @@ function chime(force, notes = [[880, 0], [1175, 0.24]]) {
 let lock = null;
 async function wake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 function start(planName, items, planId) {
-  S.active = { plan: planName, planId: planId || null, start: Date.now(), note: '', pin: null, exercises: items.map(i => newExercise(i.ex, i)) };
+  S.active = { plan: planName, planId: planId || null, mapped: !!planId, start: Date.now(), note: '', pin: null, exercises: items.map((i, k) => planId ? { ...newExercise(i.ex, i), from: k } : newExercise(i.ex, i)) };
   S.rest = null; save(); wake(); primeAudio();
   if (!items.length) { go('training'); ui.sheet = 'picker'; ui.pickFor = 'training'; ui.pq = ''; ui.pg = 'Alle'; sheet(); return; }
   go(S.settings.before ? 'vor' : 'satz');
@@ -1642,7 +1681,7 @@ const A = {
   egroup: d => { ui.eg = d.g; document.querySelectorAll('[data-a=egroup]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === ui.eg)); $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); },
   swap: d => { const E = S.active.exercises[+d.e]; ui.swapE = +d.e; ui.pickFor = 'swap'; ui.sheet = 'picker'; ui.pq = ''; ui.pg = TILES.includes(exi(E.ex).group) ? exi(E.ex).group : 'Alle'; ui.added = 0; sheet(); },
   pick: d => {
-    if (ui.pickFor === 'swap' && S.active) { const E = S.active.exercises[ui.swapE], n = newExercise(d.id, { sets: E.sets.length, reps: E.sets[0] ? E.sets[0].reps : 8, kg: 0, rest: E.rest }); n.link = E.link; n.sets.forEach(x => { x.target = E.sets[0] ? E.sets[0].target : null; }); S.active.exercises[ui.swapE] = n; S.active.pin = null; ui.sheet = null; save(); sheet(); render(); toast(`Getauscht: ${exi(d.id).name}`); return; }
+    if (ui.pickFor === 'swap' && S.active) { const E = S.active.exercises[ui.swapE], n = newExercise(d.id, { sets: E.sets.length, reps: E.sets[0] ? E.sets[0].reps : 8, kg: 0, rest: E.rest }); n.link = E.link; if (E.from != null) n.from = E.from; n.sets.forEach(x => { x.target = E.sets[0] ? E.sets[0].target : null; }); S.active.exercises[ui.swapE] = n; S.active.pin = null; ui.sheet = null; save(); sheet(); render(); toast(`Getauscht: ${exi(d.id).name}`); return; }
     if (ui.pickFor === 'wgoal' && ui.wiz) { const x = { ex: d.id, target: '' }; if (ui.wzsSlot >= 0) ui.wiz.str[ui.wzsSlot] = x; else ui.wiz.str.push(x); ui.sheet = null; sheet(); render(); return; }
     if (ui.pickFor === 'goal' && ui.gdraft) { const g = ui.gdraft[ui.goalSlot]; g.ex = d.id; g.target = undefined; ui.sheet = null; sheet(); render(); return; }
     if (ui.pickFor === 'plan' && ui.draft) {
@@ -1673,11 +1712,19 @@ const A = {
   endEmpty: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training beendet, ohne Eintrag'); },
   discardYes: () => { S.active = null; S.rest = null; save(); ui.ask = null; go('heute'); toast('Training verworfen'); },
   finish: () => {
+    const a = S.active; if (!doneSets().length) return;
+    const diff = planDiff(a);
+    if (diff.length) { ui.pu = diff; ui.sheet = 'planupd'; sheet(); return; }
+    A.finishNow();
+  },
+  finishKeep: () => { ui.pu = null; ui.sheet = null; sheet(); A.finishNow(); },
+  finishUpd: () => { const acc = (ui.pu || []).filter(c => c.on); if (acc.length) applyPlanDiff(S.active, acc); ui.pu = null; ui.sheet = null; sheet(); A.finishNow(acc.length ? 'Training abgeschlossen, Plan angepasst' : ''); },
+  finishNow: msg => {
     const a = S.active, sets = doneSets(); if (!sets.length) return;
     S.workouts.push({ id: 'w' + Date.now(), plan: a.plan, planId: a.planId || null, start: a.start, end: Date.now(), ...(a.pausedMs ? { pause: a.pausedMs } : {}), sets, note: (a.note || '').trim() });
     if (a.asPlan) S.plans.push({ id: 'p' + Date.now(), name: (a.planName || '').trim() || 'Mein Plan ' + (S.plans.length + 1), days: [], items: a.exercises.filter(E => E.sets.some(s => s.done)).map(E => { const d = E.sets.filter(s => s.done), l = d[d.length - 1], r = d.map(s => Math.round(num(s.reps))); return { ex: E.ex, sets: d.length, reps: Math.round(num(l.reps)), ...(sameReps(r) ? {} : { repsBy: r }), kg: num(l.kg), rest: E.rest }; }) });
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
-    go('heute'); toast(a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen');
+    go('heute'); toast(msg || (a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen'));
   },
   vtab: d => { ui.vtab = d.k; render(); },
   trainingsTab: () => { ui.vtab = 'trainings'; go('verlauf'); },
@@ -1818,6 +1865,7 @@ document.addEventListener('input', ev => {
   else if (k === 'wz') ui.wiz[t.dataset.k] = t.value;
   else if (k === 'wzs') ui.wiz.str[+t.dataset.i].target = t.value;
   else if (k === 'note') { S.active.note = t.value; save(); }
+  else if (k === 'pu') ui.pu[+t.dataset.i].on = t.checked;
   else if (k === 'asplan') { S.active.asPlan = t.checked; save(); render(); }
   else if (k === 'asplanname') { S.active.planName = t.value; save(); }
   else if (k === 'pname') ui.draft.name = t.value;
@@ -1835,7 +1883,7 @@ document.addEventListener('input', ev => {
   else if (k === 'xfile') { const f = t.files && t.files[0]; if (f) f.text().then(x => { $('#xfer').value = x; $('#xerr').textContent = ''; }); }
   else if (k === 'caltime') { if (/^\d{2}:\d{2}$/.test(t.value)) { S.settings.calTime = t.value; save(); } }
 });
-document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel') t.dispatchEvent(new Event('input', { bubbles: true })); });
+document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel' || k === 'pu') t.dispatchEvent(new Event('input', { bubbles: true })); });
 document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches('input:not([type=checkbox]), textarea, select')) document.documentElement.classList.add('is-typing'); });
 document.addEventListener('focusout', () => setTimeout(() => { const t = document.activeElement; if (!(t && t.matches && t.matches('input:not([type=checkbox]), textarea, select'))) document.documentElement.classList.remove('is-typing'); }, 60));
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
