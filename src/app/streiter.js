@@ -7,16 +7,26 @@ import { verseOfDay } from '../domain/weeklyVerse';
 /* ---------- Übungen ---------- */
 // Art: gew = Gewicht × Wiederholungen, koerper = Wiederholungen (+ Zusatzgewicht), zeit = Sekunden, min = Minuten
 const GROUPS = ['Beine', 'Brust', 'Rücken', 'Schultern', 'Arme', 'Rumpf', 'Ganzkörper', 'Ausdauer'];
-const GEARS = ['Langhantel', 'Kurzhanteln', 'Kettlebell', 'SZ-Stange', 'Kabelzug', 'Maschine', 'Körpergewicht', 'Sonstiges'];
+const GEARS = ['Langhantel', 'Kurzhanteln', 'Kettlebell', 'Landmine', 'SZ-Stange', 'Kabelzug', 'Maschine', 'Körpergewicht', 'Sonstiges'];
 const TYPES = { gew: 'Gewicht × Wiederholungen', koerper: 'Körpergewicht × Wiederholungen', zeit: 'Zeit in Sekunden', min: 'Dauer in Minuten' };
 const RAW = `
 kniebeuge|Kniebeuge|Beine|Langhantel|gew
 |Frontkniebeuge|Beine|Langhantel|gew
+|Pausenkniebeuge|Beine|Langhantel|gew
+|Box-Kniebeuge|Beine|Langhantel|gew
+|Zercher-Kniebeuge|Beine|Langhantel|gew
+|Überkopfkniebeuge|Beine|Langhantel|gew
 kreuzheben|Kreuzheben|Beine|Langhantel|gew
 rkh|Rumänisches Kreuzheben|Beine|Langhantel|gew
 |Sumo-Kreuzheben|Beine|Langhantel|gew
 |Hip Thrust|Beine|Langhantel|gew
 |Bulgarische Split-Kniebeuge|Beine|Kurzhanteln|gew
+|Split-Kniebeuge|Beine|Kurzhanteln|gew
+|Sumo-Kniebeuge|Beine|Kurzhanteln|gew
+|Kniebeuge mit erhöhten Fersen|Beine|Kurzhanteln|gew
+|Einbeiniges Rumänisches Kreuzheben|Beine|Kurzhanteln|gew
+|Ausfallschritte rückwärts|Beine|Kurzhanteln|gew
+|Überkreuz-Ausfallschritte|Beine|Kurzhanteln|gew
 ausfall|Ausfallschritte|Beine|Kurzhanteln|gew
 |Ausfallschritte gehend|Beine|Kurzhanteln|gew
 |Goblet-Kniebeuge|Beine|Kettlebell|gew
@@ -24,9 +34,14 @@ ausfall|Ausfallschritte|Beine|Kurzhanteln|gew
 |Kettlebell-Ausfallschritte|Beine|Kettlebell|gew
 |Kettlebell-Frontkniebeuge|Beine|Kettlebell|gew
 |Kettlebell-Einbeinkreuzheben|Beine|Kettlebell|gew
+|Landmine-Kniebeuge|Beine|Landmine|gew
+|Landmine-Ausfallschritte|Beine|Landmine|gew
+|Landmine-Einbeinkreuzheben|Beine|Landmine|gew
 |Step-ups|Beine|Kurzhanteln|gew
 beinpresse|Beinpresse|Beine|Maschine|gew
 |Hackenschmidt-Kniebeuge|Beine|Maschine|gew
+|Kniebeuge an der Multipresse|Beine|Maschine|gew
+|Einbeinige Beinpresse|Beine|Maschine|gew
 |Beinstrecker|Beine|Maschine|gew
 |Beinbeuger liegend|Beine|Maschine|gew
 |Beinbeuger sitzend|Beine|Maschine|gew
@@ -44,6 +59,15 @@ waden|Wadenheben stehend|Beine|Maschine|gew
 |Einbeinige Glute Bridge|Beine|Körpergewicht|koerper
 |Pistol-Kniebeuge|Beine|Körpergewicht|koerper
 |Nordic Curls|Beine|Körpergewicht|koerper
+|Kosaken-Kniebeuge|Beine|Körpergewicht|koerper
+|Skater-Kniebeuge|Beine|Körpergewicht|koerper
+|Einbeinige Kniebeuge auf die Bank|Beine|Körpergewicht|koerper
+|Step-down|Beine|Körpergewicht|koerper
+|Kastensprünge|Beine|Körpergewicht|koerper
+|Standweitsprung|Beine|Körpergewicht|koerper
+|Wechselsprünge im Ausfallschritt|Beine|Körpergewicht|koerper
+|Eisschnellläufer-Sprünge|Beine|Körpergewicht|koerper
+|Einbeinsprünge|Beine|Körpergewicht|koerper
 bank|Bankdrücken|Brust|Langhantel|gew
 |Schrägbankdrücken|Brust|Langhantel|gew
 |Negativbankdrücken|Brust|Langhantel|gew
@@ -59,6 +83,7 @@ liegestuetz|Liegestütze|Brust|Körpergewicht|koerper
 |Liegestütze mit erhöhten Händen|Brust|Körpergewicht|koerper
 |Liegestütze auf den Knien|Brust|Körpergewicht|koerper
 |Kettlebell-Bodendrücken|Brust|Kettlebell|gew
+|Landmine-Brustdrücken|Brust|Landmine|gew
 dips|Dips|Brust|Körpergewicht|koerper
 rudern|Rudern vorgebeugt|Rücken|Langhantel|gew
 |Pendlay-Rudern|Rücken|Langhantel|gew
@@ -77,6 +102,7 @@ klimmzug|Klimmzüge|Rücken|Körpergewicht|koerper
 |Negative Klimmzüge|Rücken|Körpergewicht|koerper
 |Y-Heben in Bauchlage|Rücken|Körpergewicht|koerper
 |Kettlebell-Gorilla-Rudern|Rücken|Kettlebell|gew
+|Landmine-Rudern einarmig|Rücken|Landmine|gew
 |Good Mornings|Rücken|Langhantel|gew
 |Rack Pulls|Rücken|Langhantel|gew
 |Shrugs|Rücken|Kurzhanteln|gew
@@ -96,6 +122,7 @@ facepull|Face Pulls|Schultern|Kabelzug|gew
 |Kettlebell-Schulterdrücken|Schultern|Kettlebell|gew
 |Kettlebell-Halo|Schultern|Kettlebell|gew
 |Kettlebell-Hochziehen|Schultern|Kettlebell|gew
+|Landmine-Drücken|Schultern|Landmine|gew
 |Bizepscurls mit Langhantel|Arme|Langhantel|gew
 curls|Bizepscurls|Arme|Kurzhanteln|gew
 hammer|Hammercurls|Arme|Kurzhanteln|gew
@@ -128,6 +155,7 @@ beinheben|Hängendes Beinheben|Rumpf|Körpergewicht|koerper
 |Vogel-Hund|Rumpf|Körpergewicht|koerper
 |Kettlebell-Windmühle|Rumpf|Kettlebell|gew
 |Koffertragen|Rumpf|Kettlebell|zeit
+|Landmine-Rotation|Rumpf|Landmine|gew
 |Kettlebell-Swing|Ganzkörper|Kettlebell|gew
 |Türkisches Aufstehen|Ganzkörper|Kettlebell|gew
 |Kettlebell-Umsetzen|Ganzkörper|Kettlebell|gew
@@ -135,6 +163,8 @@ beinheben|Hängendes Beinheben|Rumpf|Körpergewicht|koerper
 |Kettlebell-Swing einarmig|Ganzkörper|Kettlebell|gew
 |Kettlebell-Reißen|Ganzkörper|Kettlebell|gew
 |Kettlebell-Thruster|Ganzkörper|Kettlebell|gew
+|Landmine-Thruster|Ganzkörper|Landmine|gew
+|Umsetzen aus dem Hang|Ganzkörper|Langhantel|gew
 |Thruster|Ganzkörper|Langhantel|gew
 |Umsetzen|Ganzkörper|Langhantel|gew
 |Reißen|Ganzkörper|Langhantel|gew
@@ -301,6 +331,36 @@ const HOW = {
   baerengang: ['Vierfüßlerstand, die Knie wenige Zentimeter über dem Boden.', 'Mit kleinen Schritten vorwärts gehen, Hand und gegenüberliegender Fuß zugleich.', 'Der Rücken bleibt flach; die angegebene Zeit lang.'],
   raupe: ['Aus dem Stand nach vorn beugen, die Hände zum Boden.', 'Mit den Händen nach vorn laufen bis in den Liegestütz.', 'Mit den Händen zurück zu den Füßen und aufrichten.'],
   'hohe-knie': ['Aufrecht stehen, die Arme angewinkelt.', 'Auf der Stelle laufen und die Knie abwechselnd bis etwa auf Hüfthöhe heben.', 'Locker in den Fußballen bleiben, die angegebene Zeit lang.'],
+  pausenkniebeuge: ['Wie die Kniebeuge, die Stange auf dem oberen Rücken.', 'Unten zwei Sekunden halten, ohne die Spannung zu verlieren.', 'Aus der Ruhe kräftig hochdrücken.'],
+  'box-kniebeuge': ['Eine Bank oder Box hinter dir, etwa auf Kniehöhe, die Stange auf dem oberen Rücken.', 'Weit nach hinten sitzen, bis das Gesäß die Box kurz berührt.', 'Ohne Schaukeln aufstehen.'],
+  'zercher-kniebeuge': ['Die Stange in den Ellenbeugen vor dem Körper, die Hände vor der Brust.', 'Aufrecht nach unten sitzen, die Ellbogen bleiben zwischen den Knien.', 'Über die ganze Fußsohle hochdrücken.'],
+  ueberkopfkniebeuge: ['Die Stange mit breitem Griff gestreckt über dem Kopf, die Schulterblätter fest.', 'Langsam nach unten sitzen, die Stange bleibt über der Fußmitte.', 'Aufrecht hochdrücken; mit leichtem Gewicht beginnen.'],
+  'split-kniebeuge': ['Ein großer Schritt, die hintere Ferse hoch, die Kurzhanteln seitlich.', 'Gerade nach unten sinken, bis das hintere Knie fast den Boden berührt.', 'Hochdrücken, ohne die Füße zu bewegen; je Seite die gleiche Zahl.'],
+  'sumo-kniebeuge': ['Breiter Stand, die Zehen nach außen, die Kurzhantel hängt zwischen den Beinen.', 'Gerade nach unten sitzen, die Knie zeigen über die Zehen.', 'Hochdrücken und oben die Hüfte strecken.'],
+  'kniebeuge-mit-erhoehten-fersen': ['Die Fersen auf einer Hantelscheibe oder einem Keil, die Kurzhanteln seitlich oder vor der Brust.', 'Aufrecht und tief nach unten sitzen, die Knie wandern nach vorn.', 'Über die ganze Fußsohle hochdrücken.'],
+  'einbeiniges-rumaenisches-kreuzheben': ['Auf einem Bein stehen, die Kurzhantel in der Hand der Gegenseite.', 'Die Hüfte nach hinten, der Oberkörper kippt nach vorn, das freie Bein geht gestreckt nach hinten.', 'Mit geradem Rücken aufrichten; je Seite die gleiche Zahl.'],
+  'ausfallschritte-rueckwaerts': ['Aufrecht stehen, die Kurzhanteln seitlich.', 'Einen großen Schritt nach hinten, das hintere Knie fast bis zum Boden.', 'Über den vorderen Fuß zurück in den Stand; die Seiten abwechseln.'],
+  'ueberkreuz-ausfallschritte': ['Aufrecht stehen, die Kurzhanteln seitlich.', 'Ein Bein schräg hinter das andere setzen und tief sinken, wie bei einem Knicks.', 'Zurück in den Stand; die Seiten abwechseln.'],
+  'kniebeuge-an-der-multipresse': ['Die Stange der Multipresse auf dem oberen Rücken, die Füße etwas vor dem Körper.', 'Nach unten sitzen, bis die Oberschenkel etwa waagerecht sind.', 'Hochdrücken und oben die Stange wieder einhaken.'],
+  'einbeinige-beinpresse': ['Ein Fuß mittig auf der Platte, das andere Bein ruht.', 'Die Platte kontrolliert herablassen, das Knie zeigt über den Fuß.', 'Hochdrücken, ohne das Knie ganz durchzustrecken; je Seite die gleiche Zahl.'],
+  'kosaken-kniebeuge': ['Sehr breiter Stand, die Zehen leicht nach außen.', 'Seitlich in ein Bein sitzen, das andere bleibt gestreckt, seine Zehen zeigen nach oben.', 'Zurück zur Mitte und zur anderen Seite; jede Seite zählt einmal.'],
+  'skater-kniebeuge': ['Auf einem Bein stehen, das andere Knie gebeugt nach hinten, die Arme nach vorn.', 'Langsam nach unten, bis das hintere Knie fast den Boden berührt.', 'Über das Standbein hochdrücken; je Seite die gleiche Zahl.'],
+  'einbeinige-kniebeuge-auf-die-bank': ['Vor einer Bank auf einem Bein stehen, das andere Bein gestreckt nach vorn.', 'Langsam nach hinten setzen, bis das Gesäß die Bank berührt.', 'Ohne Schwung aufstehen; je Seite die gleiche Zahl.'],
+  'step-down': ['Auf einer Stufe auf einem Bein stehen, das andere hängt seitlich frei.', 'Das Standbein beugen und die freie Ferse langsam zum Boden senken; das Knie bleibt über dem Fuß.', 'Wieder hochdrücken; je Seite die gleiche Zahl.'],
+  kastenspruenge: ['Vor einer stabilen Box stehen, die Füße hüftbreit.', 'Mit Armschwung auf die Box springen und weich landen.', 'Oben aufrichten, dann hinuntersteigen, nicht springen.'],
+  standweitsprung: ['Füße hüftbreit, die Arme nach hinten schwingen, in die Hocke gehen.', 'Mit den Armen nach vorn so weit wie möglich abspringen.', 'Weich auf beiden Füßen landen und kurz halten.'],
+  'wechselspruenge-im-ausfallschritt': ['Im Ausfallschritt beginnen, das hintere Knie nah am Boden.', 'Nach oben abspringen und in der Luft die Beine wechseln.', 'Weich im Ausfallschritt landen; jede Landung zählt einmal.'],
+  'eisschnelllaeufer-spruenge': ['Auf einem Bein stehen, leicht gebeugt.', 'Seitlich auf das andere Bein springen, das freie Bein schwingt hinter dem Standbein vorbei.', 'Weich landen, kurz halten, dann zurück; jede Landung zählt einmal.'],
+  einbeinspruenge: ['Auf einem Bein stehen, das Knie leicht gebeugt.', 'Kurz und federnd nach vorn oder auf der Stelle springen.', 'Weich auf demselben Bein landen; je Seite die gleiche Zahl.'],
+  'landmine-kniebeuge': ['Das Ende der Stange mit beiden Händen vor der Brust halten, die Füße schulterbreit.', 'Aufrecht nach unten sitzen, die Stange bleibt nah an der Brust.', 'Über die ganze Fußsohle hochdrücken.'],
+  'landmine-ausfallschritte': ['Das Ende der Stange vor der Brust, aufrecht stehen.', 'Einen großen Schritt nach hinten, das hintere Knie fast bis zum Boden.', 'Über den vorderen Fuß zurück; die Seiten abwechseln.'],
+  'landmine-einbeinkreuzheben': ['Seitlich neben der Stange auf einem Bein stehen, das Ende in der Hand der Gegenseite.', 'Die Hüfte nach hinten, das freie Bein geht gestreckt nach hinten, der Rücken bleibt gerade.', 'Aufrichten; je Seite die gleiche Zahl.'],
+  'landmine-brustdruecken': ['Das Ende der Stange mit beiden Händen vor der Brust, leicht nach vorn geneigt.', 'Mit beiden Armen nach vorn oben drücken.', 'Langsam zurück zur Brust.'],
+  'landmine-rudern-einarmig': ['Seitlich zur Stange stehen, das Ende in einer Hand, die andere stützt sich auf das Knie.', 'Den Ellbogen nach hinten oben ziehen, bis die Hand an der Hüfte ist.', 'Langsam ablassen; je Seite die gleiche Zahl.'],
+  'landmine-druecken': ['Das Ende der Stange mit einer Hand vor der Schulter, versetzter Stand.', 'Schräg nach vorn oben drücken, bis der Arm gestreckt ist.', 'Kontrolliert zurück vor die Schulter; je Seite die gleiche Zahl.'],
+  'landmine-rotation': ['Das Ende der Stange mit gestreckten Armen vor der Brust, die Füße schulterbreit.', 'Die Stange in einem Bogen zur einen Hüfte führen, die Füße drehen mit.', 'Über oben zur anderen Seite; jede Seite zählt einmal.'],
+  'landmine-thruster': ['Das Ende der Stange vor der Brust, die Füße schulterbreit.', 'In die Kniebeuge sitzen.', 'Kräftig hochdrücken und die Stange in einem Zug nach vorn oben stoßen.'],
+  'umsetzen-aus-dem-hang': ['Die Stange schulterbreit gegriffen, über den Knien hängend, der Rücken gerade.', 'Kräftig aus Hüfte und Beinen strecken und die Stange nah am Körper hochziehen.', 'Unter die Stange tauchen und sie vorn auf den Schultern fangen.'],
 };
 const howList = id => HOW[id] ? `<ol class="sans small" style="margin:0;padding-left:1.2em;display:grid;gap:4px">${HOW[id].map(t => `<li>${t}</li>`).join('')}</ol><p class="note">Im Zweifel leichter beginnen. Schmerz ist ein Grund aufzuhören.</p>` : '';
 const DEFAULT_PLANS = [
