@@ -22,6 +22,8 @@ ausfall|Ausfallschritte|Beine|Kurzhanteln|gew
 |Goblet-Kniebeuge|Beine|Kettlebell|gew
 |Kettlebell-Kreuzheben|Beine|Kettlebell|gew
 |Kettlebell-Ausfallschritte|Beine|Kettlebell|gew
+|Kettlebell-Frontkniebeuge|Beine|Kettlebell|gew
+|Kettlebell-Einbeinkreuzheben|Beine|Kettlebell|gew
 |Step-ups|Beine|Kurzhanteln|gew
 beinpresse|Beinpresse|Beine|Maschine|gew
 |Hackenschmidt-Kniebeuge|Beine|Maschine|gew
@@ -36,6 +38,10 @@ waden|Wadenheben stehend|Beine|Maschine|gew
 |Kniebeuge mit Körpergewicht|Beine|Körpergewicht|koerper
 |Ausfallschritte mit Körpergewicht|Beine|Körpergewicht|koerper
 |Wandsitzen|Beine|Körpergewicht|zeit
+|Sprungkniebeuge|Beine|Körpergewicht|koerper
+|Wadenheben mit Körpergewicht|Beine|Körpergewicht|koerper
+|Seitliche Ausfallschritte|Beine|Körpergewicht|koerper
+|Einbeinige Glute Bridge|Beine|Körpergewicht|koerper
 |Pistol-Kniebeuge|Beine|Körpergewicht|koerper
 |Nordic Curls|Beine|Körpergewicht|koerper
 bank|Bankdrücken|Brust|Langhantel|gew
@@ -49,6 +55,10 @@ schraeg|Schrägbankdrücken mit Kurzhanteln|Brust|Kurzhanteln|gew
 |Brustpresse|Brust|Maschine|gew
 |Kabelzug-Crossover|Brust|Kabelzug|gew
 liegestuetz|Liegestütze|Brust|Körpergewicht|koerper
+|Breite Liegestütze|Brust|Körpergewicht|koerper
+|Liegestütze mit erhöhten Händen|Brust|Körpergewicht|koerper
+|Liegestütze auf den Knien|Brust|Körpergewicht|koerper
+|Kettlebell-Bodendrücken|Brust|Kettlebell|gew
 dips|Dips|Brust|Körpergewicht|koerper
 rudern|Rudern vorgebeugt|Rücken|Langhantel|gew
 |Pendlay-Rudern|Rücken|Langhantel|gew
@@ -64,6 +74,9 @@ klimmzug|Klimmzüge|Rücken|Körpergewicht|koerper
 |Rückenstrecker|Rücken|Körpergewicht|koerper
 |Kettlebell-Rudern|Rücken|Kettlebell|gew
 |Superman|Rücken|Körpergewicht|zeit
+|Negative Klimmzüge|Rücken|Körpergewicht|koerper
+|Y-Heben in Bauchlage|Rücken|Körpergewicht|koerper
+|Kettlebell-Gorilla-Rudern|Rücken|Kettlebell|gew
 |Good Mornings|Rücken|Langhantel|gew
 |Rack Pulls|Rücken|Langhantel|gew
 |Shrugs|Rücken|Kurzhanteln|gew
@@ -82,6 +95,7 @@ facepull|Face Pulls|Schultern|Kabelzug|gew
 |Schulter-Liegestütze|Schultern|Körpergewicht|koerper
 |Kettlebell-Schulterdrücken|Schultern|Kettlebell|gew
 |Kettlebell-Halo|Schultern|Kettlebell|gew
+|Kettlebell-Hochziehen|Schultern|Kettlebell|gew
 |Bizepscurls mit Langhantel|Arme|Langhantel|gew
 curls|Bizepscurls|Arme|Kurzhanteln|gew
 hammer|Hammercurls|Arme|Kurzhanteln|gew
@@ -94,6 +108,8 @@ trizeps|Trizepsdrücken|Arme|Kabelzug|gew
 |Kickbacks|Arme|Kurzhanteln|gew
 |Dips an der Bank|Arme|Körpergewicht|koerper
 |Enge Liegestütze|Arme|Körpergewicht|koerper
+|Kettlebell-Curl|Arme|Kettlebell|gew
+|Kettlebell-Trizepsdrücken über Kopf|Arme|Kettlebell|gew
 |Unterarmcurls|Arme|Kurzhanteln|gew
 plank|Unterarmstütz|Rumpf|Körpergewicht|zeit
 |Seitstütz|Rumpf|Körpergewicht|zeit
@@ -107,16 +123,26 @@ beinheben|Hängendes Beinheben|Rumpf|Körpergewicht|koerper
 |Pallof Press|Rumpf|Kabelzug|gew
 |Dead Bug|Rumpf|Körpergewicht|koerper
 |Bergsteiger|Rumpf|Körpergewicht|zeit
+|Fahrrad-Crunches|Rumpf|Körpergewicht|koerper
+|Schulterberührer im Stütz|Rumpf|Körpergewicht|koerper
+|Vogel-Hund|Rumpf|Körpergewicht|koerper
+|Kettlebell-Windmühle|Rumpf|Kettlebell|gew
+|Koffertragen|Rumpf|Kettlebell|zeit
 |Kettlebell-Swing|Ganzkörper|Kettlebell|gew
 |Türkisches Aufstehen|Ganzkörper|Kettlebell|gew
 |Kettlebell-Umsetzen|Ganzkörper|Kettlebell|gew
 |Farmers Walk|Ganzkörper|Kettlebell|zeit
+|Kettlebell-Swing einarmig|Ganzkörper|Kettlebell|gew
+|Kettlebell-Reißen|Ganzkörper|Kettlebell|gew
+|Kettlebell-Thruster|Ganzkörper|Kettlebell|gew
 |Thruster|Ganzkörper|Langhantel|gew
 |Umsetzen|Ganzkörper|Langhantel|gew
 |Reißen|Ganzkörper|Langhantel|gew
 tragen|Bauernlauf|Ganzkörper|Kurzhanteln|zeit
 |Schlitten schieben|Ganzkörper|Sonstiges|zeit
 |Burpees|Ganzkörper|Körpergewicht|koerper
+|Bärengang|Ganzkörper|Körpergewicht|zeit
+|Raupe|Ganzkörper|Körpergewicht|koerper
 |Medizinball-Würfe|Ganzkörper|Sonstiges|koerper
 |Laufen|Ausdauer|Sonstiges|min
 |Gehen|Ausdauer|Sonstiges|min
@@ -125,6 +151,7 @@ tragen|Bauernlauf|Ganzkörper|Kurzhanteln|zeit
 |Schwimmen|Ausdauer|Sonstiges|min
 |Treppensteigen|Ausdauer|Maschine|min
 |Hampelmann|Ausdauer|Körpergewicht|zeit
+|Hohe Knie|Ausdauer|Körpergewicht|zeit
 |Seilspringen|Ausdauer|Sonstiges|zeit`;
 const slug = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const EX = RAW.trim().split('\n').map(l => { const [id, name, group, gear, type] = l.split('|'); return { id: id || slug(name), name, group, gear, type }; });
@@ -247,6 +274,33 @@ const HOW = {
   'kettlebell-umsetzen': ['Die Kettlebell zwischen den Beinen nach hinten schwingen, wie beim Swing.', 'Mit der Hüfte nach vorn bringen und eng am Körper vor die Schulter führen.', 'Weich in der Ablage landen, dann zurück in den Schwung; je Seite die gleiche Zahl.'],
   'farmers-walk': ['In jeder Hand eine Kettlebell, aufrecht stehen, die Schultern nach hinten unten.', 'Mit ruhigen, kurzen Schritten gehen, der Rumpf bleibt fest.', 'Die angegebene Zeit gehen, dann die Kettlebells kontrolliert absetzen.'],
   hampelmann: ['Aufrecht stehen, die Füße zusammen, die Arme seitlich.', 'Springend die Beine öffnen und die Arme über den Kopf führen.', 'Zurückspringen und gleichmäßig weitermachen, die angegebene Zeit lang.'],
+  'kettlebell-frontkniebeuge': ['Die Kettlebell vor der Schulter in der Ablage halten, oder zwei, je eine pro Seite.', 'Aufrecht nach unten sitzen, die Ellbogen bleiben nah am Körper.', 'Über die ganze Fußsohle hochdrücken; einarmig je Seite die gleiche Zahl.'],
+  'kettlebell-einbeinkreuzheben': ['Auf einem Bein stehen, die Kettlebell in der Hand der Gegenseite.', 'Die Hüfte nach hinten, der Oberkörper kippt nach vorn, das freie Bein geht gestreckt nach hinten.', 'Mit geradem Rücken aufrichten; je Seite die gleiche Zahl.'],
+  sprungkniebeuge: ['Füße schulterbreit, in die Kniebeuge sitzen.', 'Kräftig nach oben abspringen, die Arme schwingen mit.', 'Weich landen und direkt in die nächste Kniebeuge gehen.'],
+  'wadenheben-mit-koerpergewicht': ['Mit den Fußballen auf einer Stufe stehen, eine Hand hält sich fest.', 'Die Fersen langsam ganz nach oben drücken.', 'Langsam unter die Stufe senken; einbeinig wird es schwerer.'],
+  'seitliche-ausfallschritte': ['Aufrecht stehen, die Füße zusammen.', 'Einen großen Schritt zur Seite, in dieses Bein sitzen, das andere bleibt gestreckt.', 'Zurückdrücken; die Seiten abwechseln.'],
+  'einbeinige-glute-bridge': ['Rückenlage, ein Fuß nah am Gesäß, das andere Bein gestreckt in der Luft.', 'Das Becken anheben, bis Knie, Hüfte und Schultern eine Linie bilden.', 'Langsam ablassen; je Seite die gleiche Zahl.'],
+  'breite-liegestuetze': ['Liegestütz mit den Händen deutlich weiter als schulterbreit.', 'Absenken, bis die Brust fast den Boden berührt.', 'Hochdrücken; der Körper bleibt eine gerade Linie.'],
+  'liegestuetze-mit-erhoehten-haenden': ['Die Hände auf einer Bank, einem Stuhl oder einer Stufe, der Körper gerade.', 'Die Brust zur Kante senken, die Ellbogen schräg nach hinten.', 'Hochdrücken; je niedriger die Kante, desto schwerer.'],
+  'liegestuetze-auf-den-knien': ['Die Knie am Boden, die Hände schulterbreit, von den Knien bis zum Kopf eine Linie.', 'Absenken, bis die Brust fast den Boden berührt.', 'Hochdrücken, die Hüfte bleibt gestreckt.'],
+  'kettlebell-bodendruecken': ['Rückenlage am Boden, die Knie gebeugt, die Kettlebell vor der Schulter.', 'Gerade nach oben drücken, bis der Arm gestreckt ist.', 'Langsam senken, bis der Oberarm den Boden berührt; je Seite die gleiche Zahl.'],
+  'negative-klimmzuege': ['Mit Hilfe eines Hockers oder eines Sprungs in die obere Position, das Kinn über der Stange.', 'So langsam wie möglich nach unten lassen, etwa drei bis fünf Sekunden.', 'Unten loslassen und wieder nach oben steigen.'],
+  'y-heben-in-bauchlage': ['Bauchlage, die Arme schräg nach vorn wie ein Y, die Daumen zeigen nach oben.', 'Arme und Brust etwas anheben, die Schulterblätter nach unten ziehen.', 'Kurz halten und langsam ablegen.'],
+  'kettlebell-gorilla-rudern': ['Breiter Stand, zwei Kettlebells zwischen den Füßen, die Hüfte weit nach hinten, der Rücken gerade.', 'Abwechselnd eine Kettlebell zur Hüfte ziehen, die andere Hand drückt auf ihre Kettlebell.', 'Ruhig im Wechsel; der Oberkörper dreht kaum mit.'],
+  'kettlebell-hochziehen': ['Breiter Stand, die Kettlebell mit beiden Händen vor dir.', 'Aus der Hüfte hochschwingen und mit den Ellbogen voran bis unter das Kinn ziehen.', 'Kontrolliert zurück nach unten.'],
+  'kettlebell-curl': ['Aufrecht stehen, die Kettlebell am Griff oder an den Hörnern.', 'Die Ellbogen am Körper, ohne Schwung hochbeugen.', 'Langsam ablassen.'],
+  'kettlebell-trizepsdruecken-ueber-kopf': ['Die Kettlebell an den Hörnern hinter dem Kopf halten, die Ellbogen zeigen nach oben.', 'Die Arme über dem Kopf strecken, die Ellbogen bleiben eng.', 'Langsam hinter den Kopf zurück.'],
+  'fahrrad-crunches': ['Rückenlage, die Hände locker am Kopf, die Beine angehoben.', 'Den Ellbogen zum gegenüberliegenden Knie führen, das andere Bein streckt sich.', 'Die Seiten ruhig im Wechsel; jede Seite zählt einmal.'],
+  'schulterberuehrer-im-stuetz': ['Liegestützposition, die Füße etwas breiter, der Körper gerade.', 'Mit einer Hand die gegenüberliegende Schulter berühren, die Hüfte bleibt ruhig.', 'Die Hand zurück und die Seite wechseln.'],
+  'vogel-hund': ['Vierfüßlerstand, die Hände unter den Schultern, die Knie unter der Hüfte.', 'Einen Arm und das gegenüberliegende Bein gestreckt anheben, der Rücken bleibt gerade.', 'Kurz halten, zurück und die Seite wechseln.'],
+  'kettlebell-windmuehle': ['Die Kettlebell mit gestrecktem Arm über dem Kopf, die Füße schräg, der Blick zur Kugel.', 'Die Hüfte zur Seite schieben und mit der freien Hand am Bein entlang nach unten gleiten.', 'Langsam aufrichten, der Arm bleibt senkrecht; je Seite die gleiche Zahl.'],
+  koffertragen: ['Eine Kettlebell in einer Hand, aufrecht stehen, ohne zur Seite zu kippen.', 'Mit ruhigen Schritten gehen; Rumpf und Schultern bleiben gerade.', 'Nach der angegebenen Zeit die Hand wechseln.'],
+  'kettlebell-swing-einarmig': ['Wie beim Swing, die Kettlebell aber in einer Hand, die freie Hand locker zur Seite.', 'Zwischen die Beine schwingen und die Hüfte kräftig nach vorn bringen.', 'Die Schulter bleibt unten; je Seite die gleiche Zahl.'],
+  'kettlebell-reissen': ['Zwischen den Beinen nach hinten schwingen wie beim einarmigen Swing.', 'Mit der Hüfte nach vorn und die Kettlebell eng am Körper bis über den Kopf führen; oben locker umgreifen.', 'Über die Schulter zurück in den Schwung; je Seite die gleiche Zahl.'],
+  'kettlebell-thruster': ['Die Kettlebell vor der Brust oder in der Ablage an der Schulter.', 'In die Kniebeuge sitzen.', 'Kräftig hochdrücken und die Kettlebell in einem Zug über den Kopf führen.'],
+  baerengang: ['Vierfüßlerstand, die Knie wenige Zentimeter über dem Boden.', 'Mit kleinen Schritten vorwärts gehen, Hand und gegenüberliegender Fuß zugleich.', 'Der Rücken bleibt flach; die angegebene Zeit lang.'],
+  raupe: ['Aus dem Stand nach vorn beugen, die Hände zum Boden.', 'Mit den Händen nach vorn laufen bis in den Liegestütz.', 'Mit den Händen zurück zu den Füßen und aufrichten.'],
+  'hohe-knie': ['Aufrecht stehen, die Arme angewinkelt.', 'Auf der Stelle laufen und die Knie abwechselnd bis etwa auf Hüfthöhe heben.', 'Locker in den Fußballen bleiben, die angegebene Zeit lang.'],
 };
 const howList = id => HOW[id] ? `<ol class="sans small" style="margin:0;padding-left:1.2em;display:grid;gap:4px">${HOW[id].map(t => `<li>${t}</li>`).join('')}</ol><p class="note">Im Zweifel leichter beginnen. Schmerz ist ein Grund aufzuhören.</p>` : '';
 const DEFAULT_PLANS = [
