@@ -138,6 +138,10 @@ label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 10px 12px; background: var(--gold-soft); border-radius: 12px; font: 14px/1.4 var(--sans); color: var(--ink); }
 .tip .flow-icon { color: var(--icon-gold); margin-top: 1px; }
 .tip .link { grid-column: 2; justify-self: start; padding: 4px 0 0; font-size: 14px; }
+/* A template under "Neuer Plan": its name, beneath it all its exercises. */
+.tplrow { display: grid; gap: 3px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 12px 2px; font-family: var(--sans); color: var(--ink); }
+.tplrow b { font: 600 16px var(--sans); }
+.tplrow span { font-size: 13px; line-height: 1.35; color: var(--muted); }
 /* Reminder to back up: quiet, only about the time. */
 .nudge { display: grid; gap: 10px; }
 .cmp { margin-left: 6px; color: var(--muted); font-weight: 600; }
@@ -295,7 +299,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .ob-lead { margin: -8px 0 0; font: 0.95rem/1.45 var(--sans); color: var(--muted); }
 .ob-nav { display: flex; align-items: center; min-height: 40px; margin: -8px 0 -4px; }
 .ob-nav button { display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; padding: 8px 8px 8px 0; color: var(--muted); font: 600 15px var(--sans); }
-.ob-where { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ob-where { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ob-where .opt { justify-items: center; text-align: center; padding: 14px 6px; }
 .ob-where .opt b { font-size: 16px; }
 .ob-where .opt span { font-size: 13px; }
