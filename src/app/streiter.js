@@ -20,6 +20,10 @@ rkh|Rumänisches Kreuzheben|Beine|Langhantel|gew
 ausfall|Ausfallschritte|Beine|Kurzhanteln|gew
 |Ausfallschritte gehend|Beine|Kurzhanteln|gew
 |Goblet-Kniebeuge|Beine|Kettlebell|gew
+|Kettlebell-Kreuzheben|Beine|Kettlebell|gew
+|Kettlebell-Ausfallschritte|Beine|Kettlebell|gew
+|Kettlebell-Frontkniebeuge|Beine|Kettlebell|gew
+|Kettlebell-Einbeinkreuzheben|Beine|Kettlebell|gew
 |Step-ups|Beine|Kurzhanteln|gew
 beinpresse|Beinpresse|Beine|Maschine|gew
 |Hackenschmidt-Kniebeuge|Beine|Maschine|gew
@@ -31,6 +35,13 @@ waden|Wadenheben stehend|Beine|Maschine|gew
 |Abduktoren|Beine|Maschine|gew
 |Adduktoren|Beine|Maschine|gew
 |Glute Bridge|Beine|Körpergewicht|koerper
+|Kniebeuge mit Körpergewicht|Beine|Körpergewicht|koerper
+|Ausfallschritte mit Körpergewicht|Beine|Körpergewicht|koerper
+|Wandsitzen|Beine|Körpergewicht|zeit
+|Sprungkniebeuge|Beine|Körpergewicht|koerper
+|Wadenheben mit Körpergewicht|Beine|Körpergewicht|koerper
+|Seitliche Ausfallschritte|Beine|Körpergewicht|koerper
+|Einbeinige Glute Bridge|Beine|Körpergewicht|koerper
 |Pistol-Kniebeuge|Beine|Körpergewicht|koerper
 |Nordic Curls|Beine|Körpergewicht|koerper
 bank|Bankdrücken|Brust|Langhantel|gew
@@ -44,6 +55,10 @@ schraeg|Schrägbankdrücken mit Kurzhanteln|Brust|Kurzhanteln|gew
 |Brustpresse|Brust|Maschine|gew
 |Kabelzug-Crossover|Brust|Kabelzug|gew
 liegestuetz|Liegestütze|Brust|Körpergewicht|koerper
+|Breite Liegestütze|Brust|Körpergewicht|koerper
+|Liegestütze mit erhöhten Händen|Brust|Körpergewicht|koerper
+|Liegestütze auf den Knien|Brust|Körpergewicht|koerper
+|Kettlebell-Bodendrücken|Brust|Kettlebell|gew
 dips|Dips|Brust|Körpergewicht|koerper
 rudern|Rudern vorgebeugt|Rücken|Langhantel|gew
 |Pendlay-Rudern|Rücken|Langhantel|gew
@@ -57,6 +72,11 @@ klimmzug|Klimmzüge|Rücken|Körpergewicht|koerper
 |Rudern am Körpergewicht|Rücken|Körpergewicht|koerper
 |Überzüge|Rücken|Kurzhanteln|gew
 |Rückenstrecker|Rücken|Körpergewicht|koerper
+|Kettlebell-Rudern|Rücken|Kettlebell|gew
+|Superman|Rücken|Körpergewicht|zeit
+|Negative Klimmzüge|Rücken|Körpergewicht|koerper
+|Y-Heben in Bauchlage|Rücken|Körpergewicht|koerper
+|Kettlebell-Gorilla-Rudern|Rücken|Kettlebell|gew
 |Good Mornings|Rücken|Langhantel|gew
 |Rack Pulls|Rücken|Langhantel|gew
 |Shrugs|Rücken|Kurzhanteln|gew
@@ -72,6 +92,10 @@ seitheben|Seitheben|Schultern|Kurzhanteln|gew
 facepull|Face Pulls|Schultern|Kabelzug|gew
 |Aufrechtes Rudern|Schultern|Langhantel|gew
 |Handstand-Liegestütze|Schultern|Körpergewicht|koerper
+|Schulter-Liegestütze|Schultern|Körpergewicht|koerper
+|Kettlebell-Schulterdrücken|Schultern|Kettlebell|gew
+|Kettlebell-Halo|Schultern|Kettlebell|gew
+|Kettlebell-Hochziehen|Schultern|Kettlebell|gew
 |Bizepscurls mit Langhantel|Arme|Langhantel|gew
 curls|Bizepscurls|Arme|Kurzhanteln|gew
 hammer|Hammercurls|Arme|Kurzhanteln|gew
@@ -83,6 +107,9 @@ trizeps|Trizepsdrücken|Arme|Kabelzug|gew
 |French Press|Arme|SZ-Stange|gew
 |Kickbacks|Arme|Kurzhanteln|gew
 |Dips an der Bank|Arme|Körpergewicht|koerper
+|Enge Liegestütze|Arme|Körpergewicht|koerper
+|Kettlebell-Curl|Arme|Kettlebell|gew
+|Kettlebell-Trizepsdrücken über Kopf|Arme|Kettlebell|gew
 |Unterarmcurls|Arme|Kurzhanteln|gew
 plank|Unterarmstütz|Rumpf|Körpergewicht|zeit
 |Seitstütz|Rumpf|Körpergewicht|zeit
@@ -96,14 +123,26 @@ beinheben|Hängendes Beinheben|Rumpf|Körpergewicht|koerper
 |Pallof Press|Rumpf|Kabelzug|gew
 |Dead Bug|Rumpf|Körpergewicht|koerper
 |Bergsteiger|Rumpf|Körpergewicht|zeit
+|Fahrrad-Crunches|Rumpf|Körpergewicht|koerper
+|Schulterberührer im Stütz|Rumpf|Körpergewicht|koerper
+|Vogel-Hund|Rumpf|Körpergewicht|koerper
+|Kettlebell-Windmühle|Rumpf|Kettlebell|gew
+|Koffertragen|Rumpf|Kettlebell|zeit
 |Kettlebell-Swing|Ganzkörper|Kettlebell|gew
 |Türkisches Aufstehen|Ganzkörper|Kettlebell|gew
+|Kettlebell-Umsetzen|Ganzkörper|Kettlebell|gew
+|Farmers Walk|Ganzkörper|Kettlebell|zeit
+|Kettlebell-Swing einarmig|Ganzkörper|Kettlebell|gew
+|Kettlebell-Reißen|Ganzkörper|Kettlebell|gew
+|Kettlebell-Thruster|Ganzkörper|Kettlebell|gew
 |Thruster|Ganzkörper|Langhantel|gew
 |Umsetzen|Ganzkörper|Langhantel|gew
 |Reißen|Ganzkörper|Langhantel|gew
 tragen|Bauernlauf|Ganzkörper|Kurzhanteln|zeit
 |Schlitten schieben|Ganzkörper|Sonstiges|zeit
 |Burpees|Ganzkörper|Körpergewicht|koerper
+|Bärengang|Ganzkörper|Körpergewicht|zeit
+|Raupe|Ganzkörper|Körpergewicht|koerper
 |Medizinball-Würfe|Ganzkörper|Sonstiges|koerper
 |Laufen|Ausdauer|Sonstiges|min
 |Gehen|Ausdauer|Sonstiges|min
@@ -111,6 +150,8 @@ tragen|Bauernlauf|Ganzkörper|Kurzhanteln|zeit
 |Rudergerät|Ausdauer|Maschine|min
 |Schwimmen|Ausdauer|Sonstiges|min
 |Treppensteigen|Ausdauer|Maschine|min
+|Hampelmann|Ausdauer|Körpergewicht|zeit
+|Hohe Knie|Ausdauer|Körpergewicht|zeit
 |Seilspringen|Ausdauer|Sonstiges|zeit`;
 const slug = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const EX = RAW.trim().split('\n').map(l => { const [id, name, group, gear, type] = l.split('|'); return { id: id || slug(name), name, group, gear, type }; });
@@ -218,7 +259,48 @@ const HOW = {
   rudergeraet: ['Die Füße fest in den Schlaufen, den Griff locker halten.', 'Erst die Beine strecken, dann den Oberkörper leicht zurück, zuletzt die Arme ziehen.', 'In umgekehrter Reihenfolge zurück: Arme, Oberkörper, Beine.'],
   schwimmen: ['Die ersten Bahnen ruhig einschwimmen.', 'Gleichmäßig atmen; lieber eine Schwimmart sauber als schnell.', 'Pausen am Beckenrand gehören dazu.'],
   treppensteigen: ['Aufrecht, den ganzen Fuß auf die Stufe setzen.', 'Gleichmäßiges Tempo, die Hände nur leicht am Geländer.', 'Abwärts langsamer gehen, das schont die Knie.'],
-  seilspringen: ['Die Seillänge: Stehst du mit einem Fuß darauf, reichen die Griffe etwa bis zu den Achseln.', 'Aus den Handgelenken drehen, klein und auf den Fußballen springen.', 'Mit kurzen Abschnitten beginnen, dazwischen Pausen.']
+  seilspringen: ['Die Seillänge: Stehst du mit einem Fuß darauf, reichen die Griffe etwa bis zu den Achseln.', 'Aus den Handgelenken drehen, klein und auf den Fußballen springen.', 'Mit kurzen Abschnitten beginnen, dazwischen Pausen.'],
+  'kettlebell-kreuzheben': ['Füße hüftbreit, die Kettlebell zwischen den Füßen.', 'Die Hüfte nach hinten, Rücken gerade, die Kettlebell mit beiden Händen greifen.', 'Aus den Beinen aufrichten, oben die Hüfte strecken, kontrolliert absetzen.'],
+  'kettlebell-ausfallschritte': ['Die Kettlebell vor der Brust halten oder je eine seitlich.', 'Einen großen Schritt nach vorn, das hintere Knie fast bis zum Boden.', 'Über den vorderen Fuß zurückdrücken, die Seiten abwechseln.'],
+  'kniebeuge-mit-koerpergewicht': ['Füße schulterbreit, die Arme nach vorn oder vor der Brust.', 'Nach hinten unten sitzen, bis die Oberschenkel etwa waagerecht sind; die Fersen bleiben am Boden.', 'Über die ganze Fußsohle hochdrücken.'],
+  'ausfallschritte-mit-koerpergewicht': ['Aufrecht stehen, die Hände an der Hüfte.', 'Einen großen Schritt nach vorn, das hintere Knie fast bis zum Boden.', 'Über den vorderen Fuß zurückdrücken, die Seiten abwechseln.'],
+  wandsitzen: ['Mit dem Rücken an die Wand lehnen, die Füße etwa einen Schritt davor.', 'Hinabgleiten, bis Knie und Hüfte etwa rechtwinklig sind.', 'Die angegebene Zeit halten und ruhig weiteratmen.'],
+  'kettlebell-rudern': ['Eine Hand und ein Knie auf der Bank, der Rücken gerade.', 'Die Kettlebell mit dem anderen Arm zur Hüfte ziehen, der Ellbogen nah am Körper.', 'Langsam ablassen; je Seite die gleiche Zahl.'],
+  superman: ['Bauchlage, die Arme nach vorn gestreckt.', 'Arme, Brust und Beine zugleich etwas vom Boden heben, der Blick bleibt zum Boden.', 'Die angegebene Zeit halten und langsam ablegen.'],
+  'schulter-liegestuetze': ['Aus dem Liegestütz die Hüfte hochschieben, bis der Körper ein umgedrehtes V bildet.', 'Den Kopf zwischen den Händen zum Boden senken, die Ellbogen schräg nach hinten.', 'Zurück nach oben drücken.'],
+  'kettlebell-schulterdruecken': ['Die Kettlebell vor der Schulter, die Kugel liegt außen am Unterarm.', 'Gerade über den Kopf drücken, Bauch und Gesäß fest.', 'Kontrolliert zurück vor die Schulter; je Seite die gleiche Zahl.'],
+  'kettlebell-halo': ['Die Kettlebell kopfüber an den Griffhörnern vor der Brust halten.', 'Langsam und eng um den Kopf führen, der Oberkörper bleibt ruhig.', 'Nach jeder Runde die Richtung wechseln.'],
+  'enge-liegestuetze': ['Liegestütz mit den Händen enger als schulterbreit, unter der Brust.', 'Absenken, die Ellbogen eng am Körper.', 'Hochdrücken; der Körper bleibt eine gerade Linie.'],
+  'kettlebell-umsetzen': ['Die Kettlebell zwischen den Beinen nach hinten schwingen, wie beim Swing.', 'Mit der Hüfte nach vorn bringen und eng am Körper vor die Schulter führen.', 'Weich in der Ablage landen, dann zurück in den Schwung; je Seite die gleiche Zahl.'],
+  'farmers-walk': ['In jeder Hand eine Kettlebell, aufrecht stehen, die Schultern nach hinten unten.', 'Mit ruhigen, kurzen Schritten gehen, der Rumpf bleibt fest.', 'Die angegebene Zeit gehen, dann die Kettlebells kontrolliert absetzen.'],
+  hampelmann: ['Aufrecht stehen, die Füße zusammen, die Arme seitlich.', 'Springend die Beine öffnen und die Arme über den Kopf führen.', 'Zurückspringen und gleichmäßig weitermachen, die angegebene Zeit lang.'],
+  'kettlebell-frontkniebeuge': ['Die Kettlebell vor der Schulter in der Ablage halten, oder zwei, je eine pro Seite.', 'Aufrecht nach unten sitzen, die Ellbogen bleiben nah am Körper.', 'Über die ganze Fußsohle hochdrücken; einarmig je Seite die gleiche Zahl.'],
+  'kettlebell-einbeinkreuzheben': ['Auf einem Bein stehen, die Kettlebell in der Hand der Gegenseite.', 'Die Hüfte nach hinten, der Oberkörper kippt nach vorn, das freie Bein geht gestreckt nach hinten.', 'Mit geradem Rücken aufrichten; je Seite die gleiche Zahl.'],
+  sprungkniebeuge: ['Füße schulterbreit, in die Kniebeuge sitzen.', 'Kräftig nach oben abspringen, die Arme schwingen mit.', 'Weich landen und direkt in die nächste Kniebeuge gehen.'],
+  'wadenheben-mit-koerpergewicht': ['Mit den Fußballen auf einer Stufe stehen, eine Hand hält sich fest.', 'Die Fersen langsam ganz nach oben drücken.', 'Langsam unter die Stufe senken; einbeinig wird es schwerer.'],
+  'seitliche-ausfallschritte': ['Aufrecht stehen, die Füße zusammen.', 'Einen großen Schritt zur Seite, in dieses Bein sitzen, das andere bleibt gestreckt.', 'Zurückdrücken; die Seiten abwechseln.'],
+  'einbeinige-glute-bridge': ['Rückenlage, ein Fuß nah am Gesäß, das andere Bein gestreckt in der Luft.', 'Das Becken anheben, bis Knie, Hüfte und Schultern eine Linie bilden.', 'Langsam ablassen; je Seite die gleiche Zahl.'],
+  'breite-liegestuetze': ['Liegestütz mit den Händen deutlich weiter als schulterbreit.', 'Absenken, bis die Brust fast den Boden berührt.', 'Hochdrücken; der Körper bleibt eine gerade Linie.'],
+  'liegestuetze-mit-erhoehten-haenden': ['Die Hände auf einer Bank, einem Stuhl oder einer Stufe, der Körper gerade.', 'Die Brust zur Kante senken, die Ellbogen schräg nach hinten.', 'Hochdrücken; je niedriger die Kante, desto schwerer.'],
+  'liegestuetze-auf-den-knien': ['Die Knie am Boden, die Hände schulterbreit, von den Knien bis zum Kopf eine Linie.', 'Absenken, bis die Brust fast den Boden berührt.', 'Hochdrücken, die Hüfte bleibt gestreckt.'],
+  'kettlebell-bodendruecken': ['Rückenlage am Boden, die Knie gebeugt, die Kettlebell vor der Schulter.', 'Gerade nach oben drücken, bis der Arm gestreckt ist.', 'Langsam senken, bis der Oberarm den Boden berührt; je Seite die gleiche Zahl.'],
+  'negative-klimmzuege': ['Mit Hilfe eines Hockers oder eines Sprungs in die obere Position, das Kinn über der Stange.', 'So langsam wie möglich nach unten lassen, etwa drei bis fünf Sekunden.', 'Unten loslassen und wieder nach oben steigen.'],
+  'y-heben-in-bauchlage': ['Bauchlage, die Arme schräg nach vorn wie ein Y, die Daumen zeigen nach oben.', 'Arme und Brust etwas anheben, die Schulterblätter nach unten ziehen.', 'Kurz halten und langsam ablegen.'],
+  'kettlebell-gorilla-rudern': ['Breiter Stand, zwei Kettlebells zwischen den Füßen, die Hüfte weit nach hinten, der Rücken gerade.', 'Abwechselnd eine Kettlebell zur Hüfte ziehen, die andere Hand drückt auf ihre Kettlebell.', 'Ruhig im Wechsel; der Oberkörper dreht kaum mit.'],
+  'kettlebell-hochziehen': ['Breiter Stand, die Kettlebell mit beiden Händen vor dir.', 'Aus der Hüfte hochschwingen und mit den Ellbogen voran bis unter das Kinn ziehen.', 'Kontrolliert zurück nach unten.'],
+  'kettlebell-curl': ['Aufrecht stehen, die Kettlebell am Griff oder an den Hörnern.', 'Die Ellbogen am Körper, ohne Schwung hochbeugen.', 'Langsam ablassen.'],
+  'kettlebell-trizepsdruecken-ueber-kopf': ['Die Kettlebell an den Hörnern hinter dem Kopf halten, die Ellbogen zeigen nach oben.', 'Die Arme über dem Kopf strecken, die Ellbogen bleiben eng.', 'Langsam hinter den Kopf zurück.'],
+  'fahrrad-crunches': ['Rückenlage, die Hände locker am Kopf, die Beine angehoben.', 'Den Ellbogen zum gegenüberliegenden Knie führen, das andere Bein streckt sich.', 'Die Seiten ruhig im Wechsel; jede Seite zählt einmal.'],
+  'schulterberuehrer-im-stuetz': ['Liegestützposition, die Füße etwas breiter, der Körper gerade.', 'Mit einer Hand die gegenüberliegende Schulter berühren, die Hüfte bleibt ruhig.', 'Die Hand zurück und die Seite wechseln.'],
+  'vogel-hund': ['Vierfüßlerstand, die Hände unter den Schultern, die Knie unter der Hüfte.', 'Einen Arm und das gegenüberliegende Bein gestreckt anheben, der Rücken bleibt gerade.', 'Kurz halten, zurück und die Seite wechseln.'],
+  'kettlebell-windmuehle': ['Die Kettlebell mit gestrecktem Arm über dem Kopf, die Füße schräg, der Blick zur Kugel.', 'Die Hüfte zur Seite schieben und mit der freien Hand am Bein entlang nach unten gleiten.', 'Langsam aufrichten, der Arm bleibt senkrecht; je Seite die gleiche Zahl.'],
+  koffertragen: ['Eine Kettlebell in einer Hand, aufrecht stehen, ohne zur Seite zu kippen.', 'Mit ruhigen Schritten gehen; Rumpf und Schultern bleiben gerade.', 'Nach der angegebenen Zeit die Hand wechseln.'],
+  'kettlebell-swing-einarmig': ['Wie beim Swing, die Kettlebell aber in einer Hand, die freie Hand locker zur Seite.', 'Zwischen die Beine schwingen und die Hüfte kräftig nach vorn bringen.', 'Die Schulter bleibt unten; je Seite die gleiche Zahl.'],
+  'kettlebell-reissen': ['Zwischen den Beinen nach hinten schwingen wie beim einarmigen Swing.', 'Mit der Hüfte nach vorn und die Kettlebell eng am Körper bis über den Kopf führen; oben locker umgreifen.', 'Über die Schulter zurück in den Schwung; je Seite die gleiche Zahl.'],
+  'kettlebell-thruster': ['Die Kettlebell vor der Brust oder in der Ablage an der Schulter.', 'In die Kniebeuge sitzen.', 'Kräftig hochdrücken und die Kettlebell in einem Zug über den Kopf führen.'],
+  baerengang: ['Vierfüßlerstand, die Knie wenige Zentimeter über dem Boden.', 'Mit kleinen Schritten vorwärts gehen, Hand und gegenüberliegender Fuß zugleich.', 'Der Rücken bleibt flach; die angegebene Zeit lang.'],
+  raupe: ['Aus dem Stand nach vorn beugen, die Hände zum Boden.', 'Mit den Händen nach vorn laufen bis in den Liegestütz.', 'Mit den Händen zurück zu den Füßen und aufrichten.'],
+  'hohe-knie': ['Aufrecht stehen, die Arme angewinkelt.', 'Auf der Stelle laufen und die Knie abwechselnd bis etwa auf Hüfthöhe heben.', 'Locker in den Fußballen bleiben, die angegebene Zeit lang.'],
 };
 const howList = id => HOW[id] ? `<ol class="sans small" style="margin:0;padding-left:1.2em;display:grid;gap:4px">${HOW[id].map(t => `<li>${t}</li>`).join('')}</ol><p class="note">Im Zweifel leichter beginnen. Schmerz ist ein Grund aufzuhören.</p>` : '';
 const DEFAULT_PLANS = [
@@ -231,7 +313,28 @@ const DEFAULT_PLANS = [
     { ex: 'klimmzug', sets: 3, reps: 6, kg: 0, rest: 120 }, { ex: 'ausfall', sets: 2, reps: 10, kg: 14, rest: 90 },
     { ex: 'beinheben', sets: 2, reps: 10, kg: 0, rest: 60 } ] }
 ];
-const DEFAULT_PLANI = Object.fromEntries(DEFAULT_PLANS.map(p => [p.id, p]));
+// For alternating as Ganzkörper A and B: with the body weight only, and with a kettlebell (added 03.12.2026).
+const MORE_PLANS = [
+  { id: 'ega', name: 'Eigengewicht A', days: [], items: [
+    { ex: 'kniebeuge-mit-koerpergewicht', sets: 3, reps: 15, kg: 0, rest: 60 }, { ex: 'liegestuetz', sets: 3, reps: 10, kg: 0, rest: 60 },
+    { ex: 'rudern-am-koerpergewicht', sets: 3, reps: 10, kg: 0, rest: 60 }, { ex: 'ausfallschritte-mit-koerpergewicht', sets: 3, reps: 10, kg: 0, rest: 60 },
+    { ex: 'plank', sets: 3, reps: 30, kg: 0, rest: 60 } ] },
+  { id: 'egb', name: 'Eigengewicht B', days: [], items: [
+    { ex: 'glute-bridge', sets: 3, reps: 15, kg: 0, rest: 60 }, { ex: 'schulter-liegestuetze', sets: 3, reps: 8, kg: 0, rest: 60 },
+    { ex: 'superman', sets: 3, reps: 30, kg: 0, rest: 60 }, { ex: 'wandsitzen', sets: 3, reps: 30, kg: 0, rest: 60 },
+    { ex: 'dead-bug', sets: 3, reps: 10, kg: 0, rest: 60 }, { ex: 'hampelmann', sets: 2, reps: 45, kg: 0, rest: 60 } ] },
+  { id: 'kba', name: 'Kettlebell A', days: [], items: [
+    { ex: 'kettlebell-swing', sets: 4, reps: 15, kg: 16, rest: 60 }, { ex: 'goblet-kniebeuge', sets: 3, reps: 10, kg: 16, rest: 90 },
+    { ex: 'kettlebell-schulterdruecken', sets: 3, reps: 8, kg: 12, rest: 90 }, { ex: 'kettlebell-rudern', sets: 3, reps: 10, kg: 16, rest: 90 },
+    { ex: 'tuerkisches-aufstehen', sets: 2, reps: 3, kg: 8, rest: 90 } ] },
+  { id: 'kbb', name: 'Kettlebell B', days: [], items: [
+    { ex: 'kettlebell-kreuzheben', sets: 3, reps: 10, kg: 20, rest: 90 }, { ex: 'kettlebell-umsetzen', sets: 3, reps: 6, kg: 12, rest: 90 },
+    { ex: 'kettlebell-ausfallschritte', sets: 3, reps: 8, kg: 12, rest: 90 }, { ex: 'kettlebell-halo', sets: 2, reps: 10, kg: 8, rest: 60 },
+    { ex: 'farmers-walk', sets: 3, reps: 40, kg: 16, rest: 90 } ] }
+];
+const DEFAULT_PLANI = Object.fromEntries([...DEFAULT_PLANS, ...MORE_PLANS].map(p => [p.id, p]));
+// The templates under "Neuer Plan": a copy to adjust; the original stays as it is.
+const TEMPLATES = [['Eigengewicht', ['ega', 'egb']], ['Kettlebell', ['kba', 'kbb']], ['Studio', ['a', 'b']]];
 const clonePlans = () => JSON.parse(JSON.stringify(DEFAULT_PLANS));
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const DAYS_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
@@ -448,7 +551,7 @@ function viewZiele() {
 // A welcome, then two pages: where and when, the goals. Prayer before the exercise is on, the colour scheme follows
 // the device, the weight shows when losing weight is a goal; all of it stays to change under Mehr.
 const WIZ = 3;
-const initWiz = () => ({ where: {}, days: [1, 3, 5], homeDays: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', str: [], km: '', week: '', keep: true });
+const initWiz = () => ({ where: {}, days: [1, 3, 5], homeDays: [1, 3, 5], kbDays: [1, 3, 5], runDays: [2, 6], goals: [], startKg: '', goalKg: '', str: [], km: '', week: '', keep: true });
 // Each exercise of "Kräftiger werden" is a goal of its own; three at most in all.
 const wGoalCount = w => w.goals.filter(k => k !== 'staerke').length + (w.goals.includes('staerke') ? Math.max(1, w.str.length) : 0);
 function viewSetup() {
@@ -464,7 +567,7 @@ function viewSetup() {
     // One row of days for each place chosen; a day may be in more than one.
     const row = (f, label) => `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">${label}</span><div class="days" role="group" aria-label="${label}">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="wday" data-f="${f}" data-k="${n}" aria-pressed="${w[f].includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('')}</div></div>`;
     return `${nav}<h1>Wo und wann trainierst du?</h1><p class="ob-lead">Mehreres geht. Daraus entstehen deine ersten Pläne.</p>
-    <div class="ob-where" role="group" aria-label="Wo du trainierst">${opt('studio', 'Studio', 'mit Geräten', w.where.studio)}${opt('zuhause', 'Zuhause', 'ohne Geräte', w.where.zuhause)}${opt('draussen', 'Draußen', 'laufen', w.where.draussen)}</div>
+    <div class="ob-where" role="group" aria-label="Wo du trainierst">${opt('studio', 'Studio', 'mit Geräten', w.where.studio)}${opt('zuhause', 'Zuhause', 'ohne Geräte', w.where.zuhause)}${opt('kettlebell', 'Kettlebell', 'eine Kugel genügt', w.where.kettlebell)}${opt('draussen', 'Draußen', 'laufen', w.where.draussen)}</div>
     ${WHERE.filter(([k]) => w.where[k]).map(([k, f, label]) => row(f, label)).join('')}`;
   }
   const g = k => w.goals.includes(k);
@@ -479,7 +582,7 @@ function viewSetup() {
 }
 // Strength (studio or at home) and running both chosen: then each gets its own days.
 // The places of the setup, each with its own days: studio (plans A and B take turns), at home, running.
-const WHERE = [['studio', 'days', 'Studio'], ['zuhause', 'homeDays', 'Zuhause'], ['draussen', 'runDays', 'Draußen']];
+const WHERE = [['studio', 'days', 'Studio'], ['zuhause', 'homeDays', 'Zuhause'], ['kettlebell', 'kbDays', 'Kettlebell'], ['draussen', 'runDays', 'Draußen']];
 const wDays = w => WHERE.filter(([k]) => w.where[k]).reduce((t, [, f]) => t + w[f].length, 0);
 function barSetup() {
   const st = ui.step, w = ui.wiz, chosen = WHERE.filter(([k]) => w.where[k]), ok = chosen.length > 0 && chosen.every(([, f]) => w[f].length > 0);
@@ -490,15 +593,16 @@ function barSetup() {
 function finishSetup() {
   const w = ui.wiz, clone = o => JSON.parse(JSON.stringify(o));
   const A = { ...clone(DEFAULT_PLANI.a), days: [] }, B = { ...clone(DEFAULT_PLANI.b), days: [] };
-  const Z = { id: 'zh', name: 'Zuhause', days: [], items: [{ ex: 'liegestuetz', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'ausfall', sets: 3, reps: 10, kg: 0, rest: 60, link: true }, { ex: 'glute-bridge', sets: 3, reps: 12, kg: 0, rest: 60, link: true }, { ex: 'plank', sets: 3, reps: 30, kg: 0, rest: 60 }] };
+  const EA = { ...clone(DEFAULT_PLANI.ega), days: [] }, EB = { ...clone(DEFAULT_PLANI.egb), days: [] }, KA = { ...clone(DEFAULT_PLANI.kba), days: [] }, KB = { ...clone(DEFAULT_PLANI.kbb), days: [] };
   const L = { id: 'lauf', name: 'Laufen', days: [], items: [{ ex: 'laufen', sets: 1, reps: 30, kg: 0, rest: 60 }] };
-  const strength = [...(w.where.studio ? [A, B] : []), ...(w.where.zuhause ? [Z] : [])], runs = w.where.draussen ? [L] : [];
+  const strength = [...(w.where.studio ? [A, B] : []), ...(w.where.zuhause ? [EA, EB] : []), ...(w.where.kettlebell ? [KA, KB] : [])], runs = w.where.draussen ? [L] : [];
   const sortDays = x => x.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
-  // Each place on its own days: in the studio plans A and B take turns, at home and running each have one plan.
+  // Each place on its own days: A and B take turns (studio, at home, kettlebell); running has one plan.
   if (w.where.studio) sortDays(w.days).forEach((day, k) => [A, B][k % 2].days.push(day));
-  if (w.where.zuhause) Z.days = sortDays(w.homeDays);
+  if (w.where.zuhause) sortDays(w.homeDays).forEach((day, k) => [EA, EB][k % 2].days.push(day));
+  if (w.where.kettlebell) sortDays(w.kbDays).forEach((day, k) => [KA, KB][k % 2].days.push(day));
   if (w.where.draussen) L.days = sortDays(w.runDays);
-  const own = S.plans.filter(p => !['a', 'b', 'zh', 'lauf'].includes(p.id));
+  const own = S.plans.filter(p => !['a', 'b', 'zh', 'ega', 'egb', 'kba', 'kbb', 'lauf'].includes(p.id));
   S.plans = [...strength, ...runs, ...own];
   if (!w.keep) { S.workouts = S.workouts.filter(x => !x.example); S.weights = S.weights.filter(x => !x.example); }
   const today = keyOf(new Date()), startKg = num(w.startKg);
@@ -1477,6 +1581,11 @@ function sheet() {
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
     <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
+  } else if (ui.sheet === 'newplan') {
+    const row = id => { const t = DEFAULT_PLANI[id]; return `<button class="tplrow" data-a="newFrom" data-id="${id}"><b>${esc(t.name)}</b><span>${t.items.map(i => esc(exi(i.ex).name)).join(' · ')}</span></button>`; };
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Neuer Plan" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>Neuer Plan</h2><button class="link" data-a="closeSheet">Schließen</button></div>
+    <button class="btn ghost" data-a="newEmpty">Leer beginnen</button></div>
+    <div class="scroll">${TEMPLATES.map(([g, ids]) => `<div class="sec">${g}</div>${ids.map(row).join('')}`).join('')}</div></div></div>`;
   } else if (ui.sheet === 'planupd') {
     const p = planById(S.active.planId);
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Plan anpassen" data-stop="1"><h2>Plan anpassen?</h2>
@@ -1658,7 +1767,10 @@ const A = {
   planRestore: d => { const p = planById(d.id); if (!p) return; closeRow(); delete p.archivedAt; save(); render(); toast('Plan zurückgeholt'); },
   planDel: d => { closeRow(); ui.ask = null; S.plans = S.plans.filter(p => p.id !== d.id); save(); if (route.startsWith('plan:')) go('plaene'); else render(); toast('Plan gelöscht'); },
   exDel: d => { const c = S.custom.find(x => x.id === d.id); if (c) c.hidden = true; closeRow(); save(); render(); toast('Übung gelöscht'); },
-  newPlan: () => { ui.draft = { id: 'neu', name: '', days: [], items: [] }; ui.formErr = ''; ui.peOpen = null; go('planedit'); },
+  newPlan: () => { ui.sheet = 'newplan'; sheet(); },
+  newEmpty: () => { ui.sheet = null; sheet(); A.newBlank(); },
+  newFrom: d => { const t = JSON.parse(JSON.stringify(DEFAULT_PLANI[d.id])); ui.sheet = null; sheet(); ui.draft = { ...t, id: 'neu', days: [] }; ui.formErr = ''; ui.peOpen = null; go('planedit'); },
+  newBlank: () => { ui.draft = { id: 'neu', name: '', days: [], items: [] }; ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   editPlan: d => { ui.draft = JSON.parse(JSON.stringify(planById(d.id))); ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   pday: d => { const k = +d.k, x = ui.draft.days; ui.draft.days = (x.includes(k) ? x.filter(v => v !== k) : x.concat(k)).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)); render(); },
   pstep: d => {
@@ -1861,11 +1973,13 @@ const A = {
     const w = ui.wiz;
     if (ui.step === 1) {
       w.where[d.k] = !w.where[d.k];
-      if (w.where[d.k] && (d.k === 'studio' || d.k === 'zuhause') && w.where[d.k === 'studio' ? 'zuhause' : 'studio']) w[d.k === 'studio' ? 'days' : 'homeDays'] = [2, 4];
+      // A second or third place for strength starts on the weekdays the others leave free.
+      const STR = { studio: 'days', zuhause: 'homeDays', kettlebell: 'kbDays' };
+      if (w.where[d.k] && STR[d.k]) { const used = Object.entries(STR).filter(([k]) => k !== d.k && w.where[k]).flatMap(([, f]) => w[f]); if (used.length) { const free = [1, 2, 3, 4, 5, 6].filter(x => !used.includes(x)); w[STR[d.k]] = free.slice(0, 2).length ? free.slice(0, 2) : [6]; } }
     }
     else if (w.goals.includes(d.k)) w.goals = w.goals.filter(x => x !== d.k);
     else if (wGoalCount(w) >= 3) { toast('Höchstens drei Ziele'); return; }
-    else { w.goals.push(d.k); if (d.k === 'staerke' && !w.str.length) w.str.push({ ex: w.where.studio ? 'kniebeuge' : 'liegestuetz', target: '' }); }
+    else { w.goals.push(d.k); if (d.k === 'staerke' && !w.str.length) w.str.push({ ex: w.where.studio ? 'kniebeuge' : w.where.kettlebell ? 'goblet-kniebeuge' : 'liegestuetz', target: '' }); }
     render();
   },
   wday: d => { const k = +d.k, f = WHERE.some(([, x]) => x === d.f) ? d.f : 'days', x = ui.wiz[f] || []; ui.wiz[f] = x.includes(k) ? x.filter(v => v !== k) : x.concat(k); render(); },
