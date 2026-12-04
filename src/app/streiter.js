@@ -139,6 +139,7 @@ trizeps|Trizepsdrücken|Arme|Kabelzug|gew
 |Kettlebell-Trizepsdrücken über Kopf|Arme|Kettlebell|gew
 |Unterarmcurls|Arme|Kurzhanteln|gew
 plank|Unterarmstütz|Rumpf|Körpergewicht|zeit
+|Unterarmstütz mit Hüftdrehen|Rumpf|Körpergewicht|koerper
 |Seitstütz|Rumpf|Körpergewicht|zeit
 |Hollow Hold|Rumpf|Körpergewicht|zeit
 beinheben|Hängendes Beinheben|Rumpf|Körpergewicht|koerper
@@ -154,6 +155,10 @@ beinheben|Hängendes Beinheben|Rumpf|Körpergewicht|koerper
 |Schulterberührer im Stütz|Rumpf|Körpergewicht|koerper
 |Vogel-Hund|Rumpf|Körpergewicht|koerper
 |Kettlebell-Windmühle|Rumpf|Kettlebell|gew
+|Klappmesser mit Kettlebell|Rumpf|Kettlebell|gew
+|Wechselbeinheben mit Crunch|Rumpf|Kettlebell|gew
+|Toe Touches mit Kettlebell|Rumpf|Kettlebell|gew
+|Russian Twists mit Kettlebell|Rumpf|Kettlebell|gew
 |Koffertragen|Rumpf|Kettlebell|zeit
 |Landmine-Rotation|Rumpf|Landmine|gew
 |Kettlebell-Swing|Ganzkörper|Kettlebell|gew
@@ -361,6 +366,11 @@ const HOW = {
   'landmine-rotation': ['Das Ende der Stange mit gestreckten Armen vor der Brust, die Füße schulterbreit.', 'Die Stange in einem Bogen zur einen Hüfte führen, die Füße drehen mit.', 'Über oben zur anderen Seite; jede Seite zählt einmal.'],
   'landmine-thruster': ['Das Ende der Stange vor der Brust, die Füße schulterbreit.', 'In die Kniebeuge sitzen.', 'Kräftig hochdrücken und die Stange in einem Zug nach vorn oben stoßen.'],
   'umsetzen-aus-dem-hang': ['Die Stange schulterbreit gegriffen, über den Knien hängend, der Rücken gerade.', 'Kräftig aus Hüfte und Beinen strecken und die Stange nah am Körper hochziehen.', 'Unter die Stange tauchen und sie vorn auf den Schultern fangen.'],
+  'klappmesser-mit-kettlebell': ['Rückenlage, die Kettlebell hinter dem Kopf, die Beine gestreckt knapp über dem Boden.', 'Die Knie zur Brust ziehen und die Kettlebell dabei über die Knie führen.', 'Langsam zurück in die Ausgangslage; die Füße bleiben knapp über dem Boden.'],
+  'wechselbeinheben-mit-crunch': ['Wie beim Klappmesser: Rückenlage, die Kettlebell hinter dem Kopf, die Beine gestreckt knapp über dem Boden.', 'Nur ein Knie zur Brust ziehen und die Kettlebell darüber führen; das andere Bein bleibt gestreckt knapp über dem Boden.', 'Zurück und die Beine abwechseln; jede Seite zählt einmal.'],
+  'toe-touches-mit-kettlebell': ['Rückenlage, die Beine zeigen senkrecht nach oben, die Kettlebell mit gestreckten Armen über der Brust.', 'Den Oberkörper einrollen und die Kettlebell Richtung Füße strecken.', 'Langsam zurückrollen; das betont den oberen Bauch.'],
+  'russian-twists-mit-kettlebell': ['Sitzen mit angewinkelten Beinen, die Füße bleiben am Boden, der Oberkörper leicht zurückgelehnt.', 'Die Kettlebell vor der Brust halten.', 'Den Oberkörper von Seite zu Seite drehen; jede Seite zählt einmal.'],
+  'unterarmstuetz-mit-hueftdrehen': ['Unterarmstütz, die Ellbogen unter den Schultern, der Körper gerade.', 'Die Hüfte abwechselnd zur Seite Richtung Boden drehen.', 'Jedes Mal zurück zur Mitte; das trifft die seitlichen Bauchmuskeln.'],
 };
 const howList = id => HOW[id] ? `<ol class="sans small" style="margin:0;padding-left:1.2em;display:grid;gap:4px">${HOW[id].map(t => `<li>${t}</li>`).join('')}</ol><p class="note">Im Zweifel leichter beginnen. Schmerz ist ein Grund aufzuhören.</p>` : '';
 const DEFAULT_PLANS = [
