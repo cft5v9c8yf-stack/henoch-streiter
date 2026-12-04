@@ -20,8 +20,8 @@ describe('exercise library', () => {
   const how = /const HOW = (\{[\s\S]*?\n\});/.exec(js)![1]!;
   const HOW = new Function(`return ${how}`)() as Record<string, string[]>;
 
-  it('has 173 exercises with unique ids', () => {
-    expect(ids).toHaveLength(173);
+  it('has 178 exercises with unique ids', () => {
+    expect(ids).toHaveLength(178);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
