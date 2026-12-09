@@ -2141,6 +2141,17 @@ document.addEventListener('change', ev => { const t = ev.target, k = t.dataset &
 document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches('input:not([type=checkbox]), textarea, select')) document.documentElement.classList.add('is-typing'); });
 document.addEventListener('focusout', () => setTimeout(() => { const t = document.activeElement; if (!(t && t.matches && t.matches('input:not([type=checkbox]), textarea, select'))) document.documentElement.classList.remove('is-typing'); }, 60));
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
+// iOS home-screen apps can keep the short viewport of the open keyboard after it has closed: the fixed bars (tabs,
+// the button at the foot) then hang in the middle of the screen until the page is scrolled. As in Henoch
+// (useSettledViewport): once a field is left and no other entered, scroll a pixel and back, so WebKit measures again.
+const editable = el => !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+let settleTimers = [];
+function settleSoon() {
+  settleTimers.forEach(clearTimeout);
+  settleTimers = [60, 400].map(ms => setTimeout(() => { if (editable(document.activeElement)) return; const x = window.scrollX, y = window.scrollY; window.scrollTo(x, y > 0 ? y - 1 : 1); window.scrollTo(x, y); }, ms));
+}
+document.addEventListener('focusout', ev => { if (editable(ev.target)) settleSoon(); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', settleSoon);
 document.addEventListener('toggle', ev => { const d = ev.target; if (!d.dataset || !d.dataset.fold) return; if (S.settings.folds[d.dataset.fold] !== d.open) { S.settings.folds[d.dataset.fold] = d.open; save(); } }, true);
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== route.split(':')[0]) go(h); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active && !S.active.pausedAt) wake(); });
