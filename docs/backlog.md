@@ -19,3 +19,5 @@ Anleitungen, Verlauf mit Kurven, Schablonen für Trainingspartner, Kalender, Sch
 - [ ] **Pausenende bei gesperrtem Bildschirm:** Das iPhone hält die Web-App im Hintergrund an; das Pausenende
       meldet sich erst beim Entsperren (dann steht sofort der nächste Satz da). Ein Hinweis zur Bildschirmsperre
       oder eine Kalender-Erinnerung je Pause wären denkbar; erst mit Andreas besprechen.
+- [ ] **Apple Watch und Widgets:** nur mit einer nativen iOS-App möglich; Konzept für diesen Fall in
+      `docs/konzept-uhr-widgets.md` (10.12.2026).
