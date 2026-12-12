@@ -71,6 +71,7 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 ## Arbeitsweise in Claude-Sitzungen
 
+- **iPhone-Rahmen** (seit 12.12.2026): `docs/geraete/index.html` ist ein Rahmen (iPhone SE, 17, Air, 17 Pro Max) mit nachgebildeter Tastatur, hell oder dunkel; die App läuft darin als `app.html` und bekommt ihr Erscheinungsbild über `data-theme` am `<html>`. Andreas will beim Weiterarbeiten die App darin sehen. Darum nach jedem Neuveröffentlichen der Klickvorschau auch den Rahmen neu veröffentlichen: Artefakt https://claude.ai/artifact/RpzwCCXPgz1oMbcVWMWmFj (Slug `c90efd04-7dba-4cc8-98b1-56e402b084ee`), mit `docs/geraete/index.html` als `index.html` und `vorschau/henoch-streiter.html` als `app.html`. In einer neuen Sitzung vorher die Version mit `get_artifact` lesen.
 - **Ablauf wie in Henoch:** gearbeitet wird auf einem Arbeitszweig; Neuerungen kommen auf `vorschau`, Andreas
   testet, Freigabe nach `docs/freigabe.md`, dann PR nach `main`, den Andreas zusammenführt.
 - **Streiter läuft für sich** (entschieden am 29.11.2026): eigenes Repository, eigene Veröffentlichung, eigene
