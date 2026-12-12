@@ -848,7 +848,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.56';
+const VERSION = 'Vorschau 0.57';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1253,7 +1253,7 @@ function ring(size, frac, stroke) {
 /* ---------- Ansichten ---------- */
 const FOCUS = ['vor', 'satz', 'pause', 'training', 'abschluss'];
 const SOLAS = '<footer class="solas" lang="la"><span>Sola scriptura</span> · <span>Sola gratia</span> · <span>Sola fide</span> · <span>Solus Christus</span></footer>';
-const APPICON = '<svg class="appicon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2E4057"/><path d="M21 32a11 11 0 0 1 22 0z" fill="#D9AE00"/><path d="M32 32C30 42 22 50 10 60H54C44 50 34 42 32 32Z" fill="#F6F4EF" fill-opacity=".18"/><path d="M10 60C22 50 30 42 32 32C34 42 44 50 54 60" fill="none" stroke="#F6F4EF" stroke-width="2.2"/><path d="M9 32H47" stroke="#F6F4EF" stroke-width="2.2"/><circle cx="9" cy="32" r="1.8" fill="#F6F4EF"/><path d="M50 27.5a4.5 4.5 0 0 0 0 9z" fill="#F6F4EF"/><rect x="50" y="30.6" width="7" height="2.8" rx="1" fill="#F6F4EF"/><circle cx="58.5" cy="32" r="1.8" fill="#F6F4EF"/></svg>';
+const APPICON = '<svg class="appicon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#F6F4EF"/><path d="M21 32a11 11 0 0 1 22 0z" fill="#C49C00"/><path d="M32 32C30 42 22 50 10 60H54C44 50 34 42 32 32Z" fill="#E6E1D6"/><path d="M10 60C22 50 30 42 32 32C34 42 44 50 54 60" fill="none" stroke="#1D2330" stroke-width="2.2"/><path d="M9 32H47" stroke="#1D2330" stroke-width="2.2"/><circle cx="9" cy="32" r="1.8" fill="#1D2330"/><path d="M50 27.5a4.5 4.5 0 0 0 0 9z" fill="#1D2330"/><rect x="50" y="30.6" width="7" height="2.8" rx="1" fill="#1D2330"/><circle cx="58.5" cy="32" r="1.8" fill="#1D2330"/></svg>';
 function tabs() {
   const r = route.split(':')[0];
   const cur = (r === 'training' || r === 'ziele') ? 'heute' : (r === 'plan' || r === 'planedit') ? 'plaene' : r === 'uebung' ? 'uebungen' : r;
