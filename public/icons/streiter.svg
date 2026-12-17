@@ -2,6 +2,7 @@
 <defs><linearGradient id="way" x1="0" y1="455" x2="0" y2="850" gradientUnits="userSpaceOnUse"><stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.18"/><stop offset="1" stop-color="#BFC1C5" stop-opacity="0"/></linearGradient>
 <linearGradient id="edge" x1="0" y1="455" x2="0" y2="850" gradientUnits="userSpaceOnUse"><stop offset="0.6" stop-color="#BFC1C5"/><stop offset="1" stop-color="#BFC1C5" stop-opacity="0"/></linearGradient></defs>
 <rect x="236" y="160" width="700" height="700" fill="#000000"/>
+<g fill="none" stroke-width="5" stroke="#3A3D42"><path d="M443 455a143 143 0 0 1 286 0M390 455a196 196 0 0 1 392 0M336 455a250 250 0 0 1 500 0"/></g>
 <path fill="#FFFFFF" d="M500 455a86 86 0 0 1 172 0Z"/>
 <path d="M586 455C560 540 530 610 440 680C370 735 270 790 195 850H905C870 760 820 700 740 630C660 560 600 520 586 455Z" fill="url(#way)"/>
 <path d="M195 850C270 790 370 735 440 680C530 610 560 540 586 455C600 520 660 560 740 630C820 700 870 760 905 850" fill="none" stroke="url(#edge)" stroke-width="4"/>
