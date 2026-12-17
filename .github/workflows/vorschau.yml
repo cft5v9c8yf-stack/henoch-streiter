@@ -1,4 +1,4 @@
-# A push to the branch "vorschau" rebuilds the preview at …/henoch-streiter/vorschau/.
+# A push to the branch "vorschau" rebuilds the preview at https://streiter.henoch.app/vorschau/.
 # Publishing stays with main: this starts the Pages workflow on main, which builds the app from main unchanged
 # and the preview from this branch.
 name: Vorschau

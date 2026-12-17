@@ -50,7 +50,6 @@ change("const KEY = 'henoch-streiter-vorschau-3';",
 change('workouts: seed(), weights: seedWeights(),', 'workouts: [], weights: [],', 'example data in defaults')
 change('S.weights = S.weights || seedWeights();', 'S.weights = S.weights || [];', 'example weights')
 change_re(r"if \(!S\.goals\) S\.goals = \[\{ kind: 'gewicht'.*?\];", 'if (!S.goals) S.goals = [];', 'example goals')
-change_re(r"\$\{wsw\('keep', 'Beispieldaten behalten'[^}]*\)\}", '', 'switch "Beispieldaten behalten"')
 change_re(r"\$\{ask === 'seed' \? .*?Beispieldaten neu laden</button>`\}", '', 'button "Beispieldaten neu laden"')
 
 # 3. The weekly verse from Henoch's church year, for every year (the preview carries a table to 2028).
@@ -64,14 +63,8 @@ change_re(r"function verse\(\) \{.*?\n\}\n",
           "}\n",
           'verse()')
 
-# 4. Henoch: Streiter runs on its own (decided 29.11.2026); the link to Henoch comes later.
-change('<p class="note">In der Vorschau nur angedeutet: Die Verbindung braucht die App unter mein.henoch.app.</p>',
-       '<p class="note">Die Verbindung zu Henoch folgt in einer späteren Version.</p>', 'Henoch note in setup')
-change("'<p class=\"note\">Hakt in Henoch „Bewegung“ ab; in der Vorschau nur angezeigt.</p>'",
-       "'<p class=\"note\">Das Abhaken in Henoch folgt in einer späteren Version.</p>'", 'Henoch note after training')
-
-# 5. Version and wording of the real app.
-change_re(r'Vorschau \d+\.\d+ · Ergänzung', "Version ${__APP_VERSION__}${__PREVIEW__ ? ' · Vorschau' : ''} · Ergänzung", 'version')
+# 4. Version and wording of the real app.
+change_re(r"const VERSION = 'Vorschau \d+\.\d+';", "const VERSION = 'Version ' + __APP_VERSION__ + (__PREVIEW__ ? ' · Vorschau' : '');", 'version')
 change('Alles bleibt in diesem Browser.', 'Alles bleibt auf diesem Gerät.', 'data note')
 
 header = (

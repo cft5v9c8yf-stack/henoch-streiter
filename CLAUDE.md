@@ -21,6 +21,10 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 4. **Keine Serien, Ketten, Abzeichen, Punkte, Ranglisten**, auch nicht dezent. Kein „Neuer Bestwert“; der
    schwerste Satz steht nur als Angabe bei der Übung. Fortschritt wird dokumentiert, nie bewertet.
+   *Ausnahme auf ausdrücklichen Wunsch (01.12.2026):* Die Zusammenfassung am Ende des Trainings stellt jede Übung
+   und das bewegte Gewicht untereinander: heute (grün, `--done`), letztes Mal (blau, `--then`) und den Schnitt der
+   letzten vier Wochen, mit ↑ ↓ → zum letzten Mal. Die Farben kennzeichnen die Zeilen, nicht besser oder schlechter;
+   kein Lob. Dazu die eigene Einschätzung „Energie heute“ 1–10, freiwillig und nur dokumentiert.
 5. **Kein Rot für Versäumtes.** Rot (`--rubric`) ist für Rubriken reserviert.
 6. **Kein Rückstand.** Wer zwei Wochen aussetzt, bekommt zehn Prozent weniger vorgeschlagen, keinen Vorwurf.
 7. **Erinnerungen nie mit Schuldgefühl**, nur an die Zeit.
@@ -55,7 +59,7 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
   committen; das Artefakt mit derselben Datei neu veröffentlichen. Die erzeugten Dateien nie von Hand ändern;
   die Prüfung auf GitHub schlägt fehl, wenn sie nicht zur Vorschau passen.
 - **Was das Skript für die App ändert** (und sonst nichts): eigener Speicher, leer beginnen statt Beispieldaten,
-  Wochenspruch aus Henochs Kirchenjahr (`src/domain/weeklyVerse.ts`) für jedes Jahr, Hinweise zu Henoch, Version.
+  Wochenspruch aus Henochs Kirchenjahr (`src/domain/weeklyVerse.ts`) für jedes Jahr, Version.
 - **Speicher:** `localStorage` unter `'henoch-streiter'` (Vorschau-Build: `'henoch-streiter-vorschau'`), mit
   `navigator.storage.persist()`. Sicherung als Datei im Format `app: 'henoch-streiter'`.
 - **Gebaut** mit Vite und `vite-plugin-pwa` (offline, installierbar); Schriften eingebaut wie in Henoch.
@@ -67,20 +71,21 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 ## Arbeitsweise in Claude-Sitzungen
 
+- **iPhone-Rahmen** (seit 12.12.2026): `docs/geraete/index.html` ist ein Rahmen (iPhone SE, 17, Air, 17 Pro Max) mit nachgebildeter Tastatur, hell oder dunkel; die App läuft darin als `app.html` und bekommt ihr Erscheinungsbild über `data-theme` am `<html>`. Andreas will beim Weiterarbeiten die App darin sehen. Darum nach jedem Neuveröffentlichen der Klickvorschau auch den Rahmen neu veröffentlichen: Artefakt https://claude.ai/artifact/RpzwCCXPgz1oMbcVWMWmFj (Slug `c90efd04-7dba-4cc8-98b1-56e402b084ee`), mit `docs/geraete/index.html` als `index.html` und `vorschau/henoch-streiter.html` als `app.html`. In einer neuen Sitzung vorher die Version mit `get_artifact` lesen.
 - **Ablauf wie in Henoch:** gearbeitet wird auf einem Arbeitszweig; Neuerungen kommen auf `vorschau`, Andreas
   testet, Freigabe nach `docs/freigabe.md`, dann PR nach `main`, den Andreas zusammenführt.
 - **Streiter läuft für sich** (entschieden am 29.11.2026): eigenes Repository, eigene Veröffentlichung, eigene
   Adresse; nichts davon geht über Henoch. Veröffentlicht wird nur von `main` über GitHub Pages dieses Repositorys
-  (`.github/workflows/pages.yml`) unter https://cft5v9c8yf-stack.github.io/henoch-streiter/. Die Vorschau
-  (Zweig `vorschau`) liegt unter `…/henoch-streiter/vorschau/`, mit eigenem Namen und eigener Datenbank
-  `henoch-streiter-vorschau`.
+  (`.github/workflows/pages.yml`) unter https://streiter.henoch.app/ (seit 30.11.2026; vorher
+  `cft5v9c8yf-stack.github.io/henoch-streiter/`). Die Vorschau (Zweig `vorschau`) liegt unter
+  https://streiter.henoch.app/vorschau/, mit eigenem Namen und eigener Datenbank `henoch-streiter-vorschau`.
 - **Nie umbenennen:** den Speicherschlüssel `'henoch-streiter'` und das Sicherungsformat `app: 'henoch-streiter'`.
   Sonst findet die App die Einträge und alte Sicherungen nicht mehr.
 - **Übungs-Ids nie ändern:** Trainings verweisen auf sie.
 - **Die App startet immer auf „Heute“** (oder in der Einrichtung beim ersten Start). Adressen laufen über `#…`;
   so braucht GitHub Pages keine Umleitungen.
 - **Vor jedem Push:** `python3 scripts/uebernehmen.py`, `npx vitest run`, `npm run build` (prüft auch die Typen) und
-  `BASE_PATH=/henoch-streiter/vorschau/ PREVIEW=1 npx vite build`. Schlägt etwas fehl, wird nicht gepusht.
+  `BASE_PATH=/vorschau/ PREVIEW=1 npx vite build`. Schlägt etwas fehl, wird nicht gepusht.
 - **Jede sichtbare Änderung bekommt eine Version:** `package.json` und `package-lock.json`; in der Vorschau die
   Nummer unter Mehr („Vorschau 0.x“). Commit-Titel auf Deutsch mit der Version in Klammern.
 - **Konzept, Testberichte, Texte:** https://claude.ai/artifact/8RboT43LP7pki7Q9icpQi8

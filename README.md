@@ -27,8 +27,9 @@ npm pack xmlbible-lut1912 && tar xzf xmlbible-lut1912-*.tgz
 LUT1912_DIR=package/text npx vitest run src/content
 ```
 
-Veröffentlicht unter https://cft5v9c8yf-stack.github.io/henoch-streiter/ (nur von `main`), die Vorschau
-vom Zweig `vorschau` unter `…/vorschau/`.
+Veröffentlicht unter https://streiter.henoch.app/ (nur von `main`), die Vorschau vom Zweig `vorschau` unter
+https://streiter.henoch.app/vorschau/. Einrichtung: Settings → Pages → Source **GitHub Actions**, Custom domain
+`streiter.henoch.app` (bei IONOS: CNAME `streiter` → `cft5v9c8yf-stack.github.io`).
 
 Technik: Vite, `vite-plugin-pwa`, Vitest; Schriften und Wochensprüche wie in Henoch. Regeln in `CLAUDE.md`, offene Punkte in
 `docs/backlog.md`.
