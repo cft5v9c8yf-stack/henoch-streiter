@@ -102,6 +102,7 @@ klimmzug|Klimmzüge|Rücken|Körpergewicht|koerper
 |Negative Klimmzüge|Rücken|Körpergewicht|koerper
 |Y-Heben in Bauchlage|Rücken|Körpergewicht|koerper
 |Kettlebell-Gorilla-Rudern|Rücken|Kettlebell|gew
+|Kettlebell-Überzüge|Rücken|Kettlebell|gew
 |Landmine-Rudern einarmig|Rücken|Landmine|gew
 |Good Mornings|Rücken|Langhantel|gew
 |Rack Pulls|Rücken|Langhantel|gew
@@ -322,6 +323,7 @@ const HOW = {
   'negative-klimmzuege': ['Mit Hilfe eines Hockers oder eines Sprungs in die obere Position, das Kinn über der Stange.', 'So langsam wie möglich nach unten lassen, etwa drei bis fünf Sekunden.', 'Unten loslassen und wieder nach oben steigen.'],
   'y-heben-in-bauchlage': ['Bauchlage, die Arme schräg nach vorn wie ein Y, die Daumen zeigen nach oben.', 'Arme und Brust etwas anheben, die Schulterblätter nach unten ziehen.', 'Kurz halten und langsam ablegen.'],
   'kettlebell-gorilla-rudern': ['Breiter Stand, zwei Kettlebells zwischen den Füßen, die Hüfte weit nach hinten, der Rücken gerade.', 'Abwechselnd eine Kettlebell zur Hüfte ziehen, die andere Hand drückt auf ihre Kettlebell.', 'Ruhig im Wechsel; der Oberkörper dreht kaum mit.'],
+  'kettlebell-ueberzuege': ['Rückenlage, die Knie gebeugt, die Kettlebell an den Hörnern mit fast gestreckten Armen über der Brust.', 'Langsam hinter den Kopf führen, bis die Kettlebell knapp über dem Boden ist; der untere Rücken bleibt am Boden.', 'Auf demselben Weg zurück über die Brust ziehen.'],
   'kettlebell-hochziehen': ['Breiter Stand, die Kettlebell mit beiden Händen vor dir.', 'Aus der Hüfte hochschwingen und mit den Ellbogen voran bis unter das Kinn ziehen.', 'Kontrolliert zurück nach unten.'],
   'kettlebell-curl': ['Aufrecht stehen, die Kettlebell am Griff oder an den Hörnern.', 'Die Ellbogen am Körper, ohne Schwung hochbeugen.', 'Langsam ablassen.'],
   'kettlebell-trizepsdruecken-ueber-kopf': ['Die Kettlebell an den Hörnern hinter dem Kopf halten, die Ellbogen zeigen nach oben.', 'Die Arme über dem Kopf strecken, die Ellbogen bleiben eng.', 'Langsam hinter den Kopf zurück.'],
@@ -400,11 +402,16 @@ const MORE_PLANS = [
   { id: 'kbb', name: 'Kettlebell B', days: [], items: [
     { ex: 'kettlebell-kreuzheben', sets: 3, reps: 10, kg: 20, rest: 90 }, { ex: 'kettlebell-umsetzen', sets: 3, reps: 6, kg: 12, rest: 90 },
     { ex: 'kettlebell-ausfallschritte', sets: 3, reps: 8, kg: 12, rest: 90 }, { ex: 'kettlebell-halo', sets: 2, reps: 10, kg: 8, rest: 60 },
-    { ex: 'farmers-walk', sets: 3, reps: 40, kg: 16, rest: 90 } ] }
+    { ex: 'farmers-walk', sets: 3, reps: 40, kg: 16, rest: 90 } ] },
+  // One kettlebell, all exercises as one circuit, rest only after the round (added 17.12.2026).
+  { id: 'kbz', name: 'Kettlebell-Zirkel', days: [], items: [
+    ['kettlebell-rudern', 5], ['kettlebell-umsetzen', 5], ['kettlebell-swing', 5], ['goblet-kniebeuge', 5], ['kettlebell-curl', 5],
+    ['kettlebell-trizepsdruecken-ueber-kopf', 5], ['kettlebell-ueberzuege', 5], ['kettlebell-halo', 10], ['liegestuetz', 10]
+  ].map(([ex, reps], i, l) => ({ ex, sets: 3, reps, kg: ex === 'liegestuetz' ? 0 : 12, rest: 120, link: i < l.length - 1 })) }
 ];
 const DEFAULT_PLANI = Object.fromEntries([...DEFAULT_PLANS, ...MORE_PLANS].map(p => [p.id, p]));
 // The templates under "Neuer Plan": a copy to adjust; the original stays as it is.
-const TEMPLATES = [['Eigengewicht', ['ega', 'egb']], ['Kettlebell', ['kba', 'kbb']], ['Studio', ['a', 'b']]];
+const TEMPLATES = [['Eigengewicht', ['ega', 'egb']], ['Kettlebell', ['kba', 'kbb', 'kbz']], ['Studio', ['a', 'b']]];
 const clonePlans = () => JSON.parse(JSON.stringify(DEFAULT_PLANS));
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const DAYS_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
