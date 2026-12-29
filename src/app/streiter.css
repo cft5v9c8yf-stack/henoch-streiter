@@ -380,6 +380,10 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .wt > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 2px; align-content: start; font: 13px/1.35 var(--sans); color: var(--muted); min-width: 0; }
 .wt b { font: 600 26px/1.15 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wt b small { font: 600 14px var(--sans); }
+.wt .sp { display: block; width: 100%; height: auto; margin-top: 6px; }
+.wt dl { margin: 2px 0 0; display: grid; gap: 1px; }
+.wt dl div { display: flex; justify-content: space-between; gap: 8px; }
+.wt dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 .cols > * { border: 0; background: none; padding: 0; min-width: 0; display: grid; grid-template-rows: 128px auto; gap: 6px; text-align: center; font: 12px/1.3 var(--sans); color: var(--muted); border-radius: 8px; }
 .cols .c { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; border-bottom: 1px solid var(--rule); }

@@ -1833,9 +1833,21 @@ function weeksCard(mon) {
     <div class="cols weeks">${l.map(w => `<button data-a="vwWeek" data-k="${w.mon}" aria-pressed="${w.mon === mon}" aria-label="${weekRange(w.mon)}: ${WK_BY[by][2](w[by])}"><span class="c" aria-hidden="true">${w[by] ? `<em>${WK_BY[by][1](w[by])}</em><i style="height:${colH(w[by], max)}px"></i>` : ''}</span><span aria-hidden="true">KW ${isoWeek(new Date(w.mon + 'T12:00:00'))}</span></button>`).join('')}</div>
     <p class="sans small muted">${{ n: 'Trainings je Woche', min: 'Trainingszeit je Woche, ab einer Stunde in Stunden', kg: 'Bewegtes Gewicht je Woche in kg', km: 'Gelaufene Kilometer je Woche' }[by]}. Tippe auf eine Säule, um die Woche zu öffnen.</p></div>`;
 }
+// The way up to the week shown: the eight weeks before it as a line, from zero, ending in the last one. The week itself
+// stays out of it: while it runs, it would always seem to fall.
+function trendOf(before, by) {
+  const l = before.slice(-8).map(w => w[by]), max = Math.max(...l); if (l.length < 2 || !max) return '';
+  const X = i => 4 + i / (l.length - 1) * 128, Y = v => 28 - v / max * 24, end = l.length - 1;
+  return `<svg class="sp" viewBox="0 0 136 32" aria-hidden="true"><line x1="4" x2="132" y1="28" y2="28" stroke="var(--rule)"/><polyline points="${l.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--control-line)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(end)}" cy="${Y(l[end]).toFixed(1)}" r="4" fill="var(--icon-gold)" stroke="var(--sheet)" stroke-width="2"/></svg>`;
+}
 function viewWochenblick() {
   const now = monOf(keyOf(new Date())), mon = ui.vwMon && ui.vwMon <= now ? ui.vwMon : now, w = weekSum(mon), first = S.workouts.length ? monOf(keyOf(new Date(Math.min(...S.workouts.map(x => x.start))))) : now;
-  const tile = (label, v, unit, sub) => `<div><span>${label}</span><b>${v}${unit ? ` <small>${unit}</small>` : ''}</b>${sub ? `<span>${sub}</span>` : ''}</div>`, [tv, tu] = hoursOf(w.min).split(' ');
+  // The weeks before, from the first training on; the average takes the last four of them.
+  const before = []; for (let k = addDaysKey(mon, -7); k >= first && before.length < 8; k = addDaysKey(k, -7)) before.unshift(weekSum(k));
+  const four = before.slice(-4), avg = by => { const a = four.reduce((t, x) => t + x[by], 0) / four.length; return by === 'km' || by === 'n' ? Math.round(a * 10) / 10 : Math.round(a); };
+  const say = (by, v) => !v ? '–' : by === 'n' ? fmt(v) : WK_BY[by][2](v);
+  const past = by => !before.length ? '' : `${trendOf(before, by)}<dl><div><dt>${mon === now ? 'Letzte Woche' : 'Woche davor'}</dt><dd>${say(by, before[before.length - 1][by])}</dd></div>${four.length > 1 ? `<div><dt>Ø ${four.length} Wochen</dt><dd>${say(by, avg(by))}</dd></div>` : ''}</dl>`;
+  const tile = (by, label, v, unit, sub) => `<div><span>${label}</span><b>${v}${unit ? ` <small>${unit}</small>` : ''}</b><span>${sub || '&nbsp;'}</span>${past(by)}</div>`, [tv, tu] = hoursOf(w.min).split(' ');
   // Runs only ticked off have no time and do not lower the average.
   const timed = w.list.filter(x => wMin(x) > 0).length;
   const gymN = w.n - w.runN, kinds = [gymN ? `${gymN} × Kraft` : '', w.runN ? `${w.runN} × Laufen` : ''].filter(Boolean).join(' · ');
@@ -1845,7 +1857,8 @@ function viewWochenblick() {
   const body = !w.n ? '<p class="note">In dieser Woche ist kein Training eingetragen.</p>' : `${weekDaysCard(w)}${muscleCard(w.list.filter(x => !onlyRun(x)), 'in dieser Woche')}${run}`;
   const list = !w.n ? '' : `<div class="card"><h2>Trainings</h2><div class="list">${w.list.map(x => `<div class="lrow"><button class="item" data-a="vwOpen" data-id="${x.id}"><span>${short(new Date(x.start))}<br><span class="muted small">${esc(x.plan)} · ${wInfo(x)}</span></span></button></div>`).join('')}</div></div>`;
   return `<div class="pw-nav"><button class="pw-ar" data-a="vwNav" data-d="-7" aria-label="Woche zurück"${mon <= first ? ' disabled' : ''}>${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="vwNav" data-d="7" aria-label="Woche vor"${mon >= now ? ' disabled' : ''}>${aico('right')}</button></div>
-  <div class="wt">${tile('Trainings', w.n, '', kinds)}${tile('Zeit', tv, tu, timed > 1 ? `Ø ${Math.round(w.min / timed)} Min. je Training` : '')}${tile('Gewicht bewegt', fmt(w.kg), 'kg', w.sets ? pl(w.sets, 'Satz', 'Sätze') : '')}${tile('Gelaufen', fmt(w.km), 'km', w.pace ? `${hms(w.pace)} Min. je km` : '')}</div>
+  <div class="wt">${tile('n', 'Trainings', w.n, '', kinds)}${tile('min', 'Zeit', tv, tu, timed > 1 ? `Ø ${Math.round(w.min / timed)} Min. je Training` : '')}${tile('kg', 'Gewicht bewegt', fmt(w.kg), 'kg', w.sets ? pl(w.sets, 'Satz', 'Sätze') : '')}${tile('km', 'Gelaufen', fmt(w.km), 'km', w.pace ? `${hms(w.pace)} Min. je km` : '')}</div>
+  ${before.length > 1 ? `<p class="sans small muted">Die Linien zeigen die ${pl(before.length, 'Woche', 'Wochen')} davor.</p>` : ''}
   ${body}
   ${weights.length ? `<div class="card"><div class="row"><h2>Körpergewicht</h2><span class="sans"><b class="num">${fmt1(weights.reduce((t, x) => t + x.kg, 0) / weights.length)} kg</b> <span class="muted small">Ø aus ${pl(weights.length, 'Eintrag', 'Einträgen')}</span></span></div></div>` : ''}
   ${S.workouts.length ? weeksCard(mon) : ''}${list}`;
