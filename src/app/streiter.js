@@ -509,6 +509,7 @@ if (!S.settings.theme) S.settings.theme = 'system';
 applyTheme(S.settings.theme);
 S.plans = S.plans || clonePlans();
 if (S.settings.sound === undefined) S.settings.sound = true;
+if (S.settings.reserve === undefined) S.settings.reserve = false;
 if (S.settings.warmup === undefined) S.settings.warmup = true;
 if (!S.settings.calTime) S.settings.calTime = '18:00';
 S.settings.folds = S.settings.folds || {};
@@ -835,13 +836,17 @@ function newExercise(exId, plan) {
   const hist = historyOf(exId, 2), longBreak = hist.length && Date.now() - hist[0].start > 14 * 864e5;
   const missed = plan && hist.length === 2 && hist.every(h => h.sets.some((x, i) => x.reps < repsAt(it, Math.min(i, it.sets - 1))));
   const down = ex.type === 'gew' && base > 0 && (longBreak ? 'pause' : missed ? 'miss' : '');
+  // The reserve named last time (if asked for): with none left the same again, with four or more on every set two steps of weight.
+  const left = S.settings.reserve ? prev.filter(x => x.rir != null).map(x => x.rir) : [], low = left.length ? Math.min(...left) : null;
+  const same = low === 0 && !!(up || upR), easy = low >= 4 && up > 0;
+  if (same) { up = 0; upR = 0; } else if (easy) up *= 2;
   if (down || longBreak) { up = 0; upR = 0; }
   const downKg = down ? roundTo(base * 0.9, kgStep(ex)) : 0;
   const sets = [];
   for (let i = 0; i < Math.max(it.sets, 1); i++) {
     const p = prev[i] || prev[prev.length - 1];
     const t = repsAt(it, i);
-    sets.push({ kg: down ? downKg : up ? base + up : p ? p.kg : it.kg, reps: upR ? (it.repsBy && p ? p.reps : lastMin) + upR : plan ? t : p ? p.reps : it.reps, target: plan ? t : null, up, upR, down, prev: p ? valText(ex, p) : '', done: false, skipped: false });
+    sets.push({ kg: down ? downKg : up ? base + up : p ? p.kg : it.kg, reps: upR ? (it.repsBy && p ? p.reps : lastMin) + upR : plan ? t : p ? p.reps : it.reps, target: plan ? t : null, up, upR, down, ...(same && !down && !longBreak ? { same } : {}), ...(easy && up ? { easy } : {}), prev: p ? valText(ex, p) : '', done: false, skipped: false });
   }
   return { ex: exId, rest: it.rest || (plan ? S.settings.rest : restFor(ex)), link: !!(plan && plan.link), sets };
 }
@@ -1257,7 +1262,8 @@ function viewSatz() {
   ${ex.type === 'koerper' && !num(s.kg) && !ui.extra ? '<button class="link" style="justify-self:center" data-a="extra">+ Zusatzgewicht</button>' : ''}
   ${ex.type === 'gew' && !num(s.kg) && !edit ? '<p class="hint">Trag das Gewicht ein, mit dem du trainierst.</p>' : ''}
   ${!edit && sameRound(c, nextAfter(c)) ? `<p class="hint">Danach ohne Pause: ${esc(exi(a.exercises[nextAfter(c).e].ex).name)}</p>` : ''}
-  ${s.up && c.s === 0 && !edit && !s.done ? `<p class="hint">+${fmt(s.up)} kg vorgeschlagen: letztes Mal alle Sätze geschafft</p>` : ''}
+  ${s.up && c.s === 0 && !edit && !s.done ? `<p class="hint">+${fmt(s.up)} kg vorgeschlagen: letztes Mal ${s.easy ? 'war noch viel Reserve' : 'alle Sätze geschafft'}</p>` : ''}
+  ${s.same && c.s === 0 && !edit && !s.done ? '<p class="hint">Wie beim letzten Mal: da war keine Reserve mehr</p>' : ''}
   ${s.down && c.s === 0 && !edit && !s.done ? `<p class="hint">${s.down === 'pause' ? 'Nach der Pause etwas leichter: zehn Prozent weniger als zuletzt' : 'Zweimal unter dem Ziel: etwas leichter, dann wieder aufbauen'}</p>` : ''}
   ${s.upR && c.s === 0 && !edit && !s.done ? `<p class="hint">+${s.upR} ${amountLabel(ex)} vorgeschlagen: letztes Mal alle Sätze geschafft</p>` : ''}
   ${ex.type === 'min' && !edit && !s.manual ? '<p class="hint">Die Minuten laufen mit. Am Ende nur noch die Strecke eintragen.</p>' : ''}
@@ -1304,6 +1310,11 @@ function barSatz() {
   return `<button class="btn big" data-a="doneSet">${ex.type === 'min' ? esc(ex.name) + ' abschließen' : 'Satz abschließen'}</button><div class="barlinks"><button class="link quiet" data-a="skipSet">${ex.type === 'min' ? 'Auslassen' : 'Satz auslassen'}</button>${other ? '<button class="link quiet" data-a="nextPick">Andere Übung</button>' : ''}</div>`;
 }
 
+// Only if switched on, and never needed: the rest goes on whether it is answered or not.
+function reserveAsk() {
+  const of = S.rest.of, E = of && S.active.exercises[of[0]], x = E && E.sets[of[1]]; if (!S.settings.reserve || !x || !x.done) return '';
+  return `<div class="rir"><p class="sans small" id="rir-q">Wie viele Wiederholungen hättest du noch geschafft?</p><div role="group" aria-labelledby="rir-q">${[0, 1, 2, 3, 4, 5].map(k => `<button class="pick" data-a="rir" data-k="${k}" aria-pressed="${x.rir === k}">${k === 5 ? '5+' : k}</button>`).join('')}</div></div>`;
+}
 function viewPause() {
   const r = S.rest, a = S.active; if (!r) return '';
   const left = r.end - Date.now(), v = verse(), n = cur();
@@ -1314,6 +1325,7 @@ function viewPause() {
     <div style="position:relative;width:100%"><span class="big-ring" data-ring="big">${ring(260, Math.max(0, left) / (r.total * 1000), 10)}</span>
       <div style="position:absolute;inset:0;display:grid;place-content:center"><div class="num" style="font-size:60px;font-weight:600;line-height:1" data-rest>${clock(left)}</div><div class="sans muted">von ${clock(r.total * 1000)}</div></div></div>
     <div class="row" style="justify-content:center"><button class="btn small ghost" data-a="restAdj" data-d="-15">−15 s</button><button class="btn small ghost" data-a="restAdj" data-d="15">+15 s</button></div>
+    ${reserveAsk()}
     ${n ? `<div style="margin-top:6px"><div class="eyebrow">Als Nächstes</div><h2 style="margin-top:4px">${esc(nEx.name)}</h2><p class="sans">Satz ${n.s + 1} von ${nE.sets.length} · <span class="num">${valText(nEx, nS)}</span></p></div>` : ''}
     ${S.settings.verse ? `<div style="display:grid;gap:6px;max-width:34ch;margin-top:10px"><div class="eyebrow rub">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}</div>`;
 }
@@ -1372,7 +1384,7 @@ function applyPlanDiff(a, changes) {
   });
   p.items = [...(after[-1] || []), ...items.flatMap((it, k) => [...(del.has(k) ? [] : [it]), ...(after[k] || [])])];
 }
-function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)) }))); }
+function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(s.rir != null ? { rir: s.rir } : {}) }))); }
 function stats(sets, start, end) {
   const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
   const km = sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? s.kg : 0), 0);
@@ -1473,7 +1485,7 @@ function recent() {
 }
 function rows(list, action) {
   const inUse = action === 'pick' && !['goal', 'wgoal', 'swap'].includes(ui.pickFor) ? new Set(ui.pickFor === 'plan' ? (ui.draft ? ui.draft.items.map(i => i.ex) : []) : (S.active ? S.active.exercises.map(E => E.ex) : [])) : null;
-  const row = e => `<button class="exrow" data-a="${action}" data-id="${e.id}" data-r="uebung:${e.id}"><span>${esc(e.name)}</span><span class="g">${inUse && inUse.has(e.id) ? `<span class="in">${ui.pickFor === 'plan' ? '✓ im Plan' : 'schon dabei'} · </span>` : ''}${e.gear}${e.own ? ' · eigene' : ''}</span></button>`;
+  const row = e => `<button class="exrow" data-a="${action}" data-id="${e.id}" data-r="uebung:${e.id}"><span>${esc(e.name)}</span><span class="g">${inUse && inUse.has(e.id) ? `<span class="in">${ui.pickFor === 'plan' ? `<b class="nr">${ui.draft.items.findIndex(i => i.ex === e.id) + 1}</b>im Plan` : 'schon dabei'} · </span>` : ''}${e.gear}${e.own ? ' · eigene' : ''}</span></button>`;
   // In the list of exercises (not when picking) one's own can be swiped away; earlier trainings keep them.
   return `<div class="exlist">${list.map(e => action === 'go' && e.own ? swipeRow('ex-' + e.id, row(e), { left: [{ icon: 'trash', label: 'Löschen', a: 'exDel', id: e.id, del: true, aria: `„${esc(e.name)}“ löschen` }], menu: [{ label: 'Übung löschen', a: 'exDel', id: e.id, confirm: 'Ja, Übung löschen' }] }) : row(e)).join('')}</div>`;
 }
@@ -1703,7 +1715,7 @@ function exportText() {
   const day = d => `${short(d)} ${d.getFullYear()}`, out = [`# Henoch Streiter`, ``, `Stand: ${day(new Date())}`, ``, `## Trainings`];
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => {
     out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy} von 10` : ''}`, ``);
-    [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x)).join(' · ')}`); });
+    [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x) + (x.rir != null ? ` (Reserve ${x.rir === 5 ? '5+' : x.rir})` : '')).join(' · ')}`); });
     if (w.note) out.push(``, `Notiz: ${w.note}`);
   });
   if (!S.workouts.length) out.push(``, `Noch keine Trainings.`);
@@ -1778,6 +1790,7 @@ function viewMehr() {
     <label class="sans" for="rest" style="display:grid;gap:6px"><span style="font-weight:600">Pause, wenn der Plan keine nennt</span>
     <select id="rest" data-in="rest">${[60, 90, 120, 180].map(s => `<option value="${s}" ${S.settings.rest === s ? 'selected' : ''}>${clock(s * 1000)} Minuten</option>`).join('')}</select></label>
     ${sw('warmup', 'Aufwärmsätze', 'Hinweis vor schweren Langhantel-Übungen')}
+    ${sw('reserve', 'Nach der Reserve fragen', 'in der Pause: Wie viele Wiederholungen hättest du noch geschafft?')}
     ${calCard()}` },
     { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div></div>
     <p class="note">Alles bleibt auf diesem Gerät. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p><p class="sans muted small" style="margin:-6px 0 0">${lastBackupText()}</p>
@@ -1980,7 +1993,7 @@ const A = {
   extra: () => { ui.extra = true; render(); },
   saveEdit: () => { readFocusInputs(); S.active.pin = null; save(); go('training'); toast('Satz geändert'); },
   rmSet: d => { const E = S.active.exercises[+d.e]; for (let i = E.sets.length - 1; i >= 0; i--) if (!E.sets[i].done) { E.sets.splice(i, 1); break; } S.active.pin = null; save(); render(); },
-  rmEx: d => { S.active.exercises.splice(+d.e, 1); const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; S.active.stay = null; ui.ask = null; save(); render(); },
+  rmEx: d => { S.active.exercises.splice(+d.e, 1); if (S.rest) delete S.rest.of; const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; S.active.stay = null; ui.ask = null; save(); render(); },
   testSound: () => { primeAudio(); setTimeout(() => chime(true), 60); },
   copyMail: () => copyMail('Adresse kopiert'),
   // The embedded preview may not hand a mailto link to the mail program; then the address goes to the clipboard.
@@ -2068,9 +2081,10 @@ const A = {
     if (!n) { S.rest = null; save(); go('abschluss'); return; }
     if (sameRound(c, n)) { S.rest = null; save(); go('satz'); return; }
     const g = groupOfA(c.e), rest = g.length > 1 ? groupRest(g) : E.rest;
-    S.rest = { end: Date.now() + rest * 1000, total: rest, after: g.length > 1 ? `Runde ${c.s + 1}, ${groupName(g.length)}` : `${ex.name}, Satz ${c.s + 1}` };
+    S.rest = { end: Date.now() + rest * 1000, total: rest, after: g.length > 1 ? `Runde ${c.s + 1}, ${groupName(g.length)}` : `${ex.name}, Satz ${c.s + 1}`, ...(ex.type === 'gew' || ex.type === 'koerper' ? { of: [c.e, c.s] } : {}) };
     save(); go('pause');
   },
+  rir: d => { const of = S.rest && S.rest.of, E = of && S.active.exercises[of[0]], x = E && E.sets[of[1]]; if (!x) return; if (x.rir === +d.k) delete x.rir; else x.rir = +d.k; save(); render(); },
   otherPlan: () => { closeRow(); ui.ptab = 'liste'; go('plaene'); },
   ptab: d => { closeRow(); ui.ptab = d.k; render(); },
   wkNav: d => { closeRow(); ui.wkMon = addDaysKey(ui.wkMon || monOf(keyOf(new Date())), +d.d); render(); },
