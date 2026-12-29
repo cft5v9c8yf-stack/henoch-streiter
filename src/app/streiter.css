@@ -346,10 +346,16 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .pw-f { display: grid; gap: 7px; }
 .pw-f .pick[aria-pressed="true"] { background: var(--gold-soft); color: var(--ink); border-color: var(--gold); }
 /* Room for the focus ring; with the keyboard open the last fields and the button can still be scrolled into view. */
-#runscroll { margin: 0 -4px; padding: 4px; }
+#runscroll { margin: 0 -4px; padding: 4px; overflow-x: hidden; }
+/* The iPhone draws a date and a select in its own size, whatever the column: here every box has the same width and height. */
+#runscroll label { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+#runscroll input.field, #runscroll select { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; min-width: 0; max-width: 100%; height: 44px; margin: 0; line-height: 22px; text-overflow: ellipsis; }
+#runscroll input[type=date] { display: flex; align-items: center; text-align: left; }
+#runscroll input[type=date]::-webkit-date-and-time-value { margin: 0; min-height: 22px; text-align: left; }
+#runscroll select { padding-right: 32px; background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .is-typing #runscroll { padding-bottom: 340px; }
 /* „Lauf eintragen“: the figures typed by hand, two beside each other; the intervals one row each. */
-.rf2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.rf2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .form .rf2 label > span, .ivr { font-family: var(--sans); }
 .form label em { font-style: normal; font-weight: 400; color: var(--muted); }
 .rf3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
