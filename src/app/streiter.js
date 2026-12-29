@@ -2518,6 +2518,18 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel' || k === 'pu') t.dispatchEvent(new Event('input', { bubbles: true })); });
 document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches('input:not([type=checkbox]), textarea, select')) document.documentElement.classList.add('is-typing'); });
+// In the tall forms the field typed in moves above the keyboard. Where its height is not known, room for one is assumed.
+document.addEventListener('focusin', ev => {
+  const t = ev.target, box = t.closest && t.closest('#runscroll'); if (!box || !t.matches('input, textarea')) return;
+  setTimeout(() => {
+    if (document.activeElement !== t) return;
+    const v = window.visualViewport, known = v && innerHeight - v.height > 150, bottom = known ? v.offsetTop + v.height : innerHeight - 350;
+    const f = t.getBoundingClientRect(), b = box.getBoundingClientRect(), top = Math.max(b.top, known ? v.offsetTop : 0) + 28;
+    // Never so far that the field and its label leave the sheet at the top.
+    const by = Math.min(f.bottom + 12 - bottom, f.top - top);
+    if (by > 0) box.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, 300);
+});
 document.addEventListener('focusout', () => setTimeout(() => { const t = document.activeElement; if (!(t && t.matches && t.matches('input:not([type=checkbox]), textarea, select'))) document.documentElement.classList.remove('is-typing'); }, 60));
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
 // iOS home-screen apps can keep the short viewport of the open keyboard after it has closed: the fixed bars (tabs,
