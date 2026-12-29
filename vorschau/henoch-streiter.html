@@ -356,6 +356,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .rf2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .form .rf2 label > span, .ivr { font-family: var(--sans); }
 .form label em { font-style: normal; font-weight: 400; color: var(--muted); }
+.rf3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ivr { display: grid; grid-template-columns: 20px repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .ivr .field { padding: 10px 8px; text-align: center; color: var(--ink); min-width: 0; }
 .ivr > b { text-align: center; font-variant-numeric: tabular-nums; }
@@ -922,7 +923,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.65';
+const VERSION = 'Vorschau 0.66';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1229,10 +1230,12 @@ const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // How long a training took: the time on the clock, or for a run written down afterwards the minutes entered, whichever is longer.
 const runMin = sets => sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? num(s.reps) : 0), 0);
 const durMin = (start, end, sets) => Math.max(1, Math.round((end - start) / 60000), Math.round(runMin(sets)));
-const wMin = w => durMin(w.start, w.end - (w.pause || 0), w.sets);
+// A run only ticked off holds no set (its exercise stands in w.ex): nothing is made up for it.
+const wMin = w => !w.sets.length ? 0 : durMin(w.start, w.end - (w.pause || 0), w.sets);
 // The time trained so far: from the start, without the interruptions (and standing still while interrupted).
 const activeMs = a => (a.pausedAt || Date.now()) - a.start - (a.pausedMs || 0);
 // What a training was, in short: the distance for a run, otherwise the number of sets.
+const wInfo = w => w.sets.length ? `${wMin(w)} Min. · ${wWhat(w)}` : 'ohne Angaben';
 const wWhat = w => { const km = w.sets.reduce((t, x) => t + (exi(x.ex).type === 'min' ? num(x.kg) : 0), 0); return km && w.sets.every(x => exi(x.ex).type === 'min') ? fmt(km) + ' km' : pl(w.sets.length, 'Satz', 'Sätze'); };
 const joinDe = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
 // Die letzten Trainings mit dieser Übung, das neueste zuerst.
@@ -1391,7 +1394,7 @@ function viewHeute() {
     const l = done[done.length - 1];
     // Gym and running on the same day: the other plan of today follows right away.
     const doneIds = new Set(done.map(w => w.planId)), also = sunday ? null : plansOn(keyOf(now)).find(p => !doneIds.has(p.id));
-    main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${wMin(l)} Min. · ${wWhat(l)}</p>${sug && !also ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>${also && !S.active ? trainCard(also, 'Heute auch im Plan') : ''}`;
+    main = `<div class="card"><div class="eyebrow rub">Heute</div><h2>${esc(l.plan)}</h2><p class="sans muted small">abgeschlossen um ${hm(new Date(l.end))} · ${wInfo(l)}</p>${sug && !also ? `<p class="sans small">Nächstes Mal: <b>${esc(sug.plan.name)}</b></p>` : ''}<button class="link" data-a="trainingsTab">Im Verlauf ansehen</button></div>${also && !S.active ? trainCard(also, 'Heute auch im Plan') : ''}`;
   } else if (sunday) {
     main = `<div class="card"><div class="eyebrow rub">Sonntagsruhe</div><h2>Heute ruht das Training.</h2><p class="sans muted small">Die Pläne lassen den Sonntag aus.</p></div>`;
   } else if (sug) {
@@ -1434,7 +1437,7 @@ function backupNudge() {
 const lastBackupText = () => S.settings.lastBackup ? `Letzte Sicherung: ${short(new Date(S.settings.lastBackup))} ${new Date(S.settings.lastBackup).getFullYear()}` : 'Noch keine Sicherung.';
 // Moving a planned training: to one of the days given, or leaving it out.
 function moveItems(p, sel, mv, from, targets, last) {
-  return (isRun(p) && sel <= keyOf(new Date()) ? [{ label: 'Lauf eintragen', a: 'runNew', id: `${p.id}~${sel}` }] : []).concat(mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
+  return (isRun(p) && sel <= keyOf(new Date()) ? [{ label: 'Lauf eintragen', a: 'runNew', id: `${p.id}~${sel}` }] : []).concat(sel <= keyOf(new Date()) ? [{ label: 'Als erledigt eintragen', a: 'doneNew', id: `${p.id}~${sel}` }] : []).concat(mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
     .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > last ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
     .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
 }
@@ -1447,7 +1450,7 @@ function weekCard() {
   // The chosen day: what was trained (a green tick), then what is planned and still open (an empty ring, no verdict).
   const done = doneOn(sel), doneIds = new Set(done.map(w => w.planId)), open = rest(sel) ? [] : plansOn(sel).filter(p => !doneIds.has(p.id));
   const targets = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(t, i)).filter(k => k !== sel && !rest(k));
-  const rows = done.map(w => `<div class="wk-row"><button class="wk-item" data-a="trainingsTab"><span class="wa-ring on" aria-hidden="true"></span><span><span class="wk-name">${esc(w.plan)}</span><span class="wk-note">erledigt · ${wMin(w)} Min. · ${wWhat(w)}</span></span></button></div>`)
+  const rows = done.map(w => `<div class="wk-row"><button class="wk-item" data-a="trainingsTab"><span class="wa-ring on" aria-hidden="true"></span><span><span class="wk-name">${esc(w.plan)}</span><span class="wk-note">erledigt · ${wInfo(w)}</span></span></button></div>`)
     .concat(open.map(p => { const mv = movedTo(p.id, sel), from = mv ? mv.from : sel;
       const items = moveItems(p, sel, mv, from, targets, week[6]).concat(sel === t ? [{ label: 'Anderen Plan wählen', a: 'otherPlan', id: p.id }] : []);
       const quick = sel === t ? nextDay() : sel < t ? t : null;
@@ -1585,12 +1588,12 @@ function saveRun() {
     Object.assign(t, x, { manual: true }); toast('Eingetragen');
   } else {
     // On its day a run planned there counts as done; today it ended just now, on an earlier day around noon.
-    const old = r.id && S.workouts.find(w => w.id === r.id), has = p => p && isRun(p) && p.items.some(i => i.ex === r.ex), today = keyOf(new Date()) === r.date;
+    const old = r.id && S.workouts.find(w => w.id === r.id), has = p => p && isRun(p) && p.items.some(i => i.ex === r.ex);
     const taken = S.workouts.filter(w => w !== old && keyOf(new Date(w.start)) === r.date).map(w => w.planId);
     const p = old ? planById(old.planId) : planById(r.planId) || plansOn(r.date).find(q => has(q) && !taken.includes(q.id));
-    const day = new Date(r.date + 'T00:00:00').getTime(), same = old && keyOf(new Date(old.start)) === r.date;
-    const start = same ? old.start : today ? Math.max(day, Date.now() - x.secs * 1000) : new Date(r.date + 'T12:00:00').getTime();
-    const w = { ...(old || { id: 'w' + Date.now(), plan: p ? p.name : exi(r.ex).name, planId: p ? p.id : null }), start, end: start + x.secs * 1000, sets: [{ ex: r.ex, ...x }], note: r.note.trim() }; delete w.pause;
+    const same = old && keyOf(new Date(old.start)) === r.date;
+    const start = same ? old.start : startOn(r.date, x.secs);
+    const w = { ...(old || { id: 'w' + Date.now(), plan: p ? p.name : exi(r.ex).name, planId: p ? p.id : null }), start, end: start + x.secs * 1000, sets: [{ ex: r.ex, ...x }], note: r.note.trim() }; delete w.pause; delete w.ex;
     if (old && !p) w.plan = exi(r.ex).name;
     // Kept in order of time: the last values of an exercise are read from the end.
     S.workouts = S.workouts.filter(q => q !== old).concat(w).sort((a, b) => a.start - b.start); toast('Lauf gespeichert');
@@ -1598,12 +1601,46 @@ function saveRun() {
   ui.run = null; ui.sheet = null; save(); sheet(); render();
 }
 
+/* ---------- Als erledigt eintragen: ein geplantes Training nachträglich, ohne es Satz für Satz durchzugehen ---------- */
+// Today it ended just now, on an earlier day around noon.
+const startOn = (date, secs) => date === keyOf(new Date()) ? Math.max(new Date(date + 'T00:00:00').getTime(), Date.now() - secs * 1000) : new Date(date + 'T12:00:00').getTime();
+const addWorkout = w => { S.workouts = S.workouts.concat(w).sort((a, b) => a.start - b.start); };
+// Sets and repetitions as the plan has them, the weights of the last time.
+function doneForm(p, date) {
+  const last = S.workouts.filter(w => w.planId === p.id && w.sets.length).pop();
+  return { planId: p.id, date, min: String(last ? wMin(last) : planMinutes(p)), rows: p.items.map(it => {
+    const ex = exi(it.ex), n = setsOf(it), prev = ex.type === 'min' ? [] : lastSets(it.ex), reps = Array.from({ length: n }, (_, i) => repsAt(it, i)), kg = reps.map((_, i) => prev.length ? num((prev[i] || prev[prev.length - 1]).kg) : ex.type === 'min' ? 0 : num(it.kg));
+    return { ex: it.ex, base: { reps, kg }, sets: String(n), reps: sameReps(reps) ? String(reps[0]) : '', kg: sameReps(kg) ? (kg[0] ? fmt(kg[0]).replace(/\./g, '') : '') : '' }; }) };
+}
+function doneSheet() {
+  const d = ui.done, f = (i, k, label, ph, mode) => `<label for="dn-${k}-${i}"><span>${label}</span><input class="field" id="dn-${k}-${i}" data-in="done" data-i="${i}" data-k="${k}" inputmode="${mode}" value="${esc(d.rows[i][k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  return `<div class="sheet"><div role="dialog" aria-label="Als erledigt eintragen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${esc(planById(d.planId).name)}</h2><button class="link" data-a="doneCancel">Abbrechen</button></div></div>
+  <div class="scroll" id="runscroll"><div class="form">
+    <p class="note">Sätze wie im Plan, Gewichte vom letzten Mal. Ändere, was anders war; 0 Sätze heißt ausgelassen.</p>
+    <div class="rf2"><label for="dn-date"><span>Tag</span><input class="field" type="date" id="dn-date" data-in="done" data-k="date" value="${d.date}" max="${keyOf(new Date())}"></label><label for="dn-min"><span>Dauer <em>Min., geschätzt</em></span><input class="field" id="dn-min" data-in="done" data-k="min" inputmode="numeric" value="${esc(d.min)}" autocomplete="off"></label></div>
+    ${d.rows.map((r, i) => { const ex = exi(r.ex); return `<div class="card" style="gap:8px"><div class="sans" style="font-weight:600">${esc(ex.name)}</div><div class="rf3">${f(i, 'sets', 'Sätze', '0', 'numeric')}${f(i, 'reps', amountLabel(ex), r.base.reps.join('·'), 'numeric')}${showKg(ex) ? f(i, 'kg', kgLabel(ex), sameReps(r.base.kg) ? '0' : r.base.kg.map(fmt).join('·'), 'decimal') : ''}</div></div>`; }).join('')}
+    <p class="err" id="runerr" role="alert"></p>
+    <button class="btn" data-a="doneSave">Training speichern</button></div></div></div></div>`;
+}
+function saveDone() {
+  const d = ui.done, p = planById(d.planId), min = Math.round(num(d.min)), err = t => { const e = $('#runerr'); e.textContent = t; e.scrollIntoView({ block: 'nearest' }); };
+  if (!/^\d{4}-\d\d-\d\d$/.test(d.date) || d.date > keyOf(new Date())) return err('Bitte einen Tag bis heute wählen.');
+  if (!(min > 0 && min <= 600)) return err('Trag die Dauer in Minuten ein.');
+  // An empty field keeps what stands in it in grey: the plan's repetitions set by set, the last weights.
+  const sets = d.rows.flatMap(r => Array.from({ length: Math.min(20, Math.max(0, Math.round(num(r.sets)))) }, (_, i) => { const at = l => l[Math.min(i, l.length - 1)];
+    return { ex: r.ex, kg: r.kg === '' ? (sameReps(r.base.kg) ? 0 : at(r.base.kg)) : Math.max(0, num(r.kg)), reps: r.reps === '' ? at(r.base.reps) : Math.round(num(r.reps)) }; })).filter(x => x.reps > 0);
+  if (!sets.length) return err('Es ist kein Satz eingetragen.');
+  const start = startOn(d.date, min * 60);
+  addWorkout({ id: 'w' + Date.now(), plan: p.name, planId: p.id, start, end: start + min * 60000, sets, note: '' });
+  ui.done = null; ui.sheet = null; save(); sheet(); render(); toast('Training gespeichert');
+}
+
 /* ---------- Pläne: die Woche und „Woche planen“ ---------- */
 const weekRange = mon => { const a = new Date(mon + 'T12:00:00'), b = new Date(addDaysKey(mon, 6) + 'T12:00:00'); return `KW ${isoWeek(a)} · ${a.getDate()}.${a.getMonth() !== b.getMonth() ? ' ' + MONTHS[a.getMonth()] : ''} bis ${b.getDate()}. ${MONTHS[b.getMonth()]}`; };
 const weekTitle = mon => { const t = monOf(keyOf(new Date())); return mon === t ? 'Diese Woche' : mon === addDaysKey(t, 7) ? 'Nächste Woche' : mon === addDaysKey(t, -7) ? 'Letzte Woche' : (n => n < 0 ? `Vor ${-n} Wochen` : `In ${n} Wochen`)(Math.round((new Date(mon + 'T12:00:00') - new Date(t + 'T12:00:00')) / (7 * 864e5))); };
 const planNote = p => isRun(p) ? `${p.items.reduce((t, i) => t + (i.reps || 0) * setsOf(i), 0)} Min.` : `${pl(p.items.length, 'Übung', 'Übungen')} · etwa ${planMinutes(p)} Min.`;
 const longDay = k => { const d = new Date(k + 'T12:00:00'); return `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
-const doneItem = w => `<div class="pw-p on"><button class="pw-n" data-a="trainingsTab">${esc(w.plan)}<span><b aria-hidden="true">✓</b> erledigt · ${wMin(w)} Min.</span></button></div>`;
+const doneItem = w => `<div class="pw-p on"><button class="pw-n" data-a="trainingsTab">${esc(w.plan)}<span><b aria-hidden="true">✓</b> erledigt${w.sets.length ? ` · ${wMin(w)} Min.` : ''}</span></button></div>`;
 const weekRow = (k, inner, plus) => { const d = new Date(k + 'T12:00:00');
   return `<div class="pw-r"><div class="pw-d${k === keyOf(new Date()) ? ' t' : ''}"><span>${DAYS[d.getDay()]}</span>${d.getDate()}</div><div class="pw-i">${inner}</div>${plus ? `<button class="pw-a" data-a="dayAdd" data-k="${k}" aria-label="Training am ${longDay(k)} hinzufügen">${aico('plus')}</button>` : '<span></span>'}</div>`; };
 function viewWoche() {
@@ -1642,7 +1679,7 @@ function spread(cand, fixed, n) {
 }
 function proposeWeek() {
   const w = ui.wp, t = keyOf(new Date()), key = i => addDaysKey(w.mon, i), map = Object.fromEntries(WEEK.map(i => [i, []]));
-  const kindDone = (i, run) => doneOnDay(key(i)).some(x => x.sets.length && x.sets.every(s => exi(s.ex).type === 'min') === run);
+  const kindDone = (i, run) => doneOnDay(key(i)).some(x => (x.sets.length ? x.sets.every(s => exi(s.ex).type === 'min') : !!x.ex) === run);
   // Days gone by stay as they were.
   WEEK.forEach(i => { if (key(i) < t) map[i] = plansOn(key(i)).map(p => p.id); });
   const free = WEEK.filter(i => key(i) >= t && !restDay(key(i)) && !w.free.includes((i + 1) % 7) && !doneOnDay(key(i)).length);
@@ -2219,8 +2256,8 @@ function trainingsList() {
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => { const d = new Date(w.start), k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (!byMonth.has(k)) byMonth.set(k, { d, list: [] }); byMonth.get(k).list.push(w); });
   const row = w => {
     const open = ui.expanded === w.id;
-    const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => [valText(ex, x), ...(ex.type === 'min' ? runLines(x) : [])].join('<br>')).join('<br>')}</span></div>`; }).join('')}${w.sets.length === 1 && exi(w.sets[0].ex).type === 'min' ? `<button class="link" data-a="runEdit" data-id="${w.id}">Lauf bearbeiten</button>` : ''}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
-    const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy}` : ''}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
+    const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => [valText(ex, x), ...(ex.type === 'min' ? runLines(x) : [])].join('<br>')).join('<br>')}</span></div>`; }).join('')}${!w.sets.length && w.ex ? '<p class="muted">Als erledigt eingetragen, ohne Angaben.</p>' : ''}${(w.sets.length ? w.sets.length === 1 && exi(w.sets[0].ex).type === 'min' : w.ex) ? `<button class="link" data-a="runEdit" data-id="${w.id}">${w.sets.length ? 'Lauf bearbeiten' : 'Lauf eintragen'}</button>` : ''}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
+    const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wInfo(w)}${w.energy ? ` · Energie ${w.energy}` : ''}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
     return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; };
   return [...byMonth.entries()].map(([k, g], i) => {
     const weeks = new Map(); g.list.forEach(w => { const d = new Date(w.start), wk = `${d.getFullYear()}-${isoWeek(d)}`; if (!weeks.has(wk)) weeks.set(wk, { n: isoWeek(d), list: [] }); weeks.get(wk).list.push(w); });
@@ -2265,7 +2302,7 @@ function icsText(time) {
 function exportText() {
   const day = d => `${short(d)} ${d.getFullYear()}`, out = [`# Henoch Streiter`, ``, `Stand: ${day(new Date())}`, ``, `## Trainings`];
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => {
-    out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy} von 10` : ''}`, ``);
+    out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wInfo(w)}${w.energy ? ` · Energie ${w.energy} von 10` : ''}`, ``);
     [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x) + (ex.type === 'min' && runLines(x).length ? ` (${runLines(x).join('; ')})` : '') + (x.rir != null ? ` (Reserve ${x.rir === 5 ? '5+' : x.rir})` : '')).join(' · ')}`); });
     if (w.note) out.push(``, `Notiz: ${w.note}`);
   });
@@ -2359,6 +2396,7 @@ function viewMehr() {
 function sheet() {
   const el = $('#sheet');
   if (ui.sheet === 'run') el.innerHTML = runSheet();
+  else if (ui.sheet === 'done') el.innerHTML = doneSheet();
   else if (ui.sheet === 'picker') {
     const multi = ui.pickFor === 'plan', goal = ui.pickFor === 'goal' || ui.pickFor === 'wgoal';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Übung hinzufügen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${goal ? 'Übung für dein Ziel' : ui.pickFor === 'swap' ? 'Übung tauschen' : multi ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</h2><button class="${multi ? 'btn small' : 'link'}" id="pdone" data-a="closeSheet">${multi ? (ui.added ? `Fertig · ${ui.added}` : 'Fertig') : 'Schließen'}</button></div>
@@ -2638,7 +2676,15 @@ const A = {
   },
   rir: d => { const of = S.rest && S.rest.of, E = of && S.active.exercises[of[0]], x = E && E.sets[of[1]]; if (!x) return; if (x.rir === +d.k) delete x.rir; else x.rir = +d.k; save(); render(); },
   runNew: d => { closeRow(); const [pid, day] = (d.id || '').split('~'), p = planById(pid); ui.run = runForm({ planId: p ? p.id : '', ...(p ? { ex: p.items[0].ex } : {}), ...(day ? { date: day } : {}) }); ui.sheet = 'run'; render(); sheet(); },
-  runEdit: d => { const w = S.workouts.find(x => x.id === d.id); if (!w) return; ui.run = runForm({ id: w.id, ex: w.sets[0].ex, date: keyOf(new Date(w.start)), note: w.note || '', x: w.sets[0] }); ui.sheet = 'run'; sheet(); },
+  doneNew: d => {
+    const [id, day] = d.id.split('~'), p = planById(id); closeRow(); if (!p) return;
+    if (!isRun(p)) { ui.done = doneForm(p, day); ui.sheet = 'done'; render(); sheet(); return; }
+    const at = startOn(day, 0); addWorkout({ id: 'w' + Date.now(), plan: p.name, planId: p.id, start: at, end: at, sets: [], ex: p.items[0].ex, note: '' });
+    save(); render(); toast(`${p.name} als erledigt eingetragen`);
+  },
+  doneCancel: () => { ui.done = null; ui.sheet = null; sheet(); },
+  doneSave: () => saveDone(),
+  runEdit: d => { const w = S.workouts.find(x => x.id === d.id); if (!w) return; ui.run = runForm({ id: w.id, ex: w.sets.length ? w.sets[0].ex : w.ex, date: keyOf(new Date(w.start)), note: w.note || '', x: w.sets[0] }); ui.sheet = 'run'; sheet(); },
   // In the training: the minutes run so far stand in the form; last time's kilometres do not.
   runSet: () => { readFocusInputs(); const c = cur(), E = S.active.exercises[c.e], s = E.sets[c.s], secs = s.manual || s.done ? secsOf(s) : Math.floor((Date.now() - (s.startedAt || Date.now())) / 1000);
     ui.run = runForm({ set: true, ex: E.ex, x: { ...s, kg: s.manual || s.done ? s.kg : 0, reps: runReps(secs), secs } }); ui.sheet = 'run'; sheet(); },
@@ -2878,7 +2924,7 @@ document.addEventListener('click', ev => {
   const f = A[b.dataset.a]; if (f) f(b.dataset);
 });
 // Saving a run with the keyboard still open: the field keeps the focus, so the button does not move away under the finger.
-document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('[data-a=runSave]')) ev.preventDefault(); });
+document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('[data-a=runSave], [data-a=doneSave]')) ev.preventDefault(); });
 document.addEventListener('input', ev => {
   const t = ev.target, k = t.dataset && t.dataset.in; if (!k) return;
   if (k === 'kg' || k === 'reps') { const E = S.active.exercises[+t.dataset.e], s = E.sets[+t.dataset.s]; s[k] = k === 'kg' ? num(t.value) : Math.round(num(t.value)); if (k === 'reps') s.manual = true; carry(E, +t.dataset.s, k); save(); }
@@ -2893,6 +2939,7 @@ document.addEventListener('input', ev => {
     }
     $('#runerr').textContent = '';
   }
+  else if (k === 'done') { const d = ui.done; if (!d) return; if (t.dataset.i) d.rows[+t.dataset.i][t.dataset.k] = t.value.trim(); else d[t.dataset.k] = t.value; $('#runerr').textContent = ''; }
   else if (k === 'wval') ui.wVal = num(t.value);
   else if (k === 'gtarget') ui.gdraft[+t.dataset.i].target = num(t.value);
   else if (k === 'gtext') ui.gdraft[+t.dataset.i].text = t.value;
