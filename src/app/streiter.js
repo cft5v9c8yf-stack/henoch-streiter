@@ -482,38 +482,6 @@ const MAIL = 'kontakt@henoch.app';
 const EMBED = window.self !== window.top;
 let S;
 const defaults = () => ({ settings: { before: true, verse: true, sundayRest: true, rest: 120, sound: true, weight: true, theme: 'system' }, workouts: [], weights: [], custom: [], plans: clonePlans(), active: null, rest: null });
-// Beispielgewichte der letzten sechs Wochen: langsam fallend, mit den üblichen Schwankungen und Lücken.
-function seedWeights() {
-  const out = [], today = dayStart(new Date());
-  for (let i = 42; i >= 1; i--) {
-    if (i % 5 === 0 || i % 7 === 3) continue;
-    const d = new Date(today); d.setDate(d.getDate() - i);
-    const kg = 89.4 - 0.07 * (42 - i) + Math.sin(i * 1.7) * 0.35 + (((i * 37) % 7) - 3) * 0.06;
-    out.push({ d: keyOf(d), kg: Math.round(kg * 10) / 10, example: true });
-  }
-  return out;
-}
-function seed() {
-  // Beispieldaten: Mo/Mi/Fr der letzten zwölf Wochen, mit einer kranken Woche und einzelnen ausgelassenen Tagen.
-  const out = [], today = dayStart(new Date()); let na = 0, nb = 0;
-  for (let i = 83; i >= 1; i--) {
-    const d = new Date(today); d.setDate(d.getDate() - i);
-    const wd = d.getDay(); if (![1, 3, 5].includes(wd)) continue;
-    if ((i >= 44 && i <= 50) || i % 17 === 0) continue;
-    const plan = wd === 3 ? DEFAULT_PLANI.b : DEFAULT_PLANI.a, k = wd === 3 ? nb++ : na++;
-    const start = new Date(d); start.setHours(18, 5 + (i % 3) * 7, 0);
-    const sets = [];
-    plan.items.forEach(it => {
-      const step = { kniebeuge: 2.5, kreuzheben: 5, bank: 1.25, schulter: 1.25, rudern: 2.5, ausfall: 2, seitheben: 1 }[it.ex] || 0;
-      const kg = it.kg ? it.kg + step * Math.floor(k / 2) : 0;
-      const reps = it.ex === 'klimmzug' ? Math.min(10, 4 + Math.floor(k / 3)) : it.ex === 'plank' ? 30 + 5 * Math.floor(k / 3) : it.ex === 'beinheben' ? Math.min(15, 8 + Math.floor(k / 2)) : it.reps;
-      for (let s = 0; s < it.sets; s++) sets.push({ ex: it.ex, kg, reps: s === it.sets - 1 && it.ex === 'klimmzug' ? Math.max(3, reps - 1) : reps });
-    });
-    const end = new Date(start.getTime() + (44 + (i % 4) * 3) * 60000);
-    out.push({ id: 'b' + i, plan: plan.name, planId: plan.id, start: start.getTime(), end: end.getTime(), sets, note: '', example: true });
-  }
-  return out;
-}
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 if (!S || !S.settings) S = defaults();
 S.custom = S.custom || [];
@@ -2425,7 +2393,6 @@ const A = {
   expand: d => { ui.expanded = ui.expanded === d.id ? null : d.id; render(); },
   toggle: d => { S.settings[d.k] = !S.settings[d.k]; save(); render(); },
   delExYes: d => { const c = S.custom.find(x => x.id === d.id); if (c) c.hidden = true; save(); go('uebungen'); toast('Übung gelöscht'); },
-  seedYes: () => { S.workouts = seed(); S.weights = seedWeights(); ui.ask = null; save(); render(); toast('Beispieldaten geladen'); },
   clearYes: () => { S.workouts = []; S.weights = []; ui.ask = null; save(); render(); toast('Alle Einträge gelöscht'); },
   editGoals: () => { ui.gdraft = [0, 1, 2].map(i => S.goals[i] ? { ...S.goals[i] } : { kind: '' }); ui.formErr = ''; go('ziele'); },
   gkind: d => { ui.gdraft[+d.i] = { kind: d.k, target: d.k === 'woche' ? 3 : undefined }; render(); },

@@ -58,6 +58,7 @@ describe('names that never change', () => {
   it('begins empty: no example data', () => {
     expect(js).toContain('workouts: [], weights: [],');
     expect(js).not.toContain('Beispieldaten neu laden');
+    expect(js).not.toMatch(/seedRuns|seedWeights|samples\(|example: true/);
   });
 });
 
