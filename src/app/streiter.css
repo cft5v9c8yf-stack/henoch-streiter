@@ -345,6 +345,20 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .pw-a { width: 44px; height: 44px; border: 0; background: none; color: var(--link); display: grid; place-items: center; padding: 0; }
 .pw-f { display: grid; gap: 7px; }
 .pw-f .pick[aria-pressed="true"] { background: var(--gold-soft); color: var(--ink); border-color: var(--gold); }
+/* Room for the focus ring; with the keyboard open the last fields and the button can still be scrolled into view. */
+#runscroll { margin: 0 -4px; padding: 4px; }
+.is-typing #runscroll { padding-bottom: 340px; }
+/* „Lauf eintragen“: the figures typed by hand, two beside each other; the intervals one row each. */
+.rf2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.form .rf2 label > span, .ivr { font-family: var(--sans); }
+.form label em { font-style: normal; font-weight: 400; color: var(--muted); }
+.ivr { display: grid; grid-template-columns: 20px repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.ivr .field { padding: 10px 8px; text-align: center; color: var(--ink); min-width: 0; }
+.ivr > b { text-align: center; font-variant-numeric: tabular-nums; }
+.ivr .pc { grid-column: 2 / -1; margin-top: -4px; }
+.ivr .pc:empty { display: none; }
+.ivh > span { text-align: center; }
+.runfig { display: grid; gap: 2px; text-align: right; }
 /* Verlauf: sets by muscle group, only counted (no goal, no verdict). */
 .mg { display: grid; grid-template-columns: 88px minmax(0, 1fr) 26px; gap: 10px; align-items: center; font: 15px var(--sans); padding: 4px 0; }
 .mg > span:nth-child(2) { background: var(--way); border-radius: 4px; height: 8px; overflow: hidden; }
