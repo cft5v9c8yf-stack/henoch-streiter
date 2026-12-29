@@ -352,6 +352,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .rf2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .form .rf2 label > span, .ivr { font-family: var(--sans); }
 .form label em { font-style: normal; font-weight: 400; color: var(--muted); }
+.rf3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ivr { display: grid; grid-template-columns: 20px repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .ivr .field { padding: 10px 8px; text-align: center; color: var(--ink); min-width: 0; }
 .ivr > b { text-align: center; font-variant-numeric: tabular-nums; }
