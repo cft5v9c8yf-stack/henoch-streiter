@@ -341,6 +341,12 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .pw-n span { display: block; font: 0.8rem/1.35 var(--sans); color: var(--muted); }
 .pw-n b { color: var(--done); }
 .pw-p > .ibtn { flex: none; }
+.pw-p > .drag-handle { height: 44px; margin-left: -4px; }
+/* A training drawn to another day by its handle: the day under the finger is tinted, days it cannot go to step back. */
+.pw.sorting .pw-r { transition: opacity .15s ease, background-color .15s ease; border-radius: 10px; }
+.pw.sorting .pw-r.no { opacity: .4; }
+.pw.sorting .pw-r.over { background: var(--gold-soft); }
+.pw-p.is-dragging { position: relative; z-index: 3; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
 .pw-e { font: 0.88rem var(--sans); color: var(--muted); }
 .pw-a { width: 44px; height: 44px; border: 0; background: none; color: var(--link); display: grid; place-items: center; padding: 0; }
 .pw-f { display: grid; gap: 7px; }

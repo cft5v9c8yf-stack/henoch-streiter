@@ -986,10 +986,12 @@ function backupNudge() {
     <div class="cardrow"><button class="btn small" data-a="backup">Sicherung erstellen</button><button class="link quiet" data-a="backupLater">Später</button></div></div>`;
 }
 const lastBackupText = () => S.settings.lastBackup ? `Letzte Sicherung: ${short(new Date(S.settings.lastBackup))} ${new Date(S.settings.lastBackup).getFullYear()}` : 'Noch keine Sicherung.';
+// A day holds each plan once, open or done: a second one there would not be seen.
+const canMove = (id, k) => !plansOn(k).some(p => p.id === id) && !doneOnDay(k).some(w => w.planId === id);
 // Moving a planned training: to one of the days given, or leaving it out.
 function moveItems(p, sel, mv, from, targets, last) {
   return (isRun(p) && sel <= keyOf(new Date()) ? [{ label: 'Lauf eintragen', a: 'runNew', id: `${p.id}~${sel}` }] : []).concat(sel <= keyOf(new Date()) ? [{ label: 'Als erledigt eintragen', a: 'doneNew', id: `${p.id}~${sel}` }] : []).concat(mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
-    .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > last ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
+    .concat(targets.filter(k => k !== from && canMove(p.id, k)).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > last ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
     .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
 }
 function weekCard() {
@@ -1004,7 +1006,7 @@ function weekCard() {
   const rows = done.map(w => `<div class="wk-row"><button class="wk-item" data-a="trainingsTab"><span class="wa-ring on" aria-hidden="true"></span><span><span class="wk-name">${esc(w.plan)}</span><span class="wk-note">erledigt · ${wInfo(w)}</span></span></button></div>`)
     .concat(open.map(p => { const mv = movedTo(p.id, sel), from = mv ? mv.from : sel;
       const items = moveItems(p, sel, mv, from, targets, week[6]).concat(sel === t ? [{ label: 'Anderen Plan wählen', a: 'otherPlan', id: p.id }] : []);
-      const quick = sel === t ? nextDay() : sel < t ? t : null;
+      const q = sel === t ? nextDay() : sel < t ? t : null, quick = q && canMove(p.id, q) ? q : null;
       return `<div class="wk-row"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">geplant</span></span></button>${quick ? `<button class="wk-pill" data-a="wkMove" data-id="${p.id}~${from}~${quick}" aria-label="${esc(p.name)} auf ${dayName(quick)} verschieben">Auf ${dayName(quick)}</button>` : ''}${emenu('wk-' + p.id, items)}</div>`; }))
     // Left out (a move with no day): it says so quietly, and can be planned again. No verdict. Moved ones stand only on their new day.
     .concat((S.moves || []).filter(m => m.from === sel && !m.to).map(m => ({ m, p: S.plans.find(x => x.id === m.id) })).filter(x => x.p && !x.p.archivedAt && !doneIds.has(x.p.id)).map(({ m, p }) =>
@@ -1193,7 +1195,7 @@ const planNote = p => isRun(p) ? `${p.items.reduce((t, i) => t + (i.reps || 0) *
 const longDay = k => { const d = new Date(k + 'T12:00:00'); return `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
 const doneItem = w => `<div class="pw-p on"><button class="pw-n" data-a="trainingsTab">${esc(w.plan)}<span><b aria-hidden="true">✓</b> erledigt${w.sets.length ? ` · ${wMin(w)} Min.` : ''}</span></button></div>`;
 const weekRow = (k, inner, plus) => { const d = new Date(k + 'T12:00:00');
-  return `<div class="pw-r"><div class="pw-d${k === keyOf(new Date()) ? ' t' : ''}"><span>${DAYS[d.getDay()]}</span>${d.getDate()}</div><div class="pw-i">${inner}</div>${plus ? `<button class="pw-a" data-a="dayAdd" data-k="${k}" aria-label="Training am ${longDay(k)} hinzufügen">${aico('plus')}</button>` : '<span></span>'}</div>`; };
+  return `<div class="pw-r" data-day="${k}"><div class="pw-d${k === keyOf(new Date()) ? ' t' : ''}"><span>${DAYS[d.getDay()]}</span>${d.getDate()}</div><div class="pw-i">${inner}</div>${plus ? `<button class="pw-a" data-a="dayAdd" data-k="${k}" aria-label="Training am ${longDay(k)} hinzufügen">${aico('plus')}</button>` : '<span></span>'}</div>`; };
 function viewWoche() {
   const t = keyOf(new Date()), now = monOf(t), mon = ui.wkMon || now, days = WEEK.map(i => addDaysKey(mon, i));
   const targets = days.filter(k => k >= t && !restDay(k));
@@ -1202,11 +1204,12 @@ function viewWoche() {
     // Weeks gone by show only what was trained; nothing is held against them.
     const open = mon < now ? [] : plansOn(k).filter(p => !ids.has(p.id));
     const items = open.map(p => { const mv = movedTo(p.id, k), from = mv ? mv.from : k;
-      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}</div>`; });
+      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}<button class="drag-handle" data-wg="${p.id}~${from}~${k}" tabindex="-1" aria-hidden="true">${aico('grip')}</button></div>`; });
     return weekRow(k, done.map(doneItem).concat(items).join('') || (restDay(k) ? '<span class="pw-e">Sonntagsruhe</span>' : ''), k >= t && !restDay(k));
   }).join('');
   return `<div class="pw-nav"><button class="pw-ar" data-a="wkNav" data-d="-7" aria-label="Woche zurück">${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="wkNav" data-d="7" aria-label="Woche vor">${aico('right')}</button></div>
   <div class="card pw">${rows}</div>
+  ${rows.includes('data-wg') ? tip('ziehen', 'Am Griff rechts ziehst du ein Training auf einen anderen Tag.') : ''}
   ${mon < now ? '' : '<button class="btn" data-a="wpOpen">Woche planen</button>'}`;
 }
 // What „Woche planen“ starts with: the plans in use, as many days as they have, the days kept free last time.
@@ -2573,6 +2576,34 @@ const cxDrop = e => {
   const rest = cxOrder().filter(x => !ids.includes(x)); S.settings.chart.ex = d.pinned ? [...ids, ...rest] : [...rest, ...ids]; save(); render();
 };
 document.addEventListener('pointerup', cxDrop); document.addEventListener('pointercancel', cxDrop);
+
+// The week plan: a training is drawn by its handle to another day. Near the edge the page scrolls along.
+let wkDrag = null;
+const wkFollow = () => {
+  const d = wkDrag; if (!d) return;
+  d.card.style.transform = `translate(${Math.max(-12, Math.min(12, d.x - d.x0))}px, ${d.y - d.y0 + scrollY - d.s0}px)`;
+  const row = d.rows.find(x => { const q = x.getBoundingClientRect(); return d.y >= q.top && d.y < q.bottom; }); d.to = row && d.ok(row.dataset.day) ? row.dataset.day : null;
+  d.rows.forEach(x => x.classList.toggle('over', x.dataset.day === d.to));
+};
+const wkEdge = () => { const d = wkDrag; if (!d) return; const v = d.y < 80 ? -6 : d.y > innerHeight - 130 ? 6 : 0; if (v && d.moved) { const s = scrollY; scrollBy(0, v); if (scrollY !== s) wkFollow(); } requestAnimationFrame(wkEdge); };
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('[data-wg]'); if (!h || wkDrag || e.button) return;
+  const [id, from, at] = h.dataset.wg.split('~'), list = h.closest('.pw'), t = keyOf(new Date());
+  e.preventDefault(); closeRow(); try { h.setPointerCapture(e.pointerId); } catch (er) {}
+  // Today and later, or back to the day it was planned on.
+  const ok = k => k !== at && (k === from || k >= t && !restDay(k)) && canMove(id, k);
+  wkDrag = { id, from, at, ok, list, card: h.closest('.pw-p'), rows: [...list.querySelectorAll('.pw-r')], x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, s0: scrollY, pid: e.pointerId, to: null, moved: false };
+  wkDrag.rows.forEach(x => x.classList.toggle('no', x.dataset.day !== at && !ok(x.dataset.day)));
+  list.classList.add('sorting'); wkDrag.card.classList.add('is-dragging'); document.body.classList.add('is-sorting'); requestAnimationFrame(wkEdge);
+});
+document.addEventListener('pointermove', e => { const d = wkDrag; if (!d || e.pointerId !== d.pid) return; e.preventDefault(); d.x = e.clientX; d.y = e.clientY; d.moved = d.moved || Math.abs(d.y - d.y0) > 4; wkFollow(); }, { passive: false });
+const wkDrop = e => {
+  const d = wkDrag; if (!d || e.pointerId !== d.pid) return; wkDrag = null;
+  d.card.style.transform = ''; d.card.classList.remove('is-dragging'); d.list.classList.remove('sorting'); d.rows.forEach(x => x.classList.remove('no', 'over')); document.body.classList.remove('is-sorting');
+  if (e.type === 'pointercancel' || !d.to) return;
+  tipDone('ziehen'); A.wkMove({ id: `${d.id}~${d.from}~${d.to}` });
+};
+document.addEventListener('pointerup', wkDrop); document.addEventListener('pointercancel', wkDrop);
 function setRing(holder, frac) { const c = holder && holder.querySelector('.arc'); if (!c) return; const len = parseFloat(c.getAttribute('stroke-dasharray')); c.setAttribute('stroke-dashoffset', len * (1 - frac)); }
 function tick() {
   if (S.active) document.querySelectorAll('[data-elapsed]').forEach(el => el.textContent = clock(activeMs(S.active)));
