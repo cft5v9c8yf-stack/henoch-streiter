@@ -499,6 +499,7 @@ try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = nul
 if (!S || !S.settings) S = defaults();
 S.custom = S.custom || [];
 S.moves = S.moves || [];
+S.weeks = S.weeks || {};
 S.weights = S.weights || [];
 if (!S.goals) S.goals = [];
 if (S.settings.weight === undefined) S.settings.weight = true;
@@ -508,13 +509,14 @@ if (!S.settings.theme) S.settings.theme = 'system';
 applyTheme(S.settings.theme);
 S.plans = S.plans || clonePlans();
 if (S.settings.sound === undefined) S.settings.sound = true;
+if (S.settings.reserve === undefined) S.settings.reserve = false;
 if (S.settings.warmup === undefined) S.settings.warmup = true;
 if (!S.settings.calTime) S.settings.calTime = '18:00';
 S.settings.folds = S.settings.folds || {};
 S.workouts.forEach(w => { if (!w.planId) { const p = S.plans.find(x => w.plan && w.plan.startsWith(x.name)); if (p) w.planId = p.id; } });
 S.settings.chart = S.settings.chart || { ex: ['kniebeuge', 'bank'], metric: 'gew', range: '3m' };
 let route = (location.hash || '#heute').slice(1);
-let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
+let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', ptab: 'woche', wkMon: null, wp: null, dayFor: null, expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 const planById = id => S.plans.find(p => p.id === id);
@@ -529,10 +531,36 @@ const planMinutes = p => est(p.items);
 // Was ist dran? Der erste geplante Termin nach dem letzten Training. Fällt ein Tag aus, rückt er nach: nach Fortschritt, nicht nach Datum.
 // The trainings planned for a day: the plans of that weekday, without those moved away from it, with those moved to it.
 // A move holds for one day only ({ id, from, to } as date keys); the plan keeps its weekdays.
+// A week planned on its own stands in S.weeks under its Monday: { '2027-01-04': { 0: ['a'], 3: ['b'] } } (0 = Monday).
+// It holds for that week only and takes the place of the plans' weekdays; moves lie on top of it as before.
+const monOf = k => addDaysKey(k, -((new Date(k + 'T12:00:00').getDay() + 6) % 7));
+const WEEK = [0, 1, 2, 3, 4, 5, 6];
+const restDay = k => new Date(k + 'T12:00:00').getDay() === 0 && !!S.settings.sundayRest;
+const doneOnDay = k => S.workouts.filter(w => keyOf(new Date(w.start)) === k);
+const livePlans = () => S.plans.filter(p => p.items.length && !p.archivedAt);
+// The week as planned, without the moves: its own plan, or the plans' weekdays.
+function weekBase(mon) {
+  const own = S.weeks[mon], out = {};
+  WEEK.forEach(i => { out[i] = own ? (own[i] || []).slice() : livePlans().filter(p => p.days.includes((i + 1) % 7)).map(p => p.id); });
+  return out;
+}
+const inWeeks = id => Object.values(S.weeks || {}).some(w => Object.values(w).some(l => l.includes(id)));
+const clearWeeks = () => { const old = addDaysKey(monOf(keyOf(new Date())), -14); Object.keys(S.weeks).forEach(k => { if (k < old) delete S.weeks[k]; }); };
+// New weekdays of a plan also reach the weeks planned on their own, from today on; before = [{ id, days }].
+function syncWeeks(before) {
+  const t = keyOf(new Date());
+  Object.keys(S.weeks).forEach(mon => WEEK.forEach(i => {
+    if (addDaysKey(mon, i) < t) return; const wd = (i + 1) % 7;
+    S.plans.forEach(p => { const b = before.find(x => x.id === p.id), had = !!b && b.days.includes(wd), has = p.days.includes(wd); if (had === has) return;
+      const l = (S.weeks[mon][i] || []).filter(id => id !== p.id); S.weeks[mon][i] = has ? l.concat(p.id) : l; });
+  }));
+}
+const planDaysNow = () => S.plans.map(p => ({ id: p.id, days: p.days.slice() }));
 function plansOn(k) {
   const wd = new Date(k + 'T12:00:00').getDay(); if (wd === 0 && S.settings.sundayRest) return [];
   const mv = S.moves || [], live = p => p && p.items.length && !p.archivedAt;
-  const base = S.plans.filter(p => live(p) && p.days.includes(wd) && !mv.some(m => m.id === p.id && m.from === k));
+  const own = (S.weeks || {})[monOf(k)], ids = own && (own[(wd + 6) % 7] || []);
+  const base = S.plans.filter(p => live(p) && (ids ? ids.includes(p.id) : p.days.includes(wd)) && !mv.some(m => m.id === p.id && m.from === k));
   return base.concat(mv.filter(m => m.to === k).map(m => S.plans.find(p => p.id === m.id)).filter(p => live(p) && !base.includes(p)));
 }
 const movedTo = (id, k) => (S.moves || []).find(m => m.id === id && m.to === k);
@@ -553,7 +581,7 @@ function suggestIn(usable) {
   const r = suggestOne(usable); r.today = usable.some(p => on.includes(p) && !doneT.has(p.id)); return r;
 }
 function suggestOne(usable) {
-  const sched = usable.filter(p => p.days.length), anchor = sched.length ? sched : usable;
+  const sched = usable.filter(p => p.days.length || inWeeks(p.id)), anchor = sched.length ? sched : usable;
   // Maßgeblich sind nur Trainings aus Plänen, die noch im Wochenplan stehen; ein neu übernommener Split beginnt so beim heutigen Plan.
   const last = S.workouts.filter(w => w.planId && anchor.some(p => p.id === w.planId)).sort((a, b) => b.start - a.start)[0];
   if (!sched.length) { const i = last ? usable.findIndex(p => p.id === last.planId) : -1; return { plan: usable[(i + 1) % usable.length], why: 'Als Nächstes dran', diff: 0 }; }
@@ -680,7 +708,7 @@ function finishSetup() {
   if (w.where.kettlebell) sortDays(w.kbDays).forEach((day, k) => [KA, KB][k % 2].days.push(day));
   if (w.where.draussen) L.days = sortDays(w.runDays);
   const own = S.plans.filter(p => !['a', 'b', 'zh', 'ega', 'egb', 'kba', 'kbb', 'lauf'].includes(p.id));
-  S.plans = [...strength, ...runs, ...own];
+  S.plans = [...strength, ...runs, ...own]; S.weeks = {}; S.moves = [];
   if (!w.keep) { S.workouts = S.workouts.filter(x => !x.example); S.weights = S.weights.filter(x => !x.example); }
   const today = keyOf(new Date()), startKg = num(w.startKg);
   if (startKg >= 30 && startKg <= 300) { S.weights = S.weights.filter(x => x.d !== today); S.weights.push({ d: today, kg: Math.round(startKg * 10) / 10 }); }
@@ -784,7 +812,9 @@ function importTemplate(data, keepDays) {
   });
   // Wer einen Split mit Tagen übernimmt, will ihn trainieren: bisherige Pläne geben diese Tage ab und behalten ihre Übungen.
   let freed = 0;
+  const before = planDaysNow().filter(x => !added.some(p => p.id === x.id));
   if (keepDays) { const nd = new Set(added.flatMap(p => p.days)); S.plans.forEach(p => { if (!added.includes(p)) { const before = p.days.length; p.days = p.days.filter(d => !nd.has(d)); freed += before - p.days.length; } }); }
+  syncWeeks(before);
   return { added, created, skipped, freed };
 }
 function lastSets(ex) {
@@ -806,13 +836,17 @@ function newExercise(exId, plan) {
   const hist = historyOf(exId, 2), longBreak = hist.length && Date.now() - hist[0].start > 14 * 864e5;
   const missed = plan && hist.length === 2 && hist.every(h => h.sets.some((x, i) => x.reps < repsAt(it, Math.min(i, it.sets - 1))));
   const down = ex.type === 'gew' && base > 0 && (longBreak ? 'pause' : missed ? 'miss' : '');
+  // The reserve named last time (if asked for): with none left the same again, with four or more on every set two steps of weight.
+  const left = S.settings.reserve ? prev.filter(x => x.rir != null).map(x => x.rir) : [], low = left.length ? Math.min(...left) : null;
+  const same = low === 0 && !!(up || upR), easy = low >= 4 && up > 0;
+  if (same) { up = 0; upR = 0; } else if (easy) up *= 2;
   if (down || longBreak) { up = 0; upR = 0; }
   const downKg = down ? roundTo(base * 0.9, kgStep(ex)) : 0;
   const sets = [];
   for (let i = 0; i < Math.max(it.sets, 1); i++) {
     const p = prev[i] || prev[prev.length - 1];
     const t = repsAt(it, i);
-    sets.push({ kg: down ? downKg : up ? base + up : p ? p.kg : it.kg, reps: upR ? (it.repsBy && p ? p.reps : lastMin) + upR : plan ? t : p ? p.reps : it.reps, target: plan ? t : null, up, upR, down, prev: p ? valText(ex, p) : '', done: false, skipped: false });
+    sets.push({ kg: down ? downKg : up ? base + up : p ? p.kg : it.kg, reps: upR ? (it.repsBy && p ? p.reps : lastMin) + upR : plan ? t : p ? p.reps : it.reps, target: plan ? t : null, up, upR, down, ...(same && !down && !longBreak ? { same } : {}), ...(easy && up ? { easy } : {}), prev: p ? valText(ex, p) : '', done: false, skipped: false });
   }
   return { ex: exId, rest: it.rest || (plan ? S.settings.rest : restFor(ex)), link: !!(plan && plan.link), sets };
 }
@@ -930,6 +964,12 @@ function backupNudge() {
     <div class="cardrow"><button class="btn small" data-a="backup">Sicherung erstellen</button><button class="link quiet" data-a="backupLater">Später</button></div></div>`;
 }
 const lastBackupText = () => S.settings.lastBackup ? `Letzte Sicherung: ${short(new Date(S.settings.lastBackup))} ${new Date(S.settings.lastBackup).getFullYear()}` : 'Noch keine Sicherung.';
+// Moving a planned training: to one of the days given, or leaving it out.
+function moveItems(p, sel, mv, from, targets, last) {
+  return (mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
+    .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > last ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
+    .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
+}
 function weekCard() {
   const t = keyOf(new Date()), mon = addDaysKey(t, -((new Date().getDay() + 6) % 7)), week = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(mon, i));
   const sel = week.includes(ui.wkSel) ? ui.wkSel : t, rest = k => new Date(k + 'T12:00:00').getDay() === 0 && S.settings.sundayRest;
@@ -941,9 +981,7 @@ function weekCard() {
   const targets = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysKey(t, i)).filter(k => k !== sel && !rest(k));
   const rows = done.map(w => `<div class="wk-row"><button class="wk-item" data-a="trainingsTab"><span class="wa-ring on" aria-hidden="true"></span><span><span class="wk-name">${esc(w.plan)}</span><span class="wk-note">erledigt · ${wMin(w)} Min. · ${wWhat(w)}</span></span></button></div>`)
     .concat(open.map(p => { const mv = movedTo(p.id, sel), from = mv ? mv.from : sel;
-      const items = (mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
-        .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > week[6] ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
-        .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }], sel === t ? [{ label: 'Anderen Plan wählen', a: 'otherPlan', id: p.id }] : []);
+      const items = moveItems(p, sel, mv, from, targets, week[6]).concat(sel === t ? [{ label: 'Anderen Plan wählen', a: 'otherPlan', id: p.id }] : []);
       const quick = sel === t ? nextDay() : sel < t ? t : null;
       return `<div class="wk-row"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">geplant</span></span></button>${quick ? `<button class="wk-pill" data-a="wkMove" data-id="${p.id}~${from}~${quick}" aria-label="${esc(p.name)} auf ${dayName(quick)} verschieben">Auf ${dayName(quick)}</button>` : ''}${emenu('wk-' + p.id, items)}</div>`; }))
     // Left out (a move with no day): it says so quietly, and can be planned again. No verdict. Moved ones stand only on their new day.
@@ -958,6 +996,9 @@ function weekCard() {
 // Henoch's icons (FlowIcon): pin, archive, unarchive, trash, dots.
 const AICON = {
   pause: '<path d="M9 6.5v11M15 6.5v11"/>',
+  left: '<path d="m14.5 6-6 6 6 6"/>',
+  right: '<path d="m9.5 6 6 6-6 6"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   close: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
   grip: [6, 12, 18].map(y => `<circle cx="9" cy="${y}" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join(''),
   pin: '<path d="M9 3.5h6M10 3.5v6.5L7 13.5h10l-3-3.5V3.5M12 13.5v7"/>',
@@ -1012,13 +1053,109 @@ function planRow(p) {
 }
 // The groups of plans, A to Z (a group is just a name a plan carries).
 const planGroups = (list = S.plans) => [...new Set(list.map(p => (p.group || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+/* ---------- Pläne: die Woche und „Woche planen“ ---------- */
+const weekRange = mon => { const a = new Date(mon + 'T12:00:00'), b = new Date(addDaysKey(mon, 6) + 'T12:00:00'); return `KW ${isoWeek(a)} · ${a.getDate()}.${a.getMonth() !== b.getMonth() ? ' ' + MONTHS[a.getMonth()] : ''} bis ${b.getDate()}. ${MONTHS[b.getMonth()]}`; };
+const weekTitle = mon => { const t = monOf(keyOf(new Date())); return mon === t ? 'Diese Woche' : mon === addDaysKey(t, 7) ? 'Nächste Woche' : mon === addDaysKey(t, -7) ? 'Letzte Woche' : (n => n < 0 ? `Vor ${-n} Wochen` : `In ${n} Wochen`)(Math.round((new Date(mon + 'T12:00:00') - new Date(t + 'T12:00:00')) / (7 * 864e5))); };
+const planNote = p => isRun(p) ? `${p.items.reduce((t, i) => t + (i.reps || 0) * setsOf(i), 0)} Min.` : `${pl(p.items.length, 'Übung', 'Übungen')} · etwa ${planMinutes(p)} Min.`;
+const longDay = k => { const d = new Date(k + 'T12:00:00'); return `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
+const doneItem = w => `<div class="pw-p on"><button class="pw-n" data-a="trainingsTab">${esc(w.plan)}<span><b aria-hidden="true">✓</b> erledigt · ${wMin(w)} Min.</span></button></div>`;
+const weekRow = (k, inner, plus) => { const d = new Date(k + 'T12:00:00');
+  return `<div class="pw-r"><div class="pw-d${k === keyOf(new Date()) ? ' t' : ''}"><span>${DAYS[d.getDay()]}</span>${d.getDate()}</div><div class="pw-i">${inner}</div>${plus ? `<button class="pw-a" data-a="dayAdd" data-k="${k}" aria-label="Training am ${longDay(k)} hinzufügen">${aico('plus')}</button>` : '<span></span>'}</div>`; };
+function viewWoche() {
+  const t = keyOf(new Date()), now = monOf(t), mon = ui.wkMon || now, days = WEEK.map(i => addDaysKey(mon, i));
+  const targets = days.filter(k => k >= t && !restDay(k));
+  const rows = days.map(k => {
+    const done = doneOnDay(k), ids = new Set(done.map(w => w.planId));
+    // Weeks gone by show only what was trained; nothing is held against them.
+    const open = mon < now ? [] : plansOn(k).filter(p => !ids.has(p.id));
+    const items = open.map(p => { const mv = movedTo(p.id, k), from = mv ? mv.from : k;
+      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}</div>`; });
+    return weekRow(k, done.map(doneItem).concat(items).join('') || (restDay(k) ? '<span class="pw-e">Sonntagsruhe</span>' : ''), k >= t && !restDay(k));
+  }).join('');
+  return `<div class="pw-nav"><button class="pw-ar" data-a="wkNav" data-d="-7" aria-label="Woche zurück">${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="wkNav" data-d="7" aria-label="Woche vor">${aico('right')}</button></div>
+  <div class="card pw">${rows}</div>
+  ${mon < now ? '' : '<button class="btn" data-a="wpOpen">Woche planen</button>'}`;
+}
+// What „Woche planen“ starts with: the plans in use, as many days as they have, the days kept free last time.
+function initWeekPlan(mon) {
+  // No day left this week (Sunday, or trained on the last one): then the next.
+  const t = keyOf(new Date()); if (!WEEK.some(i => { const k = addDaysKey(mon, i); return k >= t && !restDay(k) && !doneOnDay(k).length; })) mon = addDaysKey(mon, 7);
+  const live = livePlans(), used = live.filter(p => p.days.length || inWeeks(p.id)), ids = (used.length ? used : live).map(p => p.id);
+  const base = Object.values(weekBase(mon)).map(l => l.map(planById).filter(Boolean)), n = run => base.filter(l => l.some(p => isRun(p) === run)).length;
+  return { mon, ids, free: (S.settings.freeDays || []).slice(), gym: n(false), run: n(true), map: null, always: false };
+}
+const wpHas = run => ui.wp.ids.some(id => { const p = planById(id); return p && isRun(p) === run; });
+// Spreads the trainings over the days left: as far apart as they go, counting what was already trained this week.
+function spread(cand, fixed, n) {
+  const want = Math.min(cand.length, n); let bestSet = [], bestCost = Infinity;
+  for (let m = 0; m < 1 << cand.length; m++) {
+    const pick = cand.filter((_, i) => m >> i & 1); if (pick.length !== want) continue;
+    const all = pick.concat(fixed).sort((a, b) => a - b), cost = all.reduce((t, d, i) => { const g = (i + 1 < all.length ? all[i + 1] : all[0] + 7) - d; return t + 1 / Math.max(g, 0.5) ** 2; }, 0);
+    if (cost < bestCost - 1e-9) { bestCost = cost; bestSet = pick; }
+  }
+  return bestSet;
+}
+function proposeWeek() {
+  const w = ui.wp, t = keyOf(new Date()), key = i => addDaysKey(w.mon, i), map = Object.fromEntries(WEEK.map(i => [i, []]));
+  const kindDone = (i, run) => doneOnDay(key(i)).some(x => x.sets.length && x.sets.every(s => exi(s.ex).type === 'min') === run);
+  // Days gone by stay as they were.
+  WEEK.forEach(i => { if (key(i) < t) map[i] = plansOn(key(i)).map(p => p.id); });
+  const free = WEEK.filter(i => key(i) >= t && !restDay(key(i)) && !w.free.includes((i + 1) % 7) && !doneOnDay(key(i)).length);
+  const place = (run, days, n) => {
+    const plans = w.ids.map(planById).filter(p => p && isRun(p) === run); if (!plans.length) return [];
+    // The turn goes on after the last one: planned before this week, else trained.
+    let last = null;
+    for (let k = addDaysKey(w.mon, -1); k >= t && !last; k = addDaysKey(k, -1)) last = plansOn(k).filter(p => plans.includes(p)).pop() || null;
+    if (!last) { const x = S.workouts.filter(o => plans.some(p => p.id === o.planId)).sort((a, b) => b.start - a.start)[0]; last = x ? planById(x.planId) : null; }
+    const at = last ? plans.indexOf(last) + 1 : 0, fixed = WEEK.filter(i => kindDone(i, run)), pick = spread(days, fixed, Math.max(0, n - fixed.length));
+    pick.forEach((i, j) => map[i].push(plans[(at + j) % plans.length].id));
+    return pick;
+  };
+  const gym = place(false, free, w.gym), left = free.filter(i => !gym.includes(i));
+  // Running takes the days without strength; only where these are too few it shares one.
+  const need = Math.max(0, w.run - WEEK.filter(i => kindDone(i, true)).length);
+  place(true, left.length >= need ? left : free, w.run);
+  w.map = map;
+  w.short = (wpHas(false) && w.gym - WEEK.filter(i => kindDone(i, false)).length > free.length) || (wpHas(true) && need > free.length);
+}
+function viewVorschlag() {
+  const w = ui.wp, t = keyOf(new Date());
+  const rows = WEEK.map(i => { const k = addDaysKey(w.mon, i), past = k < t, done = doneOnDay(k), ids = new Set(done.map(x => x.planId));
+    const items = past ? [] : w.map[i].map(planById).filter(p => p && !ids.has(p.id)).map(p => `<div class="pw-p${isRun(p) ? ' run' : ''}"><div class="pw-n">${esc(p.name)}<span>${planNote(p)}</span></div>${ibtn('close', `${esc(p.name)} am ${longDay(k)} herausnehmen`, 'wpDrop', p.id, null, i)}</div>`);
+    return weekRow(k, done.map(doneItem).concat(items).join('') || (restDay(k) ? '<span class="pw-e">Sonntagsruhe</span>' : !past && w.free.includes((i + 1) % 7) ? '<span class="pw-e">bleibt frei</span>' : ''), !past && !restDay(k)); }).join('');
+  return `<div class="head"><h1>Vorschlag</h1><button class="link" data-a="wpCancel">Verwerfen</button></div>
+  <div class="pw-nav"><h2>${weekTitle(w.mon)}<span>${weekRange(w.mon)}</span></h2></div>
+  ${w.short ? '<p class="note">Es sind weniger Tage frei als gewünscht; verteilt ist, was hineinpasst.</p>' : ''}
+  <div class="card pw">${rows}</div>
+  <div class="card"><button class="switch" role="switch" aria-checked="${w.always}" data-a="wpAlways"><span><span style="font-weight:600">Auch für die folgenden Wochen</span><br><span class="muted small">${w.always ? 'Die Pläne bekommen diese Wochentage' : `Sonst nur für KW ${isoWeek(new Date(w.mon + 'T12:00:00'))}`}</span></span><span class="k"></span></button></div>`;
+}
+const barVorschlag = () => '<button class="btn big" data-a="wpApply">Woche übernehmen</button><button class="link" data-a="wpOpenAgain">Angaben ändern</button>';
+function applyWeek() {
+  const w = ui.wp, now = monOf(keyOf(new Date())), end = addDaysKey(w.mon, 6), inW = k => k >= w.mon && k <= end;
+  // The week stands as shown: earlier moves out of it are gone, those into it from another week too.
+  S.moves = (S.moves || []).filter(m => !inW(m.from)).map(m => m.to && inW(m.to) && m.to >= keyOf(new Date()) ? { ...m, to: '' } : m);
+  if (w.always) {
+    // The weeks before it keep what they had; from this one on the plans' own weekdays hold.
+    for (let k = now; k < w.mon; k = addDaysKey(k, 7)) if (!S.weeks[k]) S.weeks[k] = weekBase(k);
+    livePlans().forEach(p => { p.days = WEEK.filter(i => w.map[i].includes(p.id)).map(i => (i + 1) % 7); });
+    Object.keys(S.weeks).forEach(k => { if (k >= w.mon) delete S.weeks[k]; });
+  } else S.weeks[w.mon] = w.map;
+  clearWeeks();
+}
 function viewPlaene() {
+  if (!livePlans().length) return viewPlanListe();
+  const woche = ui.ptab === 'woche';
+  const seg = `<div class="seg" role="group" aria-label="Ansicht"><button data-a="ptab" data-k="woche" aria-pressed="${woche}">Woche</button><button data-a="ptab" data-k="liste" aria-pressed="${!woche}">Meine Pläne</button></div>`;
+  return woche ? `<div><h1>Pläne</h1></div>${seg}${viewWoche()}` : viewPlanListe(seg);
+}
+function viewPlanListe(seg = '') {
   // Pinned first (in the order they were pinned), then those without a group; each group a fold of its own
   // (A to Z, open at first); archived ones below, folded away.
   const live = S.plans.filter(p => !p.archivedAt), archived = S.plans.filter(p => p.archivedAt), rest = live.filter(p => !p.pinnedAt);
   const top = [...live.filter(p => p.pinnedAt).sort((a, b) => a.pinnedAt - b.pinnedAt), ...rest.filter(p => !p.group)].map(planRow).join('');
   const groups = planGroups(rest).map(g => { const l = rest.filter(p => p.group === g); return fold('pg-' + esc(g), esc(g), '', `<div class="list">${l.map(planRow).join('')}</div><button class="link" style="justify-self:start" data-a="groupEdit" data-k="${esc(g)}">Gruppe bearbeiten</button>`, 'pgroup', true); }).join('');
   return `<div class="head"><div><h1>Pläne</h1></div><div class="head-acts">${S.plans.some(p => !p.archivedAt) ? '<button class="btn small ghost" data-a="groupEdit" data-k="">Neue Gruppe</button>' : ''}<button class="btn small ghost" data-a="newPlan">Neuer Plan</button></div></div>
+  ${seg}
   ${top || groups ? `${tip('plaene', 'Wische einen Plan nach rechts, um ihn oben anzuheften, nach links zum Archivieren oder Löschen. Dasselbe steht hinter den drei Punkten.')}${top ? `<div class="card"><div class="list">${top}</div></div>` : ''}${groups}` : '<p class="note">Noch kein Plan. Lege einen an oder beginne ein leeres Training und speichere es am Ende als Plan.</p>'}
   ${archived.length ? fold('archiv', 'Archiviert', pl(archived.length, 'Plan', 'Pläne'), `<div class="list">${archived.map(planRow).join('')}</div>`) : ''}
   <button class="btn ghost" data-a="startEmpty" ${S.active ? 'disabled' : ''}>Leeres Training beginnen</button>
@@ -1125,7 +1262,8 @@ function viewSatz() {
   ${ex.type === 'koerper' && !num(s.kg) && !ui.extra ? '<button class="link" style="justify-self:center" data-a="extra">+ Zusatzgewicht</button>' : ''}
   ${ex.type === 'gew' && !num(s.kg) && !edit ? '<p class="hint">Trag das Gewicht ein, mit dem du trainierst.</p>' : ''}
   ${!edit && sameRound(c, nextAfter(c)) ? `<p class="hint">Danach ohne Pause: ${esc(exi(a.exercises[nextAfter(c).e].ex).name)}</p>` : ''}
-  ${s.up && c.s === 0 && !edit && !s.done ? `<p class="hint">+${fmt(s.up)} kg vorgeschlagen: letztes Mal alle Sätze geschafft</p>` : ''}
+  ${s.up && c.s === 0 && !edit && !s.done ? `<p class="hint">+${fmt(s.up)} kg vorgeschlagen: letztes Mal ${s.easy ? 'war noch viel Reserve' : 'alle Sätze geschafft'}</p>` : ''}
+  ${s.same && c.s === 0 && !edit && !s.done ? '<p class="hint">Wie beim letzten Mal: da war keine Reserve mehr</p>' : ''}
   ${s.down && c.s === 0 && !edit && !s.done ? `<p class="hint">${s.down === 'pause' ? 'Nach der Pause etwas leichter: zehn Prozent weniger als zuletzt' : 'Zweimal unter dem Ziel: etwas leichter, dann wieder aufbauen'}</p>` : ''}
   ${s.upR && c.s === 0 && !edit && !s.done ? `<p class="hint">+${s.upR} ${amountLabel(ex)} vorgeschlagen: letztes Mal alle Sätze geschafft</p>` : ''}
   ${ex.type === 'min' && !edit && !s.manual ? '<p class="hint">Die Minuten laufen mit. Am Ende nur noch die Strecke eintragen.</p>' : ''}
@@ -1172,6 +1310,11 @@ function barSatz() {
   return `<button class="btn big" data-a="doneSet">${ex.type === 'min' ? esc(ex.name) + ' abschließen' : 'Satz abschließen'}</button><div class="barlinks"><button class="link quiet" data-a="skipSet">${ex.type === 'min' ? 'Auslassen' : 'Satz auslassen'}</button>${other ? '<button class="link quiet" data-a="nextPick">Andere Übung</button>' : ''}</div>`;
 }
 
+// Only if switched on, and never needed: the rest goes on whether it is answered or not.
+function reserveAsk() {
+  const of = S.rest.of, E = of && S.active.exercises[of[0]], x = E && E.sets[of[1]]; if (!S.settings.reserve || !x || !x.done) return '';
+  return `<div class="rir"><p class="sans small" id="rir-q">Wie viele Wiederholungen hättest du noch geschafft?</p><div role="group" aria-labelledby="rir-q">${[0, 1, 2, 3, 4, 5].map(k => `<button class="pick" data-a="rir" data-k="${k}" aria-pressed="${x.rir === k}">${k === 5 ? '5+' : k}</button>`).join('')}</div></div>`;
+}
 function viewPause() {
   const r = S.rest, a = S.active; if (!r) return '';
   const left = r.end - Date.now(), v = verse(), n = cur();
@@ -1182,6 +1325,7 @@ function viewPause() {
     <div style="position:relative;width:100%"><span class="big-ring" data-ring="big">${ring(260, Math.max(0, left) / (r.total * 1000), 10)}</span>
       <div style="position:absolute;inset:0;display:grid;place-content:center"><div class="num" style="font-size:60px;font-weight:600;line-height:1" data-rest>${clock(left)}</div><div class="sans muted">von ${clock(r.total * 1000)}</div></div></div>
     <div class="row" style="justify-content:center"><button class="btn small ghost" data-a="restAdj" data-d="-15">−15 s</button><button class="btn small ghost" data-a="restAdj" data-d="15">+15 s</button></div>
+    ${reserveAsk()}
     ${n ? `<div style="margin-top:6px"><div class="eyebrow">Als Nächstes</div><h2 style="margin-top:4px">${esc(nEx.name)}</h2><p class="sans">Satz ${n.s + 1} von ${nE.sets.length} · <span class="num">${valText(nEx, nS)}</span></p></div>` : ''}
     ${S.settings.verse ? `<div style="display:grid;gap:6px;max-width:34ch;margin-top:10px"><div class="eyebrow rub">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}</div>`;
 }
@@ -1240,7 +1384,7 @@ function applyPlanDiff(a, changes) {
   });
   p.items = [...(after[-1] || []), ...items.flatMap((it, k) => [...(del.has(k) ? [] : [it]), ...(after[k] || [])])];
 }
-function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)) }))); }
+function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(s.rir != null ? { rir: s.rir } : {}) }))); }
 function stats(sets, start, end) {
   const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
   const km = sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? s.kg : 0), 0);
@@ -1341,7 +1485,7 @@ function recent() {
 }
 function rows(list, action) {
   const inUse = action === 'pick' && !['goal', 'wgoal', 'swap'].includes(ui.pickFor) ? new Set(ui.pickFor === 'plan' ? (ui.draft ? ui.draft.items.map(i => i.ex) : []) : (S.active ? S.active.exercises.map(E => E.ex) : [])) : null;
-  const row = e => `<button class="exrow" data-a="${action}" data-id="${e.id}" data-r="uebung:${e.id}"><span>${esc(e.name)}</span><span class="g">${inUse && inUse.has(e.id) ? `<span class="in">${ui.pickFor === 'plan' ? '✓ im Plan' : 'schon dabei'} · </span>` : ''}${e.gear}${e.own ? ' · eigene' : ''}</span></button>`;
+  const row = e => `<button class="exrow" data-a="${action}" data-id="${e.id}" data-r="uebung:${e.id}"><span>${esc(e.name)}</span><span class="g">${inUse && inUse.has(e.id) ? `<span class="in">${ui.pickFor === 'plan' ? `<b class="nr">${ui.draft.items.findIndex(i => i.ex === e.id) + 1}</b>im Plan` : 'schon dabei'} · </span>` : ''}${e.gear}${e.own ? ' · eigene' : ''}</span></button>`;
   // In the list of exercises (not when picking) one's own can be swiped away; earlier trainings keep them.
   return `<div class="exlist">${list.map(e => action === 'go' && e.own ? swipeRow('ex-' + e.id, row(e), { left: [{ icon: 'trash', label: 'Löschen', a: 'exDel', id: e.id, del: true, aria: `„${esc(e.name)}“ löschen` }], menu: [{ label: 'Übung löschen', a: 'exDel', id: e.id, confirm: 'Ja, Übung löschen' }] }) : row(e)).join('')}</div>`;
 }
@@ -1465,6 +1609,15 @@ function metricsFor(id) {
   const opts = metricOpts(exi(id), id), l = ((S.settings.chart.by || {})[id] || []).filter(k => k in opts);
   return l.length ? l : [Object.keys(opts)[0]];
 }
+// Sets by muscle group over the last seven days, counted from the trainings: no goal, no verdict.
+function muscleCard() {
+  const from = dayStart(new Date()); from.setDate(from.getDate() - 6); const n = {};
+  S.workouts.filter(w => w.start >= from.getTime()).forEach(w => w.sets.forEach(x => { const g = exi(x.ex).group; n[g] = (n[g] || 0) + 1; }));
+  const main = ['Beine', 'Brust', 'Rücken', 'Schultern', 'Arme', 'Rumpf'], gs = main.concat(['Ganzkörper', 'Sonstiges'].filter(g => n[g])), max = Math.max(0, ...gs.map(g => n[g] || 0));
+  if (!max) return '';
+  return `<div class="card"><div class="row"><h2>Muskelgruppen</h2><span class="sans small muted">letzte 7 Tage</span></div>
+    <div>${gs.map(g => `<div class="mg"><span>${g}</span><span aria-hidden="true"><i style="width:${Math.round((n[g] || 0) / max * 100)}%"></i></span><b>${n[g] || 0}</b></div>`).join('')}</div><p class="sans small muted">Sätze je Muskelgruppe</p></div>`;
+}
 function viewAuswertung() {
   // Also after restoring an older backup: the chart settings, with the measures chosen per exercise.
   const c = S.settings.chart = S.settings.chart || { ex: [], metric: 'gew', range: '3m' }; c.by = c.by || {};
@@ -1501,6 +1654,7 @@ function viewAuswertung() {
   const wk = S.workouts.filter(w => w.start >= mon.getTime()), wmin = wk.reduce((t, w) => t + wMin(w), 0);
   const rkm = inRange.reduce((t, w) => t + w.sets.reduce((u, x) => u + (exi(x.ex).type === 'min' ? x.kg : 0), 0), 0);
   return `<p class="sans small muted">Diese Woche: ${pl(wk.length, 'Training', 'Trainings')} · ${wmin} Min. &nbsp;·&nbsp; ${RANGES[c.range][0]}: ${pl(inRange.length, 'Training', 'Trainings')}${vol ? ', ' + fmt(Math.round(vol)) + ' kg bewegt' : ''}${rkm ? ', ' + fmt(rkm) + ' km gelaufen' : ''}</p>
+  ${muscleCard()}
   ${fold('auswahl', 'Auswahl', sumTxt, body)}
   ${weightChart()}
   ${charts || '<p class="note">Öffne „Auswahl“ und wähle eine Übung.</p>'}`;
@@ -1561,7 +1715,7 @@ function exportText() {
   const day = d => `${short(d)} ${d.getFullYear()}`, out = [`# Henoch Streiter`, ``, `Stand: ${day(new Date())}`, ``, `## Trainings`];
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => {
     out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy} von 10` : ''}`, ``);
-    [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x)).join(' · ')}`); });
+    [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x) + (x.rir != null ? ` (Reserve ${x.rir === 5 ? '5+' : x.rir})` : '')).join(' · ')}`); });
     if (w.note) out.push(``, `Notiz: ${w.note}`);
   });
   if (!S.workouts.length) out.push(``, `Noch keine Trainings.`);
@@ -1636,6 +1790,7 @@ function viewMehr() {
     <label class="sans" for="rest" style="display:grid;gap:6px"><span style="font-weight:600">Pause, wenn der Plan keine nennt</span>
     <select id="rest" data-in="rest">${[60, 90, 120, 180].map(s => `<option value="${s}" ${S.settings.rest === s ? 'selected' : ''}>${clock(s * 1000)} Minuten</option>`).join('')}</select></label>
     ${sw('warmup', 'Aufwärmsätze', 'Hinweis vor schweren Langhantel-Übungen')}
+    ${sw('reserve', 'Nach der Reserve fragen', 'in der Pause: Wie viele Wiederholungen hättest du noch geschafft?')}
     ${calCard()}` },
     { id: 'daten', title: 'App und Daten', icon: 'archive', line: 'Farbschema, Sichern, Löschen', body: `<div style="display:grid;gap:6px"><span style="font:600 15px var(--sans)">Farbschema</span><div class="seg" role="group" aria-label="Farbschema">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme === k}">${l}</button>`).join('')}</div></div>
     <p class="note">Alles bleibt auf diesem Gerät. Kein Konto, keine Übertragung. Darum: ab und zu sichern.</p><p class="sans muted small" style="margin:-6px 0 0">${lastBackupText()}</p>
@@ -1658,6 +1813,22 @@ function sheet() {
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
     <div class="searchtiles${ui.pq.trim() ? ' is-hidden' : ''}">${tiles(ui.pg, 'pgroup')}</div></div>
     <div class="scroll" id="plist">${exResults(ui.pg, ui.pq, 'pick')}</div></div></div>`;
+  } else if (ui.sheet === 'wochen') {
+    const w = ui.wp, now = monOf(keyOf(new Date())), next = addDaysKey(now, 7), live = livePlans();
+    const seg = (k, v) => `<div class="seg" role="group" aria-label="${k === 'gym' ? 'Krafttraining, Tage' : 'Ausdauer, Tage'}">${[0, 1, 2, 3, 4, 5, 6].map(n => `<button data-a="wpNum" data-f="${k}" data-k="${n}" aria-pressed="${v === n}">${n}</button>`).join('')}</div>`;
+    const ok = (wpHas(false) && w.gym) || (wpHas(true) && w.run);
+    el.innerHTML = `<div class="sheet" data-a="wpCancel"><div role="dialog" aria-label="Woche planen" data-stop="1"><div class="row"><h2>Woche planen</h2><button class="link" data-a="wpCancel">Abbrechen</button></div>
+    <div class="pw-f"><div class="eyebrow">Zeitraum</div>${w.mon > next ? '' : `<div class="seg" role="group" aria-label="Zeitraum"><button data-a="wpMon" data-k="${now}" aria-pressed="${w.mon === now}">Diese Woche</button><button data-a="wpMon" data-k="${next}" aria-pressed="${w.mon === next}">Nächste Woche</button></div>`}<p class="sans small muted">${weekRange(w.mon)}</p></div>
+    <div class="pw-f"><div class="eyebrow">Diese Tage bleiben frei</div><div class="days" role="group" aria-label="Freie Tage">${[1, 2, 3, 4, 5, 6, 0].map(n => { const so = n === 0 && S.settings.sundayRest; return `<button class="pick" data-a="wpFree" data-k="${n}" aria-label="${DAYS_LONG[n]}" aria-pressed="${so || w.free.includes(n)}" ${so ? 'disabled' : ''}>${DAYS[n]}</button>`; }).join('')}</div><p class="sans small muted">Für Familie, Gemeinde und Arbeit.${S.settings.sundayRest ? ' Der Sonntag ruht.' : ''}</p></div>
+    ${wpHas(false) ? `<div class="pw-f"><div class="eyebrow">Krafttraining, Tage</div>${seg('gym', w.gym)}</div>` : ''}
+    ${wpHas(true) ? `<div class="pw-f"><div class="eyebrow">Ausdauer, Tage</div>${seg('run', w.run)}</div>` : ''}
+    <div class="pw-f"><div class="eyebrow">Mit diesen Plänen</div><div class="chips">${live.map(p => `<button class="pick" data-a="wpPlan" data-id="${p.id}" aria-pressed="${w.ids.includes(p.id)}">${esc(p.name)}</button>`).join('')}</div></div>
+    <button class="btn" data-a="wpShow" ${ok ? '' : 'disabled'}>Vorschlag ansehen</button></div></div>`;
+  } else if (ui.sheet === 'tag') {
+    // One training onto one day: the plans not yet on it, a tap adds it.
+    const k = ui.dayFor, i = (new Date(k + 'T12:00:00').getDay() + 6) % 7, on = route === 'vorschlag' ? ui.wp.map[i] : plansOn(k).map(p => p.id), list = livePlans().filter(p => !on.includes(p.id));
+    el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Training hinzufügen" data-stop="1"><div class="row"><h2>${longDay(k)}</h2><button class="link" data-a="closeSheet">Abbrechen</button></div>
+    ${list.length ? `<div class="card" style="padding:0;gap:0">${list.map(p => { const l = lastTrained(p); return `<button class="exrow" data-a="dayPut" data-id="${p.id}"><span>${esc(p.name)}</span><span class="g">${l ? 'zuletzt ' + l : planNote(p)}</span></button>`; }).join('')}</div>` : '<p class="note">Alle deine Pläne stehen schon an diesem Tag.</p>'}</div></div>`;
   } else if (ui.sheet === 'newplan') {
     const row = id => { const t = DEFAULT_PLANI[id]; return `<button class="tplrow" data-a="newFrom" data-id="${id}"><b>${esc(t.name)}</b><span>${t.items.map(i => esc(exi(i.ex).name)).join(' · ')}</span></button>`; };
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Neuer Plan" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>Neuer Plan</h2><button class="link" data-a="closeSheet">Schließen</button></div>
@@ -1739,7 +1910,7 @@ function sheet() {
 /* ---------- Leisten ---------- */
 function restbar() {
   const el = $('#restbar'), r = S.rest, page = route.split(':')[0];
-  if (FOCUS.includes(page) || (!r && (!S.active || ['heute', 'training', 'setup'].includes(page)))) { el.hidden = true; el.innerHTML = ''; return; }
+  if (FOCUS.includes(page) || page === 'vorschlag' || (!r && (!S.active || ['heute', 'training', 'setup'].includes(page)))) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   if (!r) { el.innerHTML = `<div><button class="open" data-a="resume" aria-label="Laufendes Training öffnen"><span><span class="ell" style="font:600 15px var(--sans)">Training ${S.active.pausedAt ? 'unterbrochen' : 'läuft'}</span><span class="sans muted small ell">${esc(S.active.plan)} · seit ${startedAt(S.active.start)}</span></span></button><button class="btn small ghost" data-a="resume">Fortsetzen</button></div>`; return; }
   el.innerHTML = `<div><button class="open" data-a="go" data-r="pause" aria-label="Pause groß anzeigen"><span data-ring="small">${ring(40, Math.max(0, r.end - Date.now()) / (r.total * 1000), 4)}</span><span><span class="num" style="font-weight:600;font-size:18px" data-rest>${clock(r.end - Date.now())}</span><span class="sans muted small ell">Pause</span></span></button><button class="btn small ghost" data-a="restSkip">Beenden</button></div>`;
@@ -1749,6 +1920,7 @@ function restbar() {
 function fixRoute() {
   const r = route.split(':')[0];
   if (['training', ...FOCUS].includes(r) && !S.active) route = 'heute';
+  else if (r === 'vorschlag' && !(ui.wp && ui.wp.map)) route = 'plaene';
   else if (r === 'pause' && !S.rest) route = cur() ? 'satz' : 'abschluss';
   else if (r === 'satz' && !cur()) route = S.active.exercises.some(E => E.sets.some(s => s.done)) ? 'abschluss' : 'training';
 }
@@ -1756,11 +1928,11 @@ function render() {
   if (!S.setupDone && route !== 'setup') { ui.wiz = ui.wiz || initWiz(); route = 'setup'; }
   fixRoute();
   const [r, arg] = route.split(':');
-  const v = { setup: viewSetup, ziele: viewZiele, heute: viewHeute, plaene: viewPlaene, plan: () => viewPlan(arg), planedit: viewPlanEdit, training: viewTraining, vor: viewVor, satz: viewSatz, pause: viewPause, abschluss: viewAbschluss, uebungen: viewUebungen, uebung: () => viewUebung(arg), verlauf: viewVerlauf, mehr: viewMehr }[r] || viewHeute;
-  $('#view').innerHTML = v() + (FOCUS.includes(r) || r === 'setup' ? '' : SOLAS);
-  const bar = { setup: barSetup, vor: barVor, satz: barSatz, pause: barPause, abschluss: barAbschluss }[r];
+  const v = { setup: viewSetup, ziele: viewZiele, heute: viewHeute, plaene: viewPlaene, vorschlag: viewVorschlag, plan: () => viewPlan(arg), planedit: viewPlanEdit, training: viewTraining, vor: viewVor, satz: viewSatz, pause: viewPause, abschluss: viewAbschluss, uebungen: viewUebungen, uebung: () => viewUebung(arg), verlauf: viewVerlauf, mehr: viewMehr }[r] || viewHeute;
+  $('#view').innerHTML = v() + (FOCUS.includes(r) || r === 'setup' || r === 'vorschlag' ? '' : SOLAS);
+  const bar = { setup: barSetup, vor: barVor, satz: barSatz, pause: barPause, abschluss: barAbschluss, vorschlag: barVorschlag }[r];
   $('#actionbar').innerHTML = bar ? `<div class="actionbar"><div>${bar()}</div></div>` : '';
-  document.body.classList.toggle('focus', FOCUS.includes(r) || r === 'setup');
+  document.body.classList.toggle('focus', FOCUS.includes(r) || r === 'setup' || r === 'vorschlag');
   tabs(); restbar(); tick();
   // Near the bottom the menu opens upwards, so the tab bar does not cover it (as in Henoch).
   const ml = document.querySelector('.emenu-list'); if (ml) { const nav = document.querySelector('nav.tabs'), top = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight; if (ml.getBoundingClientRect().bottom > top - 8) ml.classList.add('up'); }
@@ -1821,7 +1993,7 @@ const A = {
   extra: () => { ui.extra = true; render(); },
   saveEdit: () => { readFocusInputs(); S.active.pin = null; save(); go('training'); toast('Satz geändert'); },
   rmSet: d => { const E = S.active.exercises[+d.e]; for (let i = E.sets.length - 1; i >= 0; i--) if (!E.sets[i].done) { E.sets.splice(i, 1); break; } S.active.pin = null; save(); render(); },
-  rmEx: d => { S.active.exercises.splice(+d.e, 1); const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; S.active.stay = null; ui.ask = null; save(); render(); },
+  rmEx: d => { S.active.exercises.splice(+d.e, 1); if (S.rest) delete S.rest.of; const l = S.active.exercises; if (l.length) l[l.length - 1].link = false; S.active.pin = null; S.active.stay = null; ui.ask = null; save(); render(); },
   testSound: () => { primeAudio(); setTimeout(() => chime(true), 60); },
   copyMail: () => copyMail('Adresse kopiert'),
   // The embedded preview may not hand a mailto link to the mail program; then the address goes to the clipboard.
@@ -1842,7 +2014,7 @@ const A = {
   },
   planArchive: d => { const p = planById(d.id); if (!p) return; closeRow(); p.archivedAt = Date.now(); delete p.pinnedAt; save(); render(); toast('Plan archiviert – unten unter „Archiviert“'); },
   planRestore: d => { const p = planById(d.id); if (!p) return; closeRow(); delete p.archivedAt; save(); render(); toast('Plan zurückgeholt'); },
-  planDel: d => { closeRow(); ui.ask = null; S.plans = S.plans.filter(p => p.id !== d.id); save(); if (route.startsWith('plan:')) go('plaene'); else render(); toast('Plan gelöscht'); },
+  planDel: d => { closeRow(); ui.ask = null; S.plans = S.plans.filter(p => p.id !== d.id); ui.ptab = 'liste'; save(); if (route.startsWith('plan:')) go('plaene'); else render(); toast('Plan gelöscht'); },
   exDel: d => { const c = S.custom.find(x => x.id === d.id); if (c) c.hidden = true; closeRow(); save(); render(); toast('Übung gelöscht'); },
   newPlan: () => { ui.sheet = 'newplan'; sheet(); },
   newEmpty: () => { ui.sheet = null; sheet(); A.newBlank(); },
@@ -1884,9 +2056,10 @@ const A = {
     d.name = name;
     // All sets alike again: then it is simply sets × repetitions.
     d.items.forEach(it => { if (it.repsBy && sameReps(it.repsBy)) { it.reps = it.repsBy[0]; delete it.repsBy; } });
+    const before = planDaysNow();
     if (d.id === 'neu') { d.id = 'p' + Date.now(); S.plans.push(d); }
     else { const k = S.plans.findIndex(p => p.id === d.id), old = S.plans[k]; ['pinnedAt', 'archivedAt'].forEach(f => { if (old[f]) d[f] = old[f]; else delete d[f]; }); S.plans[k] = d; }
-    ui.draft = null; ui.formErr = ''; save(); go('plan:' + d.id); toast('Plan gespeichert');
+    syncWeeks(before); ui.draft = null; ui.formErr = ''; save(); go('plan:' + d.id); toast('Plan gespeichert');
   },
   delPlanYes: () => { S.plans = S.plans.filter(p => p.id !== ui.draft.id); ui.draft = null; save(); go('plaene'); toast('Plan gelöscht'); },
   begin: () => { primeAudio(); S.active.begun = true; save(); go(cur() ? 'satz' : 'training'); },
@@ -1908,10 +2081,37 @@ const A = {
     if (!n) { S.rest = null; save(); go('abschluss'); return; }
     if (sameRound(c, n)) { S.rest = null; save(); go('satz'); return; }
     const g = groupOfA(c.e), rest = g.length > 1 ? groupRest(g) : E.rest;
-    S.rest = { end: Date.now() + rest * 1000, total: rest, after: g.length > 1 ? `Runde ${c.s + 1}, ${groupName(g.length)}` : `${ex.name}, Satz ${c.s + 1}` };
+    S.rest = { end: Date.now() + rest * 1000, total: rest, after: g.length > 1 ? `Runde ${c.s + 1}, ${groupName(g.length)}` : `${ex.name}, Satz ${c.s + 1}`, ...(ex.type === 'gew' || ex.type === 'koerper' ? { of: [c.e, c.s] } : {}) };
     save(); go('pause');
   },
-  otherPlan: () => { closeRow(); go('plaene'); },
+  rir: d => { const of = S.rest && S.rest.of, E = of && S.active.exercises[of[0]], x = E && E.sets[of[1]]; if (!x) return; if (x.rir === +d.k) delete x.rir; else x.rir = +d.k; save(); render(); },
+  otherPlan: () => { closeRow(); ui.ptab = 'liste'; go('plaene'); },
+  ptab: d => { closeRow(); ui.ptab = d.k; render(); },
+  wkNav: d => { closeRow(); ui.wkMon = addDaysKey(ui.wkMon || monOf(keyOf(new Date())), +d.d); render(); },
+  wpOpen: () => { closeRow(); ui.wp = initWeekPlan(ui.wkMon || monOf(keyOf(new Date()))); ui.sheet = 'wochen'; sheet(); },
+  wpOpenAgain: () => { ui.wpOld = JSON.parse(JSON.stringify(ui.wp)); ui.sheet = 'wochen'; sheet(); },
+  wpMon: d => { ui.wp.mon = d.k; sheet(); },
+  wpFree: d => { const k = +d.k, l = ui.wp.free; ui.wp.free = l.includes(k) ? l.filter(x => x !== k) : l.concat(k); sheet(); },
+  wpNum: d => { ui.wp[d.f] = +d.k; sheet(); },
+  wpPlan: d => { const l = ui.wp.ids; ui.wp.ids = livePlans().map(p => p.id).filter(id => id === d.id ? !l.includes(id) : l.includes(id)); sheet(); },
+  wpShow: () => { S.settings.freeDays = ui.wp.free.slice(); save(); proposeWeek(); ui.sheet = null; sheet(); go('vorschlag'); },
+  // Closing the sheet over a proposal leaves the proposal as it is; „Verwerfen“ drops it.
+  wpCancel: () => { const over = ui.sheet === 'wochen'; ui.sheet = null; sheet(); if (over && route === 'vorschlag') { ui.wp = ui.wpOld; render(); return; } ui.wp = null; if (route === 'vorschlag') go('plaene'); },
+  wpAlways: () => { ui.wp.always = !ui.wp.always; render(); },
+  wpDrop: d => { ui.wp.map[d.k] = ui.wp.map[d.k].filter(id => id !== d.id); render(); },
+  wpApply: () => { applyWeek(); ui.wkMon = ui.wp.mon; ui.wp = null; ui.ptab = 'woche'; save(); go('plaene'); toast('Woche übernommen'); },
+  dayAdd: d => { closeRow(); ui.dayFor = d.k; ui.sheet = 'tag'; sheet(); },
+  dayPut: d => {
+    const k = ui.dayFor, mon = monOf(k), i = (new Date(k + 'T12:00:00').getDay() + 6) % 7;
+    if (route === 'vorschlag') ui.wp.map[i].push(d.id);
+    else {
+      // Moved away from this very day before: it stays on its new day, and stands here again as well.
+      const mv = S.moves.find(m => m.id === d.id && m.from === k); S.moves = S.moves.filter(m => m !== mv);
+      const put = x => { const m = monOf(x), n = (new Date(x + 'T12:00:00').getDay() + 6) % 7; if (!S.weeks[m]) S.weeks[m] = weekBase(m); if (!S.weeks[m][n].includes(d.id)) S.weeks[m][n].push(d.id); };
+      put(k); if (mv && mv.to) put(mv.to); clearWeeks(); save();
+    }
+    ui.sheet = null; sheet(); render(); toast(`${planById(d.id).name} am ${DAYS_LONG[(i + 1) % 7]} hinzugefügt`);
+  },
   wkday: d => { ui.wkSel = d.k; closeRow(); render(); },
   // Moved for one day: from its planned day to another; moved back, the move is gone. Old moves are cleared after two weeks.
   wkMove: d => { tipDone('woche');
@@ -2022,7 +2222,7 @@ const A = {
     const text = $('#xfer').value.trim(); if (!text) { err('Wähle zuerst die Sicherungsdatei oder füge ihren Text ein.'); return; }
     let o; try { o = JSON.parse(text); } catch (e) { err('Das ist keine gültige Sicherung. Bitte den ganzen Text einfügen.'); return; }
     if (!o || o.app !== 'henoch-streiter' || !o.data || !Array.isArray(o.data.workouts)) { err('Das ist keine Sicherung von Henoch Streiter.'); return; }
-    S = { ...o.data, active: null, rest: null }; S.settings = S.settings || {}; S.custom = S.custom || []; S.moves = S.moves || []; S.setupDone = true; save(); ui.sheet = null; sheet(); applyTheme(S.settings.theme || 'system'); go('heute'); toast(`Eingespielt: ${pl(S.workouts.length, 'Training', 'Trainings')}`);
+    S = { ...o.data, active: null, rest: null }; S.settings = S.settings || {}; S.custom = S.custom || []; S.moves = S.moves || []; S.weeks = S.weeks || {}; S.setupDone = true; save(); ui.sheet = null; sheet(); applyTheme(S.settings.theme || 'system'); go('heute'); toast(`Eingespielt: ${pl(S.workouts.length, 'Training', 'Trainings')}`);
   },
   share: d => { ui.tsel = [d.id]; ui.sheet = 'tshare'; sheet(); },
   splitshare: () => { ui.tsel = S.plans.map(p => p.id); ui.sheet = 'tshare'; sheet(); },
