@@ -544,7 +544,8 @@ function groupsOf(list) { const out = []; let g = []; list.forEach((it, i) => { 
 const setsOf = x => Array.isArray(x.sets) ? x.sets.length : x.sets;
 const groupName = n => n === 2 ? 'Supersatz' : 'Zirkel';
 // Geschätzte Dauer: je Satz 45 Sekunden (in Gruppen 15 Sekunden mehr zum Wechseln), Pause nach jeder Runde, je Übung eine Minute zum Umbauen.
-const est = items => { let t = 0; groupsOf(items).forEach(g => { const rounds = Math.max(...g.map(i => setsOf(items[i]))), rest = Math.max(...g.map(i => items[i].rest || S.settings.rest)); for (let r = 0; r < rounds; r++) { g.forEach(i => { if (setsOf(items[i]) > r) t += 45 + (g.length > 1 ? 15 : 0); }); t += rest; } }); return Math.max(1, Math.round(t / 60) + items.length); };
+// A run inside a strength plan counts with its own minutes, and no rest follows it.
+const est = items => { let t = 0; const run = i => exi(items[i].ex).type === 'min'; groupsOf(items).forEach(g => { const rounds = Math.max(...g.map(i => setsOf(items[i]))), rest = g.every(run) ? 0 : Math.max(...g.map(i => items[i].rest || S.settings.rest)); for (let r = 0; r < rounds; r++) { g.forEach(i => { if (setsOf(items[i]) > r) t += run(i) ? (items[i].reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); }); t += rest; } }); return Math.max(1, Math.round(t / 60) + items.length); };
 const planMinutes = p => est(p.items);
 // Kürzt einen Plan auf die verfügbare Zeit: erst die Pausen, dann Sätze der Nebenübungen, dann Übungen von hinten.
 // Was ist dran? Der erste geplante Termin nach dem letzten Training. Fällt ein Tag aus, rückt er nach: nach Fortschritt, nicht nach Datum.
@@ -762,7 +763,7 @@ function fold(id, title, sum, body, cls, openFirst) {
 }
 function remaining() {
   let secs = 0, done = 0; const ord = order(), total = ord.length;
-  ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e); secs += 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g); });
+  ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e), e = S.active.exercises[o.e]; secs += exi(e.ex).type === 'min' ? (+x.reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g); });
   return { min: Math.max(1, Math.round(secs / 60)), frac: total ? done / total : 0 };
 }
 // At the top of every training screen: interrupt (back to the app, the clock stands still) and break off.
@@ -1166,10 +1167,10 @@ function doneForm(p, date) {
     return { ex: it.ex, base: { reps, kg }, sets: String(n), reps: sameReps(reps) ? String(reps[0]) : '', kg: sameReps(kg) ? (kg[0] ? fmt(kg[0]).replace(/\./g, '') : '') : '' }; }) };
 }
 function doneSheet() {
-  const d = ui.done, f = (i, k, label, ph, mode) => `<label for="dn-${k}-${i}"><span>${label}</span><input class="field" id="dn-${k}-${i}" data-in="done" data-i="${i}" data-k="${k}" inputmode="${mode}" value="${esc(d.rows[i][k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  const d = ui.done, p0 = d.rows.some(r => exi(r.ex).type !== 'min' && lastSets(r.ex).length), f = (i, k, label, ph, mode) => `<label for="dn-${k}-${i}"><span>${label}</span><input class="field" id="dn-${k}-${i}" data-in="done" data-i="${i}" data-k="${k}" inputmode="${mode}" value="${esc(d.rows[i][k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
   return `<div class="sheet"><div role="dialog" aria-label="Als erledigt eintragen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${esc(planById(d.planId).name)}</h2><button class="link" data-a="doneCancel">Abbrechen</button></div></div>
   <div class="scroll" id="runscroll"><div class="form">
-    <p class="note">Sätze wie im Plan, Gewichte vom letzten Mal. Ändere, was anders war; 0 Sätze heißt ausgelassen.</p>
+    <p class="note">Sätze wie im Plan, Gewichte ${p0 ? 'vom letzten Mal' : 'aus dem Plan'}. Ändere, was anders war; 0 Sätze heißt ausgelassen.</p>
     <div class="rf2"><label for="dn-date"><span>Tag</span><input class="field" type="date" id="dn-date" data-in="done" data-k="date" value="${d.date}" max="${keyOf(new Date())}"></label><label for="dn-min"><span>Dauer <em>Min., geschätzt</em></span><input class="field" id="dn-min" data-in="done" data-k="min" inputmode="numeric" value="${esc(d.min)}" autocomplete="off"></label></div>
     ${d.rows.map((r, i) => { const ex = exi(r.ex); return `<div class="card" style="gap:8px"><div class="sans" style="font-weight:600">${esc(ex.name)}</div><div class="rf3">${f(i, 'sets', 'Sätze', '0', 'numeric')}${f(i, 'reps', amountLabel(ex), r.base.reps.join('·'), 'numeric')}${showKg(ex) ? f(i, 'kg', kgLabel(ex), sameReps(r.base.kg) ? '0' : r.base.kg.map(fmt).join('·'), 'decimal') : ''}</div></div>`; }).join('')}
     <p class="err" id="runerr" role="alert"></p>
@@ -1237,20 +1238,20 @@ function proposeWeek() {
   // Days gone by stay as they were.
   WEEK.forEach(i => { if (key(i) < t) map[i] = plansOn(key(i)).map(p => p.id); });
   const free = WEEK.filter(i => key(i) >= t && !restDay(key(i)) && !w.free.includes((i + 1) % 7) && !doneOnDay(key(i)).length);
-  const place = (run, days, n) => {
+  const place = (run, days, n, must = []) => {
     const plans = w.ids.map(planById).filter(p => p && isRun(p) === run); if (!plans.length) return [];
     // The turn goes on after the last one: planned before this week, else trained.
     let last = null;
     for (let k = addDaysKey(w.mon, -1); k >= t && !last; k = addDaysKey(k, -1)) last = plansOn(k).filter(p => plans.includes(p)).pop() || null;
     if (!last) { const x = S.workouts.filter(o => plans.some(p => p.id === o.planId)).sort((a, b) => b.start - a.start)[0]; last = x ? planById(x.planId) : null; }
-    const at = last ? plans.indexOf(last) + 1 : 0, fixed = WEEK.filter(i => kindDone(i, run)), pick = spread(days, fixed, Math.max(0, n - fixed.length));
+    const at = last ? plans.indexOf(last) + 1 : 0, fixed = WEEK.filter(i => kindDone(i, run)), pick = must.concat(spread(days, fixed.concat(must), Math.max(0, n - fixed.length - must.length))).sort((a, b) => a - b);
     pick.forEach((i, j) => map[i].push(plans[(at + j) % plans.length].id));
     return pick;
   };
   const gym = place(false, free, w.gym), left = free.filter(i => !gym.includes(i));
-  // Running takes the days without strength; only where these are too few it shares one.
+  // Running takes the days without strength; only where these are too few it takes all of them and shares the rest.
   const need = Math.max(0, w.run - WEEK.filter(i => kindDone(i, true)).length);
-  place(true, left.length >= need ? left : free, w.run);
+  if (left.length >= need) place(true, left, w.run); else place(true, gym, w.run, left);
   w.map = map;
   w.short = (wpHas(false) && w.gym - WEEK.filter(i => kindDone(i, false)).length > free.length) || (wpHas(true) && need > free.length);
 }
