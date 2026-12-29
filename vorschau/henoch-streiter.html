@@ -958,12 +958,13 @@ function valText(ex, s) {
   if (ex.type === 'min') { const t = secsOf(s); return `${s.kg ? fmt(s.kg) + ' km · ' : ''}${t % 60 ? hms(t) + (t < 3600 ? ' Min.' : ' Std.') : s.reps + ' Min.'}`; }
   if (ex.type === 'zeit') return `${s.reps} s${s.kg ? ' · ' + fmt(s.kg) + ' kg' : ''}`;
   if (ex.type === 'koerper') return `${s.reps} Wdh${s.kg ? ' + ' + fmt(s.kg) + ' kg' : ''}`;
-  return `${fmt(s.kg)} kg × ${s.reps}`;
+  // Without a weight only the repetitions, as with the body's own weight.
+  return num(s.kg) ? `${fmt(s.kg)} kg × ${s.reps}` : `${s.reps} Wdh`;
 }
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.74';
+const VERSION = 'Vorschau 0.75';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -2013,7 +2014,7 @@ function cmpArrow(now, then) {
 }
 function setsText(ex, l) {
   const kgs = l.map(x => num(x.kg));
-  if (ex.type === 'gew' && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
+  if (ex.type === 'gew' && kgs[0] && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
   return l.map(x => valText(ex, { ...x, kg: num(x.kg), reps: Math.round(num(x.reps)) })).join(' · ');
 }
 // Ø 4 Wochen: the trainings of the last 28 days before this one, at least two; heaviest weight and repetitions per set
