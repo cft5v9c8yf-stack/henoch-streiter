@@ -25,6 +25,9 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
    und das bewegte Gewicht untereinander: heute (grün, `--done`), letztes Mal (blau, `--then`) und den Schnitt der
    letzten vier Wochen, mit ↑ ↓ → zum letzten Mal. Die Farben kennzeichnen die Zeilen, nicht besser oder schlechter;
    kein Lob. Dazu die eigene Einschätzung „Energie heute“ 1–10, freiwillig und nur dokumentiert.
+   *Ausnahme auf ausdrücklichen Wunsch (29.12.2026):* Unter Verlauf zeigt der Reiter „Woche“ Trainings, Zeit, Gewicht
+   und Kilometer, dazu die vergangene Woche, den Schnitt und eine Linie der Wochen davor. Nur Zahlen, ohne Pfeile und ohne
+   Lob; die laufende Woche steht nicht in der Linie, damit sie nie wie ein Rückgang aussieht.
 5. **Kein Rot für Versäumtes.** Rot (`--rubric`) ist für Rubriken reserviert.
 6. **Kein Rückstand.** Wer zwei Wochen aussetzt, bekommt zehn Prozent weniger vorgeschlagen, keinen Vorwurf.
 7. **Erinnerungen nie mit Schuldgefühl**, nur an die Zeit.

@@ -46,10 +46,9 @@ change("const KEY = 'henoch-streiter-vorschau-3';",
        "const KEY = __PREVIEW__ ? 'henoch-streiter-vorschau' : 'henoch-streiter';",
        'storage key')
 
-# 2. The app begins empty: no example trainings, weights or goals (the plans A and B stay as a start).
-change('workouts: seed(), weights: seedWeights(),', 'workouts: [], weights: [],', 'example data in defaults')
-change('S.weights = S.weights || seedWeights();', 'S.weights = S.weights || [];', 'example weights')
-change_re(r"if \(!S\.goals\) S\.goals = \[\{ kind: 'gewicht'.*?\];", 'if (!S.goals) S.goals = [];', 'example goals')
+# 2. The app begins empty: no example trainings, weights, goals or planned week (the plans A and B stay as a start).
+change_re(r"/\* -+ Musterdaten, nur in der Vorschau .*?Ende der Musterdaten -+ \*/\n", '', 'example data')
+change_re(r"\n  seedYes: [^\n]*", '', 'loading the example data')
 change_re(r"\$\{ask === 'seed' \? .*?Beispieldaten neu laden</button>`\}", '', 'button "Beispieldaten neu laden"')
 
 # 3. The weekly verse from Henoch's church year, for every year (the preview carries a table to 2028).

@@ -482,38 +482,6 @@ const MAIL = 'kontakt@henoch.app';
 const EMBED = window.self !== window.top;
 let S;
 const defaults = () => ({ settings: { before: true, verse: true, sundayRest: true, rest: 120, sound: true, weight: true, theme: 'system' }, workouts: [], weights: [], custom: [], plans: clonePlans(), active: null, rest: null });
-// Beispielgewichte der letzten sechs Wochen: langsam fallend, mit den üblichen Schwankungen und Lücken.
-function seedWeights() {
-  const out = [], today = dayStart(new Date());
-  for (let i = 42; i >= 1; i--) {
-    if (i % 5 === 0 || i % 7 === 3) continue;
-    const d = new Date(today); d.setDate(d.getDate() - i);
-    const kg = 89.4 - 0.07 * (42 - i) + Math.sin(i * 1.7) * 0.35 + (((i * 37) % 7) - 3) * 0.06;
-    out.push({ d: keyOf(d), kg: Math.round(kg * 10) / 10, example: true });
-  }
-  return out;
-}
-function seed() {
-  // Beispieldaten: Mo/Mi/Fr der letzten zwölf Wochen, mit einer kranken Woche und einzelnen ausgelassenen Tagen.
-  const out = [], today = dayStart(new Date()); let na = 0, nb = 0;
-  for (let i = 83; i >= 1; i--) {
-    const d = new Date(today); d.setDate(d.getDate() - i);
-    const wd = d.getDay(); if (![1, 3, 5].includes(wd)) continue;
-    if ((i >= 44 && i <= 50) || i % 17 === 0) continue;
-    const plan = wd === 3 ? DEFAULT_PLANI.b : DEFAULT_PLANI.a, k = wd === 3 ? nb++ : na++;
-    const start = new Date(d); start.setHours(18, 5 + (i % 3) * 7, 0);
-    const sets = [];
-    plan.items.forEach(it => {
-      const step = { kniebeuge: 2.5, kreuzheben: 5, bank: 1.25, schulter: 1.25, rudern: 2.5, ausfall: 2, seitheben: 1 }[it.ex] || 0;
-      const kg = it.kg ? it.kg + step * Math.floor(k / 2) : 0;
-      const reps = it.ex === 'klimmzug' ? Math.min(10, 4 + Math.floor(k / 3)) : it.ex === 'plank' ? 30 + 5 * Math.floor(k / 3) : it.ex === 'beinheben' ? Math.min(15, 8 + Math.floor(k / 2)) : it.reps;
-      for (let s = 0; s < it.sets; s++) sets.push({ ex: it.ex, kg, reps: s === it.sets - 1 && it.ex === 'klimmzug' ? Math.max(3, reps - 1) : reps });
-    });
-    const end = new Date(start.getTime() + (44 + (i % 4) * 3) * 60000);
-    out.push({ id: 'b' + i, plan: plan.name, planId: plan.id, start: start.getTime(), end: end.getTime(), sets, note: '', example: true });
-  }
-  return out;
-}
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 if (!S || !S.settings) S = defaults();
 S.custom = S.custom || [];
@@ -535,7 +503,7 @@ S.settings.folds = S.settings.folds || {};
 S.workouts.forEach(w => { if (!w.planId) { const p = S.plans.find(x => w.plan && w.plan.startsWith(x.name)); if (p) w.planId = p.id; } });
 S.settings.chart = S.settings.chart || { ex: ['kniebeuge', 'bank'], metric: 'gew', range: '3m' };
 let route = (location.hash || '#heute').slice(1);
-let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', ptab: 'woche', wkMon: null, wp: null, dayFor: null, expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
+let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'woche', vwMon: null, vwBy: 'n', ptab: 'woche', wkMon: null, wp: null, dayFor: null, expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 const planById = id => S.plans.find(p => p.id === id);
@@ -544,7 +512,8 @@ function groupsOf(list) { const out = []; let g = []; list.forEach((it, i) => { 
 const setsOf = x => Array.isArray(x.sets) ? x.sets.length : x.sets;
 const groupName = n => n === 2 ? 'Supersatz' : 'Zirkel';
 // Geschätzte Dauer: je Satz 45 Sekunden (in Gruppen 15 Sekunden mehr zum Wechseln), Pause nach jeder Runde, je Übung eine Minute zum Umbauen.
-const est = items => { let t = 0; groupsOf(items).forEach(g => { const rounds = Math.max(...g.map(i => setsOf(items[i]))), rest = Math.max(...g.map(i => items[i].rest || S.settings.rest)); for (let r = 0; r < rounds; r++) { g.forEach(i => { if (setsOf(items[i]) > r) t += 45 + (g.length > 1 ? 15 : 0); }); t += rest; } }); return Math.max(1, Math.round(t / 60) + items.length); };
+// A run inside a strength plan counts with its own minutes, and no rest follows it.
+const est = items => { let t = 0; const run = i => exi(items[i].ex).type === 'min'; groupsOf(items).forEach(g => { const rounds = Math.max(...g.map(i => setsOf(items[i]))), rest = g.every(run) ? 0 : Math.max(...g.map(i => items[i].rest || S.settings.rest)); for (let r = 0; r < rounds; r++) { g.forEach(i => { if (setsOf(items[i]) > r) t += run(i) ? (items[i].reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); }); t += rest; } }); return Math.max(1, Math.round(t / 60) + items.length); };
 const planMinutes = p => est(p.items);
 // Kürzt einen Plan auf die verfügbare Zeit: erst die Pausen, dann Sätze der Nebenübungen, dann Übungen von hinten.
 // Was ist dran? Der erste geplante Termin nach dem letzten Training. Fällt ein Tag aus, rückt er nach: nach Fortschritt, nicht nach Datum.
@@ -762,7 +731,7 @@ function fold(id, title, sum, body, cls, openFirst) {
 }
 function remaining() {
   let secs = 0, done = 0; const ord = order(), total = ord.length;
-  ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e); secs += 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g); });
+  ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e), e = S.active.exercises[o.e]; secs += exi(e.ex).type === 'min' ? (+x.reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g); });
   return { min: Math.max(1, Math.round(secs / 60)), frac: total ? done / total : 0 };
 }
 // At the top of every training screen: interrupt (back to the app, the clock stands still) and break off.
@@ -986,10 +955,12 @@ function backupNudge() {
     <div class="cardrow"><button class="btn small" data-a="backup">Sicherung erstellen</button><button class="link quiet" data-a="backupLater">Später</button></div></div>`;
 }
 const lastBackupText = () => S.settings.lastBackup ? `Letzte Sicherung: ${short(new Date(S.settings.lastBackup))} ${new Date(S.settings.lastBackup).getFullYear()}` : 'Noch keine Sicherung.';
+// A day holds each plan once, open or done: a second one there would not be seen.
+const canMove = (id, k) => !plansOn(k).some(p => p.id === id) && !doneOnDay(k).some(w => w.planId === id);
 // Moving a planned training: to one of the days given, or leaving it out.
 function moveItems(p, sel, mv, from, targets, last) {
   return (isRun(p) && sel <= keyOf(new Date()) ? [{ label: 'Lauf eintragen', a: 'runNew', id: `${p.id}~${sel}` }] : []).concat(sel <= keyOf(new Date()) ? [{ label: 'Als erledigt eintragen', a: 'doneNew', id: `${p.id}~${sel}` }] : []).concat(mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
-    .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > last ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
+    .concat(targets.filter(k => k !== from && canMove(p.id, k)).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > last ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
     .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
 }
 function weekCard() {
@@ -1004,7 +975,7 @@ function weekCard() {
   const rows = done.map(w => `<div class="wk-row"><button class="wk-item" data-a="trainingsTab"><span class="wa-ring on" aria-hidden="true"></span><span><span class="wk-name">${esc(w.plan)}</span><span class="wk-note">erledigt · ${wInfo(w)}</span></span></button></div>`)
     .concat(open.map(p => { const mv = movedTo(p.id, sel), from = mv ? mv.from : sel;
       const items = moveItems(p, sel, mv, from, targets, week[6]).concat(sel === t ? [{ label: 'Anderen Plan wählen', a: 'otherPlan', id: p.id }] : []);
-      const quick = sel === t ? nextDay() : sel < t ? t : null;
+      const q = sel === t ? nextDay() : sel < t ? t : null, quick = q && canMove(p.id, q) ? q : null;
       return `<div class="wk-row"><button class="wk-item" data-a="go" data-r="plan:${p.id}"><span class="wa-ring" aria-hidden="true"></span><span><span class="wk-name">${esc(p.name)}</span><span class="wk-note">geplant</span></span></button>${quick ? `<button class="wk-pill" data-a="wkMove" data-id="${p.id}~${from}~${quick}" aria-label="${esc(p.name)} auf ${dayName(quick)} verschieben">Auf ${dayName(quick)}</button>` : ''}${emenu('wk-' + p.id, items)}</div>`; }))
     // Left out (a move with no day): it says so quietly, and can be planned again. No verdict. Moved ones stand only on their new day.
     .concat((S.moves || []).filter(m => m.from === sel && !m.to).map(m => ({ m, p: S.plans.find(x => x.id === m.id) })).filter(x => x.p && !x.p.archivedAt && !doneIds.has(x.p.id)).map(({ m, p }) =>
@@ -1164,10 +1135,10 @@ function doneForm(p, date) {
     return { ex: it.ex, base: { reps, kg }, sets: String(n), reps: sameReps(reps) ? String(reps[0]) : '', kg: sameReps(kg) ? (kg[0] ? fmt(kg[0]).replace(/\./g, '') : '') : '' }; }) };
 }
 function doneSheet() {
-  const d = ui.done, f = (i, k, label, ph, mode) => `<label for="dn-${k}-${i}"><span>${label}</span><input class="field" id="dn-${k}-${i}" data-in="done" data-i="${i}" data-k="${k}" inputmode="${mode}" value="${esc(d.rows[i][k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  const d = ui.done, p0 = d.rows.some(r => exi(r.ex).type !== 'min' && lastSets(r.ex).length), f = (i, k, label, ph, mode) => `<label for="dn-${k}-${i}"><span>${label}</span><input class="field" id="dn-${k}-${i}" data-in="done" data-i="${i}" data-k="${k}" inputmode="${mode}" value="${esc(d.rows[i][k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
   return `<div class="sheet"><div role="dialog" aria-label="Als erledigt eintragen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${esc(planById(d.planId).name)}</h2><button class="link" data-a="doneCancel">Abbrechen</button></div></div>
   <div class="scroll" id="runscroll"><div class="form">
-    <p class="note">Sätze wie im Plan, Gewichte vom letzten Mal. Ändere, was anders war; 0 Sätze heißt ausgelassen.</p>
+    <p class="note">Sätze wie im Plan, Gewichte ${p0 ? 'vom letzten Mal' : 'aus dem Plan'}. Ändere, was anders war; 0 Sätze heißt ausgelassen.</p>
     <div class="rf2"><label for="dn-date"><span>Tag</span><input class="field" type="date" id="dn-date" data-in="done" data-k="date" value="${d.date}" max="${keyOf(new Date())}"></label><label for="dn-min"><span>Dauer <em>Min., geschätzt</em></span><input class="field" id="dn-min" data-in="done" data-k="min" inputmode="numeric" value="${esc(d.min)}" autocomplete="off"></label></div>
     ${d.rows.map((r, i) => { const ex = exi(r.ex); return `<div class="card" style="gap:8px"><div class="sans" style="font-weight:600">${esc(ex.name)}</div><div class="rf3">${f(i, 'sets', 'Sätze', '0', 'numeric')}${f(i, 'reps', amountLabel(ex), r.base.reps.join('·'), 'numeric')}${showKg(ex) ? f(i, 'kg', kgLabel(ex), sameReps(r.base.kg) ? '0' : r.base.kg.map(fmt).join('·'), 'decimal') : ''}</div></div>`; }).join('')}
     <p class="err" id="runerr" role="alert"></p>
@@ -1193,7 +1164,7 @@ const planNote = p => isRun(p) ? `${p.items.reduce((t, i) => t + (i.reps || 0) *
 const longDay = k => { const d = new Date(k + 'T12:00:00'); return `${DAYS_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
 const doneItem = w => `<div class="pw-p on"><button class="pw-n" data-a="trainingsTab">${esc(w.plan)}<span><b aria-hidden="true">✓</b> erledigt${w.sets.length ? ` · ${wMin(w)} Min.` : ''}</span></button></div>`;
 const weekRow = (k, inner, plus) => { const d = new Date(k + 'T12:00:00');
-  return `<div class="pw-r"><div class="pw-d${k === keyOf(new Date()) ? ' t' : ''}"><span>${DAYS[d.getDay()]}</span>${d.getDate()}</div><div class="pw-i">${inner}</div>${plus ? `<button class="pw-a" data-a="dayAdd" data-k="${k}" aria-label="Training am ${longDay(k)} hinzufügen">${aico('plus')}</button>` : '<span></span>'}</div>`; };
+  return `<div class="pw-r" data-day="${k}"><div class="pw-d${k === keyOf(new Date()) ? ' t' : ''}"><span>${DAYS[d.getDay()]}</span>${d.getDate()}</div><div class="pw-i">${inner}</div>${plus ? `<button class="pw-a" data-a="dayAdd" data-k="${k}" aria-label="Training am ${longDay(k)} hinzufügen">${aico('plus')}</button>` : '<span></span>'}</div>`; };
 function viewWoche() {
   const t = keyOf(new Date()), now = monOf(t), mon = ui.wkMon || now, days = WEEK.map(i => addDaysKey(mon, i));
   const targets = days.filter(k => k >= t && !restDay(k));
@@ -1202,11 +1173,12 @@ function viewWoche() {
     // Weeks gone by show only what was trained; nothing is held against them.
     const open = mon < now ? [] : plansOn(k).filter(p => !ids.has(p.id));
     const items = open.map(p => { const mv = movedTo(p.id, k), from = mv ? mv.from : k;
-      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}</div>`; });
+      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button><button class="drag-handle" data-wg="${p.id}~${from}~${k}" tabindex="-1" aria-hidden="true">${aico('grip')}</button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}</div>`; });
     return weekRow(k, done.map(doneItem).concat(items).join('') || (restDay(k) ? '<span class="pw-e">Sonntagsruhe</span>' : ''), k >= t && !restDay(k));
   }).join('');
   return `<div class="pw-nav"><button class="pw-ar" data-a="wkNav" data-d="-7" aria-label="Woche zurück">${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="wkNav" data-d="7" aria-label="Woche vor">${aico('right')}</button></div>
   <div class="card pw">${rows}</div>
+  ${rows.includes('data-wg') ? tip('ziehen', 'Am Griff neben dem Namen ziehst du ein Training auf einen anderen Tag.') : ''}
   ${mon < now ? '' : '<button class="btn" data-a="wpOpen">Woche planen</button>'}`;
 }
 // What „Woche planen“ starts with: the plans in use, as many days as they have, the days kept free last time.
@@ -1234,20 +1206,20 @@ function proposeWeek() {
   // Days gone by stay as they were.
   WEEK.forEach(i => { if (key(i) < t) map[i] = plansOn(key(i)).map(p => p.id); });
   const free = WEEK.filter(i => key(i) >= t && !restDay(key(i)) && !w.free.includes((i + 1) % 7) && !doneOnDay(key(i)).length);
-  const place = (run, days, n) => {
+  const place = (run, days, n, must = []) => {
     const plans = w.ids.map(planById).filter(p => p && isRun(p) === run); if (!plans.length) return [];
     // The turn goes on after the last one: planned before this week, else trained.
     let last = null;
     for (let k = addDaysKey(w.mon, -1); k >= t && !last; k = addDaysKey(k, -1)) last = plansOn(k).filter(p => plans.includes(p)).pop() || null;
     if (!last) { const x = S.workouts.filter(o => plans.some(p => p.id === o.planId)).sort((a, b) => b.start - a.start)[0]; last = x ? planById(x.planId) : null; }
-    const at = last ? plans.indexOf(last) + 1 : 0, fixed = WEEK.filter(i => kindDone(i, run)), pick = spread(days, fixed, Math.max(0, n - fixed.length));
+    const at = last ? plans.indexOf(last) + 1 : 0, fixed = WEEK.filter(i => kindDone(i, run)), pick = must.concat(spread(days, fixed.concat(must), Math.max(0, n - fixed.length - must.length))).sort((a, b) => a - b);
     pick.forEach((i, j) => map[i].push(plans[(at + j) % plans.length].id));
     return pick;
   };
   const gym = place(false, free, w.gym), left = free.filter(i => !gym.includes(i));
-  // Running takes the days without strength; only where these are too few it shares one.
+  // Running takes the days without strength; only where these are too few it takes all of them and shares the rest.
   const need = Math.max(0, w.run - WEEK.filter(i => kindDone(i, true)).length);
-  place(true, left.length >= need ? left : free, w.run);
+  if (left.length >= need) place(true, left, w.run); else place(true, gym, w.run, left);
   w.map = map;
   w.short = (wpHas(false) && w.gym - WEEK.filter(i => kindDone(i, false)).length > free.length) || (wpHas(true) && need > free.length);
 }
@@ -1520,8 +1492,10 @@ function applyPlanDiff(a, changes) {
 }
 function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(s.rir != null ? { rir: s.rir } : {}), ...runExtra(s) }))); }
 function runExtra(s) { const o = {}; if (s.secs && secsOf(s) === s.secs) o.secs = s.secs; ['hr', 'hrMax', 'iv', 'ivp'].forEach(k => { if (s[k]) o[k] = s[k]; }); return o; }
+// The weight moved: weight × repetitions; exercises on time and runs have no such product.
+const volOf = sets => sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
 function stats(sets, start, end) {
-  const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
+  const kg = volOf(sets);
   const km = sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? s.kg : 0), 0);
   const reps = sets.reduce((t, s) => t + (exi(s.ex).type === 'koerper' ? s.reps : 0), 0);
   if (!kg && !km && reps) return `<div class="card stats"><div><b>${durMin(start, end, sets)}</b><span class="sans muted small">Minuten</span></div><div><b>${sets.length}</b><span class="sans muted small">Sätze</span></div><div><b>${reps}</b><span class="sans muted small">Wiederholungen</span></div></div>`;
@@ -1749,12 +1723,12 @@ function metricsFor(id) {
   return l.length ? l : [Object.keys(opts)[0]];
 }
 // Sets by muscle group over the last seven days, counted from the trainings: no goal, no verdict.
-function muscleCard() {
+function muscleCard(list, label = 'letzte 7 Tage') {
   const from = dayStart(new Date()); from.setDate(from.getDate() - 6); const n = {};
-  S.workouts.filter(w => w.start >= from.getTime()).forEach(w => w.sets.forEach(x => { const g = exi(x.ex).group; n[g] = (n[g] || 0) + 1; }));
+  (list || S.workouts.filter(w => w.start >= from.getTime())).forEach(w => w.sets.forEach(x => { const g = exi(x.ex).group; n[g] = (n[g] || 0) + 1; }));
   const main = ['Beine', 'Brust', 'Rücken', 'Schultern', 'Arme', 'Rumpf'], gs = main.concat(['Ganzkörper', 'Sonstiges'].filter(g => n[g])), max = Math.max(0, ...gs.map(g => n[g] || 0));
   if (!max) return '';
-  return `<div class="card"><div class="row"><h2>Muskelgruppen</h2><span class="sans small muted">letzte 7 Tage</span></div>
+  return `<div class="card"><div class="row"><h2>Muskelgruppen</h2><span class="sans small muted">${label}</span></div>
     <div>${gs.map(g => `<div class="mg"><span>${g}</span><span aria-hidden="true"><i style="width:${Math.round((n[g] || 0) / max * 100)}%"></i></span><b>${n[g] || 0}</b></div>`).join('')}</div><p class="sans small muted">Sätze je Muskelgruppe</p></div>`;
 }
 function viewAuswertung() {
@@ -1763,7 +1737,7 @@ function viewAuswertung() {
   const t0 = since(), inRange = S.workouts.filter(w => w.start >= t0);
   // Nur Übungen mit eigenen Trainings; fehlt jede, die zwei häufigsten.
   const cand = exCandidates(); c.ex = c.ex.filter(id => cand.includes(id)); if (!c.ex.length) c.ex = cand.slice(0, 2);
-  const sets = inRange.reduce((t, w) => t + w.sets.length, 0), vol = inRange.reduce((t, w) => t + w.sets.reduce((u, s) => u + (exi(s.ex).type === 'min' ? 0 : s.kg * s.reps), 0), 0);
+  const sets = inRange.reduce((t, w) => t + w.sets.length, 0), vol = inRange.reduce((t, w) => t + volOf(w.sets), 0);
   const seg = (map, cur, action) => `<div class="seg" role="group">${Object.entries(map).map(([k, v]) => `<button data-a="${action}" data-k="${k}" aria-pressed="${Array.isArray(cur) ? cur.includes(k) : cur === k}">${Array.isArray(v) ? v[0] : v}</button>`).join('')}</div>`;
   // The exercises by muscle group, as in „Übungen“: a filter of the groups trained, then the names, A to Z.
   const have = TILES.filter(g => g === 'Alle' || cand.some(id => g === 'Eigene' ? exi(id).own : exi(id).group === g)), cg = have.includes(ui.cg) ? ui.cg : 'Alle';
@@ -1798,6 +1772,66 @@ function viewAuswertung() {
   ${weightChart()}
   ${charts || '<p class="note">Öffne „Auswahl“ und wähle eine Übung.</p>'}`;
 }
+/* ---------- Verlauf: die Woche auf einen Blick ---------- */
+// What was trained in a week, counted and never judged: no goal, no comparison in words, no gap pointed out.
+const onlyRun = w => w.sets.length ? w.sets.every(x => exi(x.ex).type === 'min') : !!w.ex;
+function weekSum(mon) {
+  const end = addDaysKey(mon, 7), list = S.workouts.filter(w => { const k = keyOf(new Date(w.start)); return k >= mon && k < end; }).sort((a, b) => a.start - b.start);
+  const runs = list.flatMap(w => w.sets.filter(x => exi(x.ex).type === 'min')), withKm = runs.filter(paceOf), hr = runs.filter(x => x.hr);
+  const mins = l => l.reduce((t, w) => { const all = wMin(w), run = Math.min(all, Math.round(runMin(w.sets))); return { gym: t.gym + all - run, run: t.run + run }; }, { gym: 0, run: 0 });
+  const m = mins(list), km = l => l.reduce((t, x) => t + num(x.kg), 0), time = l => l.reduce((t, x) => t + secsOf(x), 0);
+  return { mon, list, n: list.length, runN: list.filter(onlyRun).length, min: m.gym + m.run, kg: Math.round(list.reduce((t, w) => t + volOf(w.sets), 0)), km: km(runs), sets: list.reduce((t, w) => t + w.sets.filter(x => exi(x.ex).type !== 'min').length, 0),
+    runs, pace: withKm.length ? time(withKm) / km(withKm) : 0, hr: hr.length ? Math.round(hr.reduce((t, x) => t + x.hr, 0) / hr.length) : 0, hrMax: Math.max(0, ...runs.map(x => x.hrMax || 0)), long: Math.max(0, ...runs.map(x => num(x.kg))),
+    days: WEEK.map(i => { const k = addDaysKey(mon, i); return { k, ...mins(list.filter(w => keyOf(new Date(w.start)) === k)) }; }) };
+}
+const hoursOf = m => m < 60 ? `${m} Min.` : `${Math.floor(m / 60)}:${pad(m % 60)} Std.`;
+const WK_BY = { n: ['Trainings', v => String(v), v => pl(v, 'Training', 'Trainings')], min: ['Zeit', v => v < 60 ? String(v) : `${Math.floor(v / 60)}:${pad(v % 60)}`, hoursOf], kg: ['Gewicht', v => fmt(v), v => fmt(v) + ' kg'], km: ['Kilometer', v => fmt(Math.round(v * 10) / 10), v => fmt(v) + ' km'] };
+const colH = (v, max) => v > 0 ? Math.max(3, Math.round(v / max * 104)) : 0;
+function weekDaysCard(w) {
+  const max = Math.max(...w.days.map(d => d.gym + d.run)); if (!max) return '';
+  const both = w.days.some(d => d.gym) && w.days.some(d => d.run), t = keyOf(new Date());
+  return `<div class="card"><div class="row"><h2>Zeit je Tag</h2><span class="sans small muted">Minuten</span></div>
+    <div class="cols" role="list">${w.days.map(d => { const all = d.gym + d.run, day = new Date(d.k + 'T12:00:00'); return `<div role="listitem" aria-label="${longDay(d.k)}: ${all ? [d.gym ? `Kraft ${d.gym} Min.` : '', d.run ? `Laufen ${d.run} Min.` : ''].filter(Boolean).join(', ') : 'kein Training'}"><span class="c" aria-hidden="true">${all ? `<em>${all}</em>` : ''}${d.run ? `<i class="r" style="height:${colH(d.run, max)}px"></i>` : ''}${d.gym ? `<i style="height:${colH(d.gym, max)}px"></i>` : ''}</span><span${d.k === t ? ' class="t"' : ''} aria-hidden="true">${DAYS[day.getDay()]}</span></div>`; }).join('')}</div>
+    ${both ? '<div class="lgd"><span><i></i>Kraft</span><span><i class="r"></i>Laufen</span></div>' : `<p class="sans small muted">${w.days.some(d => d.run) ? 'Laufen' : 'Kraft'}</p>`}</div>`;
+}
+// The last weeks by one measure; a tap on a column opens that week.
+function weeksCard(mon) {
+  const last = [mon, addDaysKey(mon, 7), addDaysKey(mon, 14)].filter(k => k <= monOf(keyOf(new Date()))).pop(), by = WK_BY[ui.vwBy] ? ui.vwBy : 'n';
+  const l = [5, 4, 3, 2, 1, 0].map(i => weekSum(addDaysKey(last, -7 * i))), max = Math.max(...l.map(w => w[by]));
+  return `<div class="card"><h2>Woche für Woche</h2><div class="seg" role="group" aria-label="Angabe">${Object.entries(WK_BY).map(([k, v]) => `<button data-a="vwBy" data-k="${k}" aria-pressed="${k === by}">${v[0]}</button>`).join('')}</div>
+    <div class="cols weeks">${l.map(w => `<button data-a="vwWeek" data-k="${w.mon}" aria-pressed="${w.mon === mon}" aria-label="${weekRange(w.mon)}: ${WK_BY[by][2](w[by])}"><span class="c" aria-hidden="true">${w[by] ? `<em>${WK_BY[by][1](w[by])}</em><i style="height:${colH(w[by], max)}px"></i>` : ''}</span><span aria-hidden="true">KW ${isoWeek(new Date(w.mon + 'T12:00:00'))}</span></button>`).join('')}</div>
+    <p class="sans small muted">${{ n: 'Trainings je Woche', min: 'Trainingszeit je Woche, ab einer Stunde in Stunden', kg: 'Bewegtes Gewicht je Woche in kg', km: 'Gelaufene Kilometer je Woche' }[by]}. Tippe auf eine Säule, um die Woche zu öffnen.</p></div>`;
+}
+// The way up to the week shown: the eight weeks before it as a line, from zero, ending in the last one. The week itself
+// stays out of it: while it runs, it would always seem to fall.
+function trendOf(before, by) {
+  const l = before.slice(-8).map(w => w[by]), max = Math.max(...l); if (l.length < 2 || !max) return '';
+  const X = i => 4 + i / (l.length - 1) * 128, Y = v => 28 - v / max * 24, end = l.length - 1;
+  return `<svg class="sp" viewBox="0 0 136 32" aria-hidden="true"><line x1="4" x2="132" y1="28" y2="28" stroke="var(--rule)"/><polyline points="${l.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--control-line)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(end)}" cy="${Y(l[end]).toFixed(1)}" r="4" fill="var(--icon-gold)" stroke="var(--sheet)" stroke-width="2"/></svg>`;
+}
+function viewWochenblick() {
+  const now = monOf(keyOf(new Date())), mon = ui.vwMon && ui.vwMon <= now ? ui.vwMon : now, w = weekSum(mon), first = S.workouts.length ? monOf(keyOf(new Date(Math.min(...S.workouts.map(x => x.start))))) : now;
+  // The weeks before, from the first training on; the average takes the last four of them.
+  const before = []; for (let k = addDaysKey(mon, -7); k >= first && before.length < 8; k = addDaysKey(k, -7)) before.unshift(weekSum(k));
+  const four = before.slice(-4), avg = by => { const a = four.reduce((t, x) => t + x[by], 0) / four.length; return by === 'km' || by === 'n' ? Math.round(a * 10) / 10 : Math.round(a); };
+  const say = (by, v) => !v ? '–' : by === 'n' ? fmt(v) : WK_BY[by][2](v);
+  const past = by => !before.length ? '' : `${trendOf(before, by)}<dl><div><dt>${mon === now ? 'Letzte Woche' : 'Woche davor'}</dt><dd>${say(by, before[before.length - 1][by])}</dd></div>${four.length > 1 ? `<div><dt>Ø ${four.length} Wochen</dt><dd>${say(by, avg(by))}</dd></div>` : ''}</dl>`;
+  const tile = (by, label, v, unit, sub) => `<div><span>${label}</span><b>${v}${unit ? ` <small>${unit}</small>` : ''}</b><span>${sub || '&nbsp;'}</span>${past(by)}</div>`, [tv, tu] = hoursOf(w.min).split(' ');
+  // Runs only ticked off have no time and do not lower the average.
+  const timed = w.list.filter(x => wMin(x) > 0).length;
+  const gymN = w.n - w.runN, kinds = [gymN ? `${gymN} × Kraft` : '', w.runN ? `${w.runN} × Laufen` : ''].filter(Boolean).join(' · ');
+  const figs = l => `<div class="figs">${l.map(([v, t]) => `<span><b>${v}</b><span class="muted">${t}</span></span>`).join('')}</div>`;
+  const weights = S.settings.weight ? wSorted().filter(x => x.d >= mon && x.d < addDaysKey(mon, 7)) : [];
+  const run = !w.runs.length ? '' : `<div class="card"><div class="row"><h2>Laufen</h2><span class="sans small muted">${pl(w.runs.length, 'Lauf', 'Läufe')}</span></div>${figs([[hms(w.runs.reduce((t, x) => t + secsOf(x), 0)), 'Laufzeit'], ...(w.pace ? [[hms(w.pace), 'Min. je km']] : []), ...(w.long && w.runs.length > 1 ? [[fmt(w.long), 'km am Stück']] : []), ...(w.hr ? [[w.hr, 'Puls Ø']] : [])])}</div>`;
+  const body = !w.n ? '<p class="note">In dieser Woche ist kein Training eingetragen.</p>' : `${weekDaysCard(w)}${muscleCard(w.list.filter(x => !onlyRun(x)), 'in dieser Woche')}${run}`;
+  const list = !w.n ? '' : `<div class="card"><h2>Trainings</h2><div class="list">${w.list.map(x => `<div class="lrow"><button class="item" data-a="vwOpen" data-id="${x.id}"><span>${short(new Date(x.start))}<br><span class="muted small">${esc(x.plan)} · ${wInfo(x)}</span></span></button></div>`).join('')}</div></div>`;
+  return `<div class="pw-nav"><button class="pw-ar" data-a="vwNav" data-d="-7" aria-label="Woche zurück"${mon <= first ? ' disabled' : ''}>${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="vwNav" data-d="7" aria-label="Woche vor"${mon >= now ? ' disabled' : ''}>${aico('right')}</button></div>
+  <div class="wt">${tile('n', 'Trainings', w.n, '', kinds)}${tile('min', 'Zeit', tv, tu, timed > 1 ? `Ø ${Math.round(w.min / timed)} Min. je Training` : '')}${tile('kg', 'Gewicht bewegt', fmt(w.kg), 'kg', w.sets ? pl(w.sets, 'Satz', 'Sätze') : '')}${tile('km', 'Gelaufen', fmt(w.km), 'km', w.pace ? `${hms(w.pace)} Min. je km` : '')}</div>
+  ${before.length > 1 ? `<p class="sans small muted">Die Linien zeigen die ${pl(before.length, 'Woche', 'Wochen')} davor.</p>` : ''}
+  ${body}
+  ${weights.length ? `<div class="card"><div class="row"><h2>Körpergewicht</h2><span class="sans"><b class="num">${fmt1(weights.reduce((t, x) => t + x.kg, 0) / weights.length)} kg</b> <span class="muted small">Ø aus ${pl(weights.length, 'Eintrag', 'Einträgen')}</span></span></div></div>` : ''}
+  ${S.workouts.length ? weeksCard(mon) : ''}${list}`;
+}
 function viewTrainings() {
   return '<button class="btn ghost" data-a="runNew" data-id="">Lauf eintragen</button>' + (S.workouts.length ? tip('verlauf', 'Tippe auf ein Training, um alle Sätze zu sehen. Nach links gewischt lässt es sich löschen.') : '') + trainingsList();
 }
@@ -1819,8 +1853,8 @@ function trainingsList() {
 }
 function viewVerlauf() {
   return `<div><h1>Verlauf</h1></div>
-  <div class="seg" role="group" aria-label="Ansicht"><button data-a="vtab" data-k="auswertung" aria-pressed="${ui.vtab === 'auswertung'}">Auswertung</button><button data-a="vtab" data-k="trainings" aria-pressed="${ui.vtab === 'trainings'}">Trainings</button></div>
-  ${ui.vtab === 'auswertung' ? viewAuswertung() : viewTrainings()}`;
+  <div class="seg" role="group" aria-label="Ansicht"><button data-a="vtab" data-k="woche" aria-pressed="${ui.vtab === 'woche'}">Woche</button><button data-a="vtab" data-k="auswertung" aria-pressed="${ui.vtab === 'auswertung'}">Auswertung</button><button data-a="vtab" data-k="trainings" aria-pressed="${ui.vtab === 'trainings'}">Trainings</button></div>
+  ${ui.vtab === 'woche' ? viewWochenblick() : ui.vtab === 'auswertung' ? viewAuswertung() : viewTrainings()}`;
 }
 
 function sw(key, label, hint) { return `<button class="switch" role="switch" aria-checked="${S.settings[key]}" data-a="toggle" data-k="${key}"><span><span style="font-weight:600">${label}</span><br><span class="muted small">${hint}</span></span><span class="k"></span></button>`; }
@@ -2340,6 +2374,11 @@ const A = {
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
     go('heute'); toast(msg || (a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen'));
   },
+  vwNav: d => { const now = monOf(keyOf(new Date())), k = addDaysKey(ui.vwMon || now, +d.d); ui.vwMon = k >= now ? null : k; render(); },
+  vwWeek: d => { ui.vwMon = d.k; render(); },
+  vwBy: d => { ui.vwBy = d.k; render(); },
+  // To the training itself, in its month unfolded.
+  vwOpen: d => { const w = S.workouts.find(x => x.id === d.id); if (!w) return; const t = new Date(w.start); S.settings.folds[`tm-${t.getFullYear()}-${pad(t.getMonth() + 1)}`] = true; ui.expanded = w.id; ui.vtab = 'trainings'; save(); render(); const el = $(`[data-a="expand"][data-id="${w.id}"]`); if (el) el.scrollIntoView({ block: 'center' }); },
   vtab: d => { ui.vtab = d.k; render(); },
   trainingsTab: () => { ui.vtab = 'trainings'; go('verlauf'); },
   cxMove: d => { const [id, dir] = d.id.split('~'), l = cxOrder(), i = l.indexOf(id), j = i + +dir; closeRow(); if (i >= 0 && j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; S.settings.chart.ex = l; save(); render(); },
@@ -2354,7 +2393,6 @@ const A = {
   expand: d => { ui.expanded = ui.expanded === d.id ? null : d.id; render(); },
   toggle: d => { S.settings[d.k] = !S.settings[d.k]; save(); render(); },
   delExYes: d => { const c = S.custom.find(x => x.id === d.id); if (c) c.hidden = true; save(); go('uebungen'); toast('Übung gelöscht'); },
-  seedYes: () => { S.workouts = seed(); S.weights = seedWeights(); ui.ask = null; save(); render(); toast('Beispieldaten geladen'); },
   clearYes: () => { S.workouts = []; S.weights = []; ui.ask = null; save(); render(); toast('Alle Einträge gelöscht'); },
   editGoals: () => { ui.gdraft = [0, 1, 2].map(i => S.goals[i] ? { ...S.goals[i] } : { kind: '' }); ui.formErr = ''; go('ziele'); },
   gkind: d => { ui.gdraft[+d.i] = { kind: d.k, target: d.k === 'woche' ? 3 : undefined }; render(); },
@@ -2518,6 +2556,18 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', ev => { const t = ev.target, k = t.dataset && t.dataset.in; if (k === 'fgroup' || k === 'fgear' || k === 'ftype' || k === 'rest' || k === 'prest' || k === 'asplan' || k === 'tsel' || k === 'gsel' || k === 'pu') t.dispatchEvent(new Event('input', { bubbles: true })); });
 document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches('input:not([type=checkbox]), textarea, select')) document.documentElement.classList.add('is-typing'); });
+// In the tall forms the field typed in moves above the keyboard. Where its height is not known, room for one is assumed.
+document.addEventListener('focusin', ev => {
+  const t = ev.target, box = t.closest && t.closest('#runscroll'); if (!box || !t.matches('input, textarea')) return;
+  setTimeout(() => {
+    if (document.activeElement !== t) return;
+    const v = window.visualViewport, known = v && innerHeight - v.height > 150, bottom = known ? v.offsetTop + v.height : innerHeight - 350;
+    const f = t.getBoundingClientRect(), b = box.getBoundingClientRect(), top = Math.max(b.top, known ? v.offsetTop : 0) + 28;
+    // Never so far that the field and its label leave the sheet at the top.
+    const by = Math.min(f.bottom + 12 - bottom, f.top - top);
+    if (by > 0) box.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, 300);
+});
 document.addEventListener('focusout', () => setTimeout(() => { const t = document.activeElement; if (!(t && t.matches && t.matches('input:not([type=checkbox]), textarea, select'))) document.documentElement.classList.remove('is-typing'); }, 60));
 document.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.stepper')) ev.target.select && ev.target.select(); });
 // iOS home-screen apps can keep the short viewport of the open keyboard after it has closed: the fixed bars (tabs,
@@ -2561,6 +2611,34 @@ const cxDrop = e => {
   const rest = cxOrder().filter(x => !ids.includes(x)); S.settings.chart.ex = d.pinned ? [...ids, ...rest] : [...rest, ...ids]; save(); render();
 };
 document.addEventListener('pointerup', cxDrop); document.addEventListener('pointercancel', cxDrop);
+
+// The week plan: a training is drawn by its handle to another day. Near the edge the page scrolls along.
+let wkDrag = null;
+const wkFollow = () => {
+  const d = wkDrag; if (!d) return;
+  d.card.style.transform = `translate(${Math.max(-12, Math.min(12, d.x - d.x0))}px, ${d.y - d.y0 + scrollY - d.s0}px)`;
+  const row = d.rows.find(x => { const q = x.getBoundingClientRect(); return d.y >= q.top && d.y < q.bottom; }); d.to = row && d.ok(row.dataset.day) ? row.dataset.day : null;
+  d.rows.forEach(x => x.classList.toggle('over', x.dataset.day === d.to));
+};
+const wkEdge = () => { const d = wkDrag; if (!d) return; const v = d.y < 80 ? -6 : d.y > innerHeight - 130 ? 6 : 0; if (v && d.moved) { const s = scrollY; scrollBy(0, v); if (scrollY !== s) wkFollow(); } requestAnimationFrame(wkEdge); };
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('[data-wg]'); if (!h || wkDrag || e.button) return;
+  const [id, from, at] = h.dataset.wg.split('~'), list = h.closest('.pw'), t = keyOf(new Date());
+  e.preventDefault(); closeRow(); try { h.setPointerCapture(e.pointerId); } catch (er) {}
+  // Today and later, or back to the day it was planned on.
+  const ok = k => k !== at && (k === from || k >= t && !restDay(k)) && canMove(id, k);
+  wkDrag = { id, from, at, ok, list, card: h.closest('.pw-p'), rows: [...list.querySelectorAll('.pw-r')], x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, s0: scrollY, pid: e.pointerId, to: null, moved: false };
+  wkDrag.rows.forEach(x => x.classList.toggle('no', x.dataset.day !== at && !ok(x.dataset.day)));
+  list.classList.add('sorting'); wkDrag.card.classList.add('is-dragging'); document.body.classList.add('is-sorting'); requestAnimationFrame(wkEdge);
+});
+document.addEventListener('pointermove', e => { const d = wkDrag; if (!d || e.pointerId !== d.pid) return; e.preventDefault(); d.x = e.clientX; d.y = e.clientY; d.moved = d.moved || Math.abs(d.y - d.y0) > 4; wkFollow(); }, { passive: false });
+const wkDrop = e => {
+  const d = wkDrag; if (!d || e.pointerId !== d.pid) return; wkDrag = null;
+  d.card.style.transform = ''; d.card.classList.remove('is-dragging'); d.list.classList.remove('sorting'); d.rows.forEach(x => x.classList.remove('no', 'over')); document.body.classList.remove('is-sorting');
+  if (e.type === 'pointercancel' || !d.to) return;
+  tipDone('ziehen'); A.wkMove({ id: `${d.id}~${d.from}~${d.to}` });
+};
+document.addEventListener('pointerup', wkDrop); document.addEventListener('pointercancel', wkDrop);
 function setRing(holder, frac) { const c = holder && holder.querySelector('.arc'); if (!c) return; const len = parseFloat(c.getAttribute('stroke-dasharray')); c.setAttribute('stroke-dashoffset', len * (1 - frac)); }
 function tick() {
   if (S.active) document.querySelectorAll('[data-elapsed]').forEach(el => el.textContent = clock(activeMs(S.active)));
