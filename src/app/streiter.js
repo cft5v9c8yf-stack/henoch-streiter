@@ -447,8 +447,27 @@ const amountLabel = ex => ({ gew: 'Wdh', koerper: 'Wdh', zeit: 'Sek.', min: 'Min
 const restFor = ex => ex.type === 'koerper' || ex.type === 'zeit' || ex.type === 'min' ? 60 : ex.gear === 'Langhantel' ? 120 : 90;
 const kgStep = ex => ex.type === 'min' ? 0.5 : ({ Kurzhanteln: 2, Kettlebell: 4 }[ex.gear] || 2.5);
 const amountStep = ex => ex.type === 'zeit' ? 5 : 1;
+// A run holds its kilometres (kg) and whole minutes (reps) as ever; typed by hand also the exact seconds (secs),
+// the heart rate (hr, hrMax) and its intervals (iv: [{ m, s, hr }], ivp: the rest between them in seconds).
+const hms = secs => clock(Math.round(secs) * 1000);
+const runReps = secs => secs > 0 ? Math.max(1, Math.round(secs / 60)) : 0;
+const secsOf = s => s.secs && runReps(s.secs) === Math.round(num(s.reps)) ? s.secs : num(s.reps) * 60;
+const paceOf = s => num(s.kg) > 0 && secsOf(s) > 0 ? secsOf(s) / num(s.kg) : 0;
+// Digits typed one after the other become a time: 2826 → 28:26, 10203 → 1:02:03 (the number pad has no colon).
+function timeText(v) { const d = String(v).replace(/\D/g, '').replace(/^0+/, '').slice(0, 6); if (!d) return ''; const p = d.padStart(3, '0'); return p.length > 4 ? `${p.slice(0, -4)}:${p.slice(-4, -2)}:${p.slice(-2)}` : `${p.slice(0, -2)}:${p.slice(-2)}`; }
+const timeSecs = t => String(t || '').split(':').reduce((a, x) => a * 60 + num(x), 0);
+const ivDist = m => m >= 1000 && m % 100 === 0 ? fmt(m / 1000) + ' km' : fmt(m) + ' m';
+function ivLines(s) {
+  const l = s.iv || []; if (!l.length) return [];
+  const m = l[0].m && l.every(x => x.m === l[0].m), t = l[0].s && l.every(x => x.s === l[0].s), hr = l.some(x => x.hr);
+  const head = `${l.length} × ${m ? ivDist(l[0].m) : t ? hms(l[0].s) : 'Intervall'}${s.ivp ? ` · Pause ${hms(s.ivp)}` : ''}`;
+  const each = m && t ? [`je ${hms(l[0].s)}`] : m ? [l.map(x => x.s ? hms(x.s) : '–').join(' · ')] : t ? (l.some(x => x.m) ? [l.map(x => x.m ? ivDist(x.m) : '–').join(' · ')] : []) : [l.map(x => [x.m ? ivDist(x.m) : '', x.s ? hms(x.s) : ''].filter(Boolean).join(' in ') || '–').join(' · ')];
+  return [head, ...each, ...(hr ? ['Puls ' + l.map(x => x.hr || '–').join(' · ')] : [])];
+}
+// All of a run beyond kilometres and time: pace, heart rate, intervals, one line each.
+const runLines = s => [[paceOf(s) ? hms(paceOf(s)) + ' Min. je km' : '', s.hr ? `Puls Ø ${s.hr}` : '', s.hrMax ? `höchster ${s.hrMax}` : ''].filter(Boolean).join(' · '), ...ivLines(s)].filter(Boolean);
 function valText(ex, s) {
-  if (ex.type === 'min') return `${s.kg ? fmt(s.kg) + ' km · ' : ''}${s.reps} Min.`;
+  if (ex.type === 'min') { const t = secsOf(s); return `${s.kg ? fmt(s.kg) + ' km · ' : ''}${t % 60 ? hms(t) + (t < 3600 ? ' Min.' : ' Std.') : s.reps + ' Min.'}`; }
   if (ex.type === 'zeit') return `${s.reps} s${s.kg ? ' · ' + fmt(s.kg) + ' kg' : ''}`;
   if (ex.type === 'koerper') return `${s.reps} Wdh${s.kg ? ' + ' + fmt(s.kg) + ' kg' : ''}`;
   return `${fmt(s.kg)} kg × ${s.reps}`;
@@ -909,6 +928,7 @@ function trainCard(p, why, showList) {
   const list = p.items.map((i, n) => { const ex = exi(i.ex); return `<div class="crow ${gl[n] ? 'grp' : ''}"><span>${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}</span><span>${repsText(i, ex)}</span></div>`; }).join('');
   return `<div class="card"><div class="eyebrow rub">${why}</div><h2>${esc(p.name)}</h2>
     <button class="btn big" data-a="startPlan" data-id="${p.id}" ${S.active ? 'disabled' : ''}>Beginnen</button>
+    ${isRun(p) && p.items.length ? `<button class="link" style="justify-self:center" data-a="runNew" data-id="${p.id}">Lauf eintragen</button>` : ''}
     ${showList === false || p.items.length < 2 ? '' : fold('uebungen', 'Übungen', pl(p.items.length, 'Übung', 'Übungen'), list, 'flat')}</div>`;
 }
 function viewHeute() {
@@ -966,7 +986,7 @@ function backupNudge() {
 const lastBackupText = () => S.settings.lastBackup ? `Letzte Sicherung: ${short(new Date(S.settings.lastBackup))} ${new Date(S.settings.lastBackup).getFullYear()}` : 'Noch keine Sicherung.';
 // Moving a planned training: to one of the days given, or leaving it out.
 function moveItems(p, sel, mv, from, targets, last) {
-  return (mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
+  return (isRun(p) && sel <= keyOf(new Date()) ? [{ label: 'Lauf eintragen', a: 'runNew', id: `${p.id}~${sel}` }] : []).concat(mv ? [{ label: `Zurück auf ${dayName(from)}`, a: 'wkMove', id: `${p.id}~${from}~${from}` }] : [])
     .concat(targets.filter(k => k !== from).map(k => { const d = new Date(k + 'T12:00:00'), n = dayName(k); return { label: `Auf ${n}${k > last ? `, ${d.getDate()}. ${MON[d.getMonth()]}` : ''} verschieben`, a: 'wkMove', id: `${p.id}~${from}~${k}` }; }))
     .concat([{ label: 'Ausfallen lassen', a: 'wkMove', id: `${p.id}~${from}~` }]);
 }
@@ -1053,6 +1073,83 @@ function planRow(p) {
 }
 // The groups of plans, A to Z (a group is just a name a plan carries).
 const planGroups = (list = S.plans) => [...new Set(list.map(p => (p.group || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+/* ---------- Lauf eintragen: Strecke, Zeit, Pace und Herzfrequenz von Hand, auch mit Intervallen ---------- */
+const RUN_EX = () => allEx().filter(e => e.type === 'min');
+function runForm(o = {}) {
+  const x = o.x || {}, secs = x.secs || (x.reps ? secsOf(x) : 0), iv = x.iv || [], same = k => iv.length && iv.every(i => i[k] === iv[0][k]) ? iv[0][k] : 0;
+  const pm = same('m'), pt = same('s');
+  return { id: '', set: false, planId: '', ex: 'laufen', date: keyOf(new Date()), note: '', ...o, x: undefined,
+    km: num(x.kg) ? fmt(x.kg).replace(/\./g, '') : '', time: secs ? hms(secs) : '', pace: paceOf(x) ? hms(paceOf(x)) : '', auto: 'pace', hr: x.hr || '', hrMax: x.hrMax || '',
+    iv: iv.length > 0, n: iv.length || 6, m: pm || '', t: pt ? hms(pt) : '', p: x.ivp ? hms(x.ivp) : '',
+    rows: iv.map(i => ({ m: i.m && !pm ? i.m : '', t: i.s && !pt ? hms(i.s) : '', hr: i.hr || '' })) };
+}
+// Two of the three are enough: the one not typed follows from the others.
+function runCalc(f) {
+  const r = ui.run, has = k => k === 'km' ? num(r.km) > 0 : timeSecs(r[k]) > 0;
+  if (f === r.auto) r.auto = !r[f] ? f : ['time', 'km', 'pace'].find(k => k !== f && !has(k)) || (f === 'pace' ? 'time' : 'pace');
+  const km = num(r.km), t = timeSecs(r.time), p = timeSecs(r.pace);
+  if (r.auto === 'pace') r.pace = km && t ? hms(t / km) : ''; else if (r.auto === 'time') r.time = km && p ? hms(km * p) : ''; else r.km = t && p ? fmt(t / p).replace(/\./g, '') : '';
+}
+const ivRow = i => { const r = ui.run, x = r.rows[i] || {}; return { m: Math.round(num(x.m || r.m)), s: timeSecs(x.t || r.t), hr: Math.round(num(x.hr)) }; };
+const ivPace = i => { const x = ivRow(i); return x.m && x.s ? `${hms(x.s / x.m * 1000)} Min. je km` : ''; };
+// The whole run from its intervals and rests, when nothing is typed above.
+function ivSum() { const r = ui.run, l = Array.from({ length: r.n }, (_, i) => ivRow(i)); return { l, km: l.every(x => x.m) ? l.reduce((t, x) => t + x.m, 0) / 1000 : 0, secs: l.every(x => x.s) ? l.reduce((t, x) => t + x.s, 0) + timeSecs(r.p) * (r.n - 1) : 0 }; }
+function runSheet() {
+  const r = ui.run, ex = exi(r.ex), f = (k, label, ph, extra = '') => `<label for="rn-${k}"><span>${label}</span><input class="field" id="rn-${k}" data-in="run" data-k="${k}" inputmode="${k === 'km' ? 'decimal' : 'numeric'}" value="${esc(r[k])}" placeholder="${ph}" autocomplete="off"${extra}></label>`;
+  const rows = r.iv ? Array.from({ length: r.n }, (_, i) => { const x = r.rows[i] || {}, c = (k, label, ph) => `<input class="field" id="ri-${k}-${i}" data-in="runiv" data-i="${i}" data-k="${k}" inputmode="numeric" value="${esc(x[k] || '')}" placeholder="${ph}" aria-label="Intervall ${i + 1}, ${label}" autocomplete="off">`;
+    return `<div class="ivr"><b>${i + 1}</b>${c('m', 'Meter', r.m || '–')}${c('t', 'Zeit', r.t || '–')}${c('hr', 'Puls', '–')}<span class="pc" id="rp-${i}">${ivPace(i)}</span></div>`; }).join('') : '';
+  // No tap beside the sheet closes it: what is typed must not be lost by accident.
+  return `<div class="sheet"><div role="dialog" aria-label="Lauf eintragen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${r.id ? 'Lauf bearbeiten' : r.set ? esc(ex.name) : 'Lauf eintragen'}</h2><button class="link" data-a="runCancel">Abbrechen</button></div></div>
+  <div class="scroll" id="runscroll"><div class="form">
+    ${r.set ? '' : `<div class="rf2"><label for="rn-ex"><span>Art</span><select id="rn-ex" data-in="run" data-k="ex">${RUN_EX().concat(RUN_EX().some(e => e.id === r.ex) ? [] : [ex]).map(e => `<option value="${e.id}" ${e.id === r.ex ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
+    <label for="rn-date"><span>Tag</span><input class="field" type="date" id="rn-date" data-in="run" data-k="date" value="${r.date}" max="${keyOf(new Date())}"></label></div>`}
+    <div class="rf2">${f('km', 'Strecke <em>km</em>', 'z. B. 5,47')}${f('time', 'Zeit <em>Min.</em>', 'z. B. 28:26')}</div>
+    <div class="rf2">${f('pace', 'Pace <em>Min. je km</em>', 'rechnet sich aus')}<p class="note" style="align-self:center">Zwei der drei genügen. Tippe nur die Ziffern: 2826 wird 28:26.</p></div>
+    <div class="rf2">${f('hr', 'Herzfrequenz <em>Schnitt</em>', 'freiwillig', ' maxlength="3"')}${f('hrMax', 'Herzfrequenz <em>höchste</em>', 'freiwillig', ' maxlength="3"')}</div>
+    <button class="switch" role="switch" aria-checked="${r.iv}" data-a="runIv"><span><span style="font-weight:600">Intervalle</span><br><span class="muted small">schnelle Abschnitte mit Pausen dazwischen</span></span><span class="k"></span></button>
+    ${r.iv ? `<div class="card" style="gap:12px"><div class="row"><span class="sans" style="font-weight:600">Anzahl</span><span class="row" style="gap:6px"><button class="btn small ghost" data-a="runN" data-d="-1" aria-label="Ein Intervall weniger">−</button><b class="num" style="min-width:28px;text-align:center">${r.n}</b><button class="btn small ghost" data-a="runN" data-d="1" aria-label="Ein Intervall mehr">+</button></span></div>
+      <div class="rf2" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${f('m', 'Je <em>Meter</em>', '400')}${f('t', 'Je <em>Zeit</em>', '1:45')}${f('p', 'Pause', '1:30')}</div>
+      <p class="note">Gilt für alle Intervalle. Was davon abweicht, trägst du unten ein.</p>
+      <div class="ivr ivh"><span></span><span>Meter</span><span>Zeit</span><span>Puls</span></div>${rows}
+      <p class="note">Strecke und Zeit oben gelten für den ganzen Lauf, mit Ein- und Auslaufen. Bleiben sie leer, zählt die Summe der Intervalle und Pausen.</p></div>` : ''}
+    ${r.set ? '' : `<label for="rn-note"><span>Notiz</span><textarea id="rn-note" data-in="run" data-k="note" placeholder="freiwillig">${esc(r.note)}</textarea></label>`}
+    <p class="err" id="runerr" role="alert"></p>
+    <button class="btn" data-a="runSave">${r.set ? 'Übernehmen' : 'Lauf speichern'}</button></div></div></div></div>`;
+}
+// Redrawn after a tap (a switch, the number of intervals) at the same place.
+function redrawRun() { const y = ($('#runscroll') || {}).scrollTop || 0; sheet(); $('#runscroll').scrollTop = y; }
+/** What was typed as a set of the training, or a sentence on what is missing. */
+function runResult() {
+  const r = ui.run, sum = r.iv ? ivSum() : null, own = num(r.km) > 0 || timeSecs(r.time) > 0;
+  const km = own ? num(r.km) : sum ? sum.km : 0, secs = own ? timeSecs(r.time) : sum ? sum.secs : 0, hr = Math.round(num(r.hr)), hrMax = Math.round(num(r.hrMax));
+  if (!r.set && (!/^\d{4}-\d\d-\d\d$/.test(r.date) || r.date > keyOf(new Date()))) return 'Bitte einen Tag bis heute wählen.';
+  if (!(secs > 0)) return r.iv ? 'Trag die Zeit ein, für den ganzen Lauf oder für jedes Intervall.' : 'Trag die Zeit ein, oder Strecke und Pace.';
+  if (secs >= 86400 || km > 1000) return 'Strecke oder Zeit ist zu groß.';
+  if ([hr, hrMax, ...(sum ? sum.l.map(x => x.hr) : [])].some(v => v && (v < 30 || v > 250))) return 'Die Herzfrequenz liegt zwischen 30 und 250.';
+  if (hr && hrMax && hrMax < hr) return 'Die höchste Herzfrequenz liegt unter dem Schnitt.';
+  const iv = sum ? sum.l.filter(x => x.m || x.s).map(x => ({ ...(x.m ? { m: x.m } : {}), ...(x.s ? { s: x.s } : {}), ...(x.hr ? { hr: x.hr } : {}) })) : [];
+  return { kg: Math.round(km * 1000) / 1000, reps: runReps(secs), secs: Math.round(secs), ...(hr ? { hr } : {}), ...(hrMax ? { hrMax } : {}), ...(iv.length ? { iv, ...(timeSecs(r.p) ? { ivp: timeSecs(r.p) } : {}) } : {}) };
+}
+function saveRun() {
+  const r = ui.run, x = runResult(); if (typeof x === 'string') { const e = $('#runerr'); e.textContent = x; e.scrollIntoView({ block: 'nearest' }); return; }
+  if (r.set) {
+    const c = cur(), t = S.active.exercises[c.e].sets[c.s]; ['secs', 'hr', 'hrMax', 'iv', 'ivp'].forEach(k => delete t[k]);
+    Object.assign(t, x, { manual: true }); toast('Eingetragen');
+  } else {
+    // On its day a run planned there counts as done; today it ended just now, on an earlier day around noon.
+    const old = r.id && S.workouts.find(w => w.id === r.id), has = p => p && isRun(p) && p.items.some(i => i.ex === r.ex), today = keyOf(new Date()) === r.date;
+    const taken = S.workouts.filter(w => w !== old && keyOf(new Date(w.start)) === r.date).map(w => w.planId);
+    const p = old ? planById(old.planId) : planById(r.planId) || plansOn(r.date).find(q => has(q) && !taken.includes(q.id));
+    const day = new Date(r.date + 'T00:00:00').getTime(), same = old && keyOf(new Date(old.start)) === r.date;
+    const start = same ? old.start : today ? Math.max(day, Date.now() - x.secs * 1000) : new Date(r.date + 'T12:00:00').getTime();
+    const w = { ...(old || { id: 'w' + Date.now(), plan: p ? p.name : exi(r.ex).name, planId: p ? p.id : null }), start, end: start + x.secs * 1000, sets: [{ ex: r.ex, ...x }], note: r.note.trim() }; delete w.pause;
+    if (old && !p) w.plan = exi(r.ex).name;
+    // Kept in order of time: the last values of an exercise are read from the end.
+    S.workouts = S.workouts.filter(q => q !== old).concat(w).sort((a, b) => a.start - b.start); toast('Lauf gespeichert');
+  }
+  ui.run = null; ui.sheet = null; save(); sheet(); render();
+}
+
 /* ---------- Pläne: die Woche und „Woche planen“ ---------- */
 const weekRange = mon => { const a = new Date(mon + 'T12:00:00'), b = new Date(addDaysKey(mon, 6) + 'T12:00:00'); return `KW ${isoWeek(a)} · ${a.getDate()}.${a.getMonth() !== b.getMonth() ? ' ' + MONTHS[a.getMonth()] : ''} bis ${b.getDate()}. ${MONTHS[b.getMonth()]}`; };
 const weekTitle = mon => { const t = monOf(keyOf(new Date())); return mon === t ? 'Diese Woche' : mon === addDaysKey(t, 7) ? 'Nächste Woche' : mon === addDaysKey(t, -7) ? 'Letzte Woche' : (n => n < 0 ? `Vor ${-n} Wochen` : `In ${n} Wochen`)(Math.round((new Date(mon + 'T12:00:00') - new Date(t + 'T12:00:00')) / (7 * 864e5))); };
@@ -1267,6 +1364,7 @@ function viewSatz() {
   ${s.down && c.s === 0 && !edit && !s.done ? `<p class="hint">${s.down === 'pause' ? 'Nach der Pause etwas leichter: zehn Prozent weniger als zuletzt' : 'Zweimal unter dem Ziel: etwas leichter, dann wieder aufbauen'}</p>` : ''}
   ${s.upR && c.s === 0 && !edit && !s.done ? `<p class="hint">+${s.upR} ${amountLabel(ex)} vorgeschlagen: letztes Mal alle Sätze geschafft</p>` : ''}
   ${ex.type === 'min' && !edit && !s.manual ? '<p class="hint">Die Minuten laufen mit. Am Ende nur noch die Strecke eintragen.</p>' : ''}
+  ${ex.type === 'min' ? `${runLines(s).length && s.manual ? `<p class="sans small" style="text-align:center">${(s.secs ? [valText(ex, s)] : []).concat(runLines(s)).join('<br>')}</p>` : ''}<button class="btn ghost" data-a="runSet">Zeit, Pace und Puls eintragen</button>` : ''}
   <p class="sans muted" style="text-align:center">${info.charAt(0).toUpperCase() + info.slice(1)}</p>
   ${(() => { const w = !edit && c.s === 0 && !E.sets.some(x => x.done) ? warmups(E.ex, num(s.kg)) : []; return w.length ? `<div class="warm"><span class="eyebrow">Vorher aufwärmen</span><span class="num">${w.map(x => `${fmt(x.kg)} kg × ${x.r}`).join(' · ')}</span></div>` : ''; })()}
   ${HOW[E.ex] ? fold('howto', 'So geht’s', '', howList(E.ex)) : ''}`;
@@ -1384,13 +1482,14 @@ function applyPlanDiff(a, changes) {
   });
   p.items = [...(after[-1] || []), ...items.flatMap((it, k) => [...(del.has(k) ? [] : [it]), ...(after[k] || [])])];
 }
-function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(s.rir != null ? { rir: s.rir } : {}) }))); }
+function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(s.rir != null ? { rir: s.rir } : {}), ...runExtra(s) }))); }
+function runExtra(s) { const o = {}; if (s.secs && secsOf(s) === s.secs) o.secs = s.secs; ['hr', 'hrMax', 'iv', 'ivp'].forEach(k => { if (s[k]) o[k] = s[k]; }); return o; }
 function stats(sets, start, end) {
   const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
   const km = sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? s.kg : 0), 0);
   const reps = sets.reduce((t, s) => t + (exi(s.ex).type === 'koerper' ? s.reps : 0), 0);
   if (!kg && !km && reps) return `<div class="card stats"><div><b>${durMin(start, end, sets)}</b><span class="sans muted small">Minuten</span></div><div><b>${sets.length}</b><span class="sans muted small">Sätze</span></div><div><b>${reps}</b><span class="sans muted small">Wiederholungen</span></div></div>`;
-  if (!kg && km) return `<div class="card stats"><div><b>${durMin(start, end, sets)}</b><span class="sans muted small">Minuten</span></div><div><b>${fmt(km)}</b><span class="sans muted small">km</span></div><div><b>${km ? clock(sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? s.reps : 0), 0) * 60000 / km).replace(/^(\d+):/, '$1:') : '–'}</b><span class="sans muted small">Min. je km</span></div></div>`;
+  if (!kg && km) return `<div class="card stats"><div><b>${durMin(start, end, sets)}</b><span class="sans muted small">Minuten</span></div><div><b>${fmt(km)}</b><span class="sans muted small">km</span></div><div><b>${km ? hms(sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? secsOf(s) : 0), 0) / km) : '–'}</b><span class="sans muted small">Min. je km</span></div></div>`;
   return `<div class="card stats"><div><b>${durMin(start, end, sets)}</b><span class="sans muted small">Minuten</span></div><div><b>${sets.length}</b><span class="sans muted small">Sätze</span></div><div><b>${fmt(Math.round(kg))}</b><span class="sans muted small">kg bewegt</span></div></div>`;
 }
 // Dank nach dem Training: von Andreas gewählt (29.11.2026), Wortlaut Luther 1912 geprüft.
@@ -1416,7 +1515,7 @@ function cmpArrow(now, then) {
 function setsText(ex, l) {
   const kgs = l.map(x => num(x.kg));
   if (ex.type === 'gew' && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
-  return l.map(x => valText(ex, { kg: num(x.kg), reps: Math.round(num(x.reps)) })).join(' · ');
+  return l.map(x => valText(ex, { ...x, kg: num(x.kg), reps: Math.round(num(x.reps)) })).join(' · ');
 }
 // Ø 4 Wochen: the trainings of the last 28 days before this one, at least two; heaviest weight and repetitions per set
 // (for running km and minutes, for body weight and time the repetitions or seconds per training).
@@ -1516,7 +1615,7 @@ function viewUebung(id) {
   // Its curves with the measures chosen for it, over all trainings.
   const chart = hist.length ? `<div class="card">${exChart(id, 0)}</div>` : '';
   const heavy = weighted ? hist.map(h => ({ ...h.top, d: new Date(h.w.start) })).reduce((a, b) => (b.kg > a.kg || (b.kg === a.kg && b.reps > a.reps)) ? b : a) : null;
-  const rows = hist.slice().reverse().map(h => `<div class="row sans"><span>${short(new Date(h.w.start))}</span><span class="num">${h.s.length} × ${valText(ex, h.top)}</span></div>`).join('');
+  const rows = hist.slice().reverse().map(h => `<div class="row sans"><span>${short(new Date(h.w.start))}</span><span class="num">${ex.type === 'min' ? `<span class="runfig"><span>${h.s.map(x => valText(ex, x)).join('<br>')}</span>${h.s.length === 1 ? runLines(h.top).map(l => `<span class="muted small">${l}</span>`).join('') : ''}</span>` : `${h.s.length} × ${valText(ex, h.top)}`}</span></div>`).join('');
   let own = '';
   if (ex.own) own = ui.ask === 'delEx'
     ? `<div class="confirm"><span>${hist.length ? 'Die Übung verschwindet aus der Liste; frühere Trainings behalten sie.' : 'Übung löschen?'}</span><button class="btn small ghost" data-a="delExYes" data-id="${ex.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>`
@@ -1538,7 +1637,9 @@ function series(exId, metric, from) {
   const ex = exi(exId), t0 = from == null ? since() : from;
   return S.workouts.filter(w => w.start >= t0 && w.sets.some(s => s.ex === exId)).sort((a, b) => a.start - b.start).map(w => {
     const ss = w.sets.filter(s => s.ex === exId);
-    const v = ex.type === 'min' ? (metric === 'wdh' ? Math.max(...ss.map(s => s.reps)) : metric === 'vol' ? ss.reduce((t, s) => t + s.kg, 0) : Math.max(...ss.map(s => s.kg)))
+    const v = ex.type === 'min' && metric === 'pace' ? (l => l.length ? l.reduce((t, s) => t + secsOf(s), 0) / l.reduce((t, s) => t + s.kg, 0) : 0)(ss.filter(paceOf))
+      : ex.type === 'min' && metric === 'puls' ? (l => l.length ? Math.round(l.reduce((t, s) => t + s.hr, 0) / l.length) : 0)(ss.filter(s => s.hr))
+      : ex.type === 'min' ? (metric === 'wdh' ? Math.max(...ss.map(s => s.reps)) : metric === 'vol' ? ss.reduce((t, s) => t + s.kg, 0) : Math.max(...ss.map(s => s.kg)))
       : metric === 'gew' ? Math.max(...ss.map(s => s.kg))
       : metric === 'wdh' ? Math.max(...ss.map(s => s.reps))
       : metric === 'vol' ? ss.reduce((t, s) => t + s.kg * s.reps, 0)
@@ -1547,17 +1648,18 @@ function series(exId, metric, from) {
   }).filter(p => metric === 'wdh' || p.v > 0);
 }
 function niceStep(range) { const raw = range / 3, mag = Math.pow(10, Math.floor(Math.log10(raw || 1))); return [1, 2, 2.5, 5, 10].map(m => m * mag).find(st => st >= raw) || mag * 10; }
-function lineChart(pts, unit, label) {
+function lineChart(pts, unit, label, f = fmt) {
   const vals = pts.map(p => p.v); let lo = Math.min(...vals), hi = Math.max(...vals);
   if (hi === lo) { lo -= 1; hi += 1; }
-  const st = Math.max(niceStep(hi - lo), unit === 'kg' || unit === 'km' ? 0 : 1); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  // A pace steps by round seconds (5, 10, 15, 30, 60 …), so its lines read as times.
+  const st = f !== fmt ? [5, 10, 15, 30, 60, 120, 300, 600].find(x => x >= (hi - lo) / 3) || 1200 : Math.max(niceStep(hi - lo), unit === 'kg' || unit === 'km' ? 0 : 1); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
   const ticks = []; for (let v = lo; v <= hi + 1e-9; v += st) ticks.push(v);
   const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
   const X = t => 46 + (t1 === t0 ? 137 : (t - t0) / (t1 - t0) * 274), Y = v => 128 - (v - lo) / (hi - lo) * 108;
   const d0 = new Date(t0), d1 = new Date(t1), last = pts[pts.length - 1];
   return `<svg class="chart" viewBox="0 0 340 158" role="img" aria-label="${esc(label)}">
     <g stroke="var(--rule)">${ticks.map(v => `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}"/>`).join('')}</g>
-    <g font-family="Source Sans 3, sans-serif" font-size="11" fill="var(--muted)">${ticks.map(v => `<text x="38" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('')}
+    <g font-family="Source Sans 3, sans-serif" font-size="11" fill="var(--muted)">${ticks.map(v => `<text x="38" y="${Y(v) + 4}" text-anchor="end">${f(v)}</text>`).join('')}
     <text x="46" y="150">${d0.getDate()}. ${MON[d0.getMonth()]}</text><text x="320" y="150" text-anchor="end">${d1.getDate()}. ${MON[d1.getMonth()]}</text><text x="8" y="10">${unit}</text></g>
     <polyline points="${pts.map(p => `${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
     ${pts.map(p => `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="2.6" fill="var(--accent)"/>`).join('')}
@@ -1583,22 +1685,23 @@ function exChart(id, from) {
     const parts = chosen.map(m => {
       let metric = m, note = '';
       if (!run && metric !== 'wdh' && !series(id, metric, from).length && series(id, 'wdh', from).length) { metric = 'wdh'; if (ex.type === 'gew') note = 'Ohne Gewicht erfasst, darum hier die Wiederholungen.'; }
-      const unit = run ? (metric === 'wdh' ? 'Min.' : 'km') : metric === 'wdh' ? amountLabel(ex) : 'kg', pts = series(id, metric, from);
+      const RUN = { gew: ['km', 'Kilometer je Lauf'], wdh: ['Min.', 'Minuten je Lauf'], pace: ['Min./km', 'Minuten je Kilometer'], puls: ['Schläge', 'Herzfrequenz im Schnitt, Schläge je Minute'] };
+      const f = metric === 'pace' ? hms : fmt, unit = run ? RUN[metric][0] : metric === 'wdh' ? amountLabel(ex) : 'kg', pts = series(id, metric, from);
       let body;
       if (pts.length < 2) body = `<p class="note">${pts.length ? 'Ein Training in diesem Zeitraum; für einen Verlauf braucht es mindestens zwei.' : 'Kein Training mit dieser Übung in diesem Zeitraum.'}</p>`;
       else {
         const first = pts[0].v, last = pts[pts.length - 1].v, diff = Math.round((last - first) * 100) / 100;
-        body = `<div class="figs"><span><b>${fmt(first)}</b><span class="muted">Anfang</span></span><span><b>${fmt(last)}</b><span class="muted">zuletzt</span></span><span><b>${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmt(Math.abs(diff))}</b><span class="muted">Unterschied</span></span></div>
-      ${lineChart(pts, unit, ex.name + ', ' + (opts[m] || METRICS[metric]))}`;
+        body = `<div class="figs"><span><b>${f(first)}</b><span class="muted">Anfang</span></span><span><b>${f(last)}</b><span class="muted">zuletzt</span></span><span><b>${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${f(Math.abs(diff))}</b><span class="muted">Unterschied</span></span></div>
+      ${lineChart(pts, unit, ex.name + ', ' + (opts[m] || METRICS[metric]), f)}`;
       }
-      return `<div class="msec"><p class="sans muted small" style="margin:0">${run ? (metric === 'wdh' ? 'Minuten je Lauf' : 'Kilometer je Lauf') : `${METRIC_HINT[metric][0].toUpperCase() + METRIC_HINT[metric].slice(1)} · ${metric === 'wdh' ? amountLabel(ex) : 'kg'}`}</p>${note ? `<p class="note">${note}</p>` : ''}${body}</div>`;
+      return `<div class="msec"><p class="sans muted small" style="margin:0">${run ? RUN[metric][1] : `${METRIC_HINT[metric][0].toUpperCase() + METRIC_HINT[metric].slice(1)} · ${metric === 'wdh' ? amountLabel(ex) : 'kg'}`}</p>${note ? `<p class="note">${note}</p>` : ''}${body}</div>`;
     }).join('');
   return parts;
 }
 // The measures that fit an exercise; with body weight or on time only where weights were entered.
 function metricOpts(ex, id) {
   const kg = S.workouts.some(w => w.sets.some(s => s.ex === id && s.kg > 0));
-  if (ex.type === 'min') return { gew: 'Strecke', wdh: 'Dauer' };
+  if (ex.type === 'min') { const l = S.workouts.flatMap(w => w.sets.filter(s => s.ex === id)); return { gew: 'Strecke', wdh: 'Dauer', ...(l.some(paceOf) ? { pace: 'Pace' } : {}), ...(l.some(s => s.hr) ? { puls: 'Puls' } : {}) }; }
   if (ex.type === 'zeit') return kg ? { wdh: 'Sekunden', gew: 'Gewicht' } : { wdh: 'Sekunden' };
   if (ex.type === 'koerper') return kg ? { wdh: 'Wdh.', gew: 'Gewicht', vol: 'Volumen' } : { wdh: 'Wdh.' };
   return { gew: 'Gewicht', wdh: 'Wdh.', vol: 'Volumen', max: 'Maximum' };
@@ -1660,7 +1763,7 @@ function viewAuswertung() {
   ${charts || '<p class="note">Öffne „Auswahl“ und wähle eine Übung.</p>'}`;
 }
 function viewTrainings() {
-  return (S.workouts.length ? tip('verlauf', 'Tippe auf ein Training, um alle Sätze zu sehen. Nach links gewischt lässt es sich löschen.') : '') + trainingsList();
+  return '<button class="btn ghost" data-a="runNew" data-id="">Lauf eintragen</button>' + (S.workouts.length ? tip('verlauf', 'Tippe auf ein Training, um alle Sätze zu sehen. Nach links gewischt lässt es sich löschen.') : '') + trainingsList();
 }
 function trainingsList() {
   // By month, each to fold up; the latest open at first. Inside, the weeks as before.
@@ -1668,7 +1771,7 @@ function trainingsList() {
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => { const d = new Date(w.start), k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (!byMonth.has(k)) byMonth.set(k, { d, list: [] }); byMonth.get(k).list.push(w); });
   const row = w => {
     const open = ui.expanded === w.id;
-    const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => valText(ex, x)).join('<br>')}</span></div>`; }).join('')}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
+    const detail = open ? `<div class="sans small" style="display:grid;gap:4px;padding:8px 0 4px">${[...new Set(w.sets.map(s => s.ex))].map(id => { const ex = exi(id), s = w.sets.filter(x => x.ex === id); return `<div class="row" style="align-items:flex-start"><span>${esc(ex.name)}</span><span class="num muted" style="text-align:right">${s.map(x => [valText(ex, x), ...(ex.type === 'min' ? runLines(x) : [])].join('<br>')).join('<br>')}</span></div>`; }).join('')}${w.sets.length === 1 && exi(w.sets[0].ex).type === 'min' ? `<button class="link" data-a="runEdit" data-id="${w.id}">Lauf bearbeiten</button>` : ''}${w.note ? `<p class="muted" style="font-family:var(--serif);margin-top:4px">${esc(w.note)}</p>` : ''}${ui.ask === 'delw' + w.id ? `<div class="confirm"><span>Dieses Training löschen?</span><button class="btn small ghost" data-a="delW" data-id="${w.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : `<button class="link quiet" data-a="ask" data-k="delw${w.id}">Training löschen</button>`}</div>` : '';
     const head = `<button class="item" data-a="expand" data-id="${w.id}" aria-expanded="${open}"><span>${short(new Date(w.start))}<br><span class="muted small">${esc(w.plan)} · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy}` : ''}</span></span>${w.example ? '<span class="chip">Beispiel</span>' : ''}</button>`;
     return `<div class="lrow">${swipeRow('w-' + w.id, head, { left: [{ icon: 'trash', label: 'Löschen', a: 'delW', id: w.id, del: true, aria: `Training vom ${short(new Date(w.start))} löschen` }], menu: [{ label: 'Training löschen', a: 'delW', id: w.id, confirm: 'Ja, Training löschen' }] })}${detail}</div>`; };
   return [...byMonth.entries()].map(([k, g], i) => {
@@ -1715,7 +1818,7 @@ function exportText() {
   const day = d => `${short(d)} ${d.getFullYear()}`, out = [`# Henoch Streiter`, ``, `Stand: ${day(new Date())}`, ``, `## Trainings`];
   S.workouts.slice().sort((a, b) => b.start - a.start).forEach(w => {
     out.push(``, `### ${day(new Date(w.start))} · ${w.plan}`, `${hm(new Date(w.start))}–${hm(new Date(w.end))} Uhr · ${wMin(w)} Min. · ${wWhat(w)}${w.energy ? ` · Energie ${w.energy} von 10` : ''}`, ``);
-    [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x) + (x.rir != null ? ` (Reserve ${x.rir === 5 ? '5+' : x.rir})` : '')).join(' · ')}`); });
+    [...new Set(w.sets.map(s => s.ex))].forEach(id => { const ex = exi(id); out.push(`- ${ex.name}: ${w.sets.filter(x => x.ex === id).map(x => valText(ex, x) + (ex.type === 'min' && runLines(x).length ? ` (${runLines(x).join('; ')})` : '') + (x.rir != null ? ` (Reserve ${x.rir === 5 ? '5+' : x.rir})` : '')).join(' · ')}`); });
     if (w.note) out.push(``, `Notiz: ${w.note}`);
   });
   if (!S.workouts.length) out.push(``, `Noch keine Trainings.`);
@@ -1807,7 +1910,8 @@ function viewMehr() {
 /* ---------- Blätter: Übung wählen, eigene Übung ---------- */
 function sheet() {
   const el = $('#sheet');
-  if (ui.sheet === 'picker') {
+  if (ui.sheet === 'run') el.innerHTML = runSheet();
+  else if (ui.sheet === 'picker') {
     const multi = ui.pickFor === 'plan', goal = ui.pickFor === 'goal' || ui.pickFor === 'wgoal';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Übung hinzufügen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${goal ? 'Übung für dein Ziel' : ui.pickFor === 'swap' ? 'Übung tauschen' : multi ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</h2><button class="${multi ? 'btn small' : 'link'}" id="pdone" data-a="closeSheet">${multi ? (ui.added ? `Fertig · ${ui.added}` : 'Fertig') : 'Schließen'}</button></div>
     <input type="search" id="pq" data-in="pq" placeholder="Suchen" value="${esc(ui.pq)}" aria-label="Übung suchen">
@@ -2085,6 +2189,15 @@ const A = {
     save(); go('pause');
   },
   rir: d => { const of = S.rest && S.rest.of, E = of && S.active.exercises[of[0]], x = E && E.sets[of[1]]; if (!x) return; if (x.rir === +d.k) delete x.rir; else x.rir = +d.k; save(); render(); },
+  runNew: d => { closeRow(); const [pid, day] = (d.id || '').split('~'), p = planById(pid); ui.run = runForm({ planId: p ? p.id : '', ...(p ? { ex: p.items[0].ex } : {}), ...(day ? { date: day } : {}) }); ui.sheet = 'run'; render(); sheet(); },
+  runEdit: d => { const w = S.workouts.find(x => x.id === d.id); if (!w) return; ui.run = runForm({ id: w.id, ex: w.sets[0].ex, date: keyOf(new Date(w.start)), note: w.note || '', x: w.sets[0] }); ui.sheet = 'run'; sheet(); },
+  // In the training: the minutes run so far stand in the form; last time's kilometres do not.
+  runSet: () => { readFocusInputs(); const c = cur(), E = S.active.exercises[c.e], s = E.sets[c.s], secs = s.manual || s.done ? secsOf(s) : Math.floor((Date.now() - (s.startedAt || Date.now())) / 1000);
+    ui.run = runForm({ set: true, ex: E.ex, x: { ...s, kg: s.manual || s.done ? s.kg : 0, reps: runReps(secs), secs } }); ui.sheet = 'run'; sheet(); },
+  runIv: () => { ui.run.iv = !ui.run.iv; redrawRun(); },
+  runN: d => { ui.run.n = Math.min(40, Math.max(1, ui.run.n + +d.d)); redrawRun(); },
+  runCancel: () => { ui.run = null; ui.sheet = null; sheet(); },
+  runSave: () => saveRun(),
   otherPlan: () => { closeRow(); ui.ptab = 'liste'; go('plaene'); },
   ptab: d => { closeRow(); ui.ptab = d.k; render(); },
   wkNav: d => { closeRow(); ui.wkMon = addDaysKey(ui.wkMon || monOf(keyOf(new Date())), +d.d); render(); },
@@ -2316,9 +2429,22 @@ document.addEventListener('click', ev => {
   if (b.classList.contains('sheet') && ev.target.closest('[data-stop]')) return;
   const f = A[b.dataset.a]; if (f) f(b.dataset);
 });
+// Saving a run with the keyboard still open: the field keeps the focus, so the button does not move away under the finger.
+document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('[data-a=runSave]')) ev.preventDefault(); });
 document.addEventListener('input', ev => {
   const t = ev.target, k = t.dataset && t.dataset.in; if (!k) return;
   if (k === 'kg' || k === 'reps') { const E = S.active.exercises[+t.dataset.e], s = E.sets[+t.dataset.s]; s[k] = k === 'kg' ? num(t.value) : Math.round(num(t.value)); if (k === 'reps') s.manual = true; carry(E, +t.dataset.s, k); save(); }
+  else if (k === 'run' || k === 'runiv') {
+    const r = ui.run, f = t.dataset.k; if (!r) return;
+    if (['time', 'pace', 't', 'p'].includes(f)) { t.value = timeText(t.value); try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) {} } else if (['hr', 'hrMax', 'm'].includes(f)) t.value = t.value.replace(/\D/g, '').slice(0, f === 'm' ? 5 : 3);
+    if (k === 'runiv') { r.rows[+t.dataset.i] = { ...(r.rows[+t.dataset.i] || {}), [f]: t.value }; $('#rp-' + t.dataset.i).textContent = ivPace(+t.dataset.i); }
+    else {
+      r[f] = t.value;
+      if (['km', 'time', 'pace'].includes(f)) { runCalc(f); ['km', 'time', 'pace'].forEach(x => { if (x !== f) $('#rn-' + x).value = r[x]; }); }
+      if (f === 'm' || f === 't') for (let i = 0; i < r.n; i++) { $(`#ri-${f}-${i}`).placeholder = t.value || '–'; $('#rp-' + i).textContent = ivPace(i); }
+    }
+    $('#runerr').textContent = '';
+  }
   else if (k === 'wval') ui.wVal = num(t.value);
   else if (k === 'gtarget') ui.gdraft[+t.dataset.i].target = num(t.value);
   else if (k === 'gtext') ui.gdraft[+t.dataset.i].text = t.value;
