@@ -345,7 +345,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .pw-n span { display: block; font: 0.8rem/1.35 var(--sans); color: var(--muted); }
 .pw-n b { color: var(--done); }
 .pw-p > .ibtn { flex: none; }
-.pw-p > .drag-handle { height: 44px; margin-left: -4px; }
+.pw-p > .drag-handle { height: 44px; margin-right: -2px; }
 /* A training drawn to another day by its handle: the day under the finger is tinted, days it cannot go to step back. */
 .pw.sorting .pw-r { transition: opacity .15s ease, background-color .15s ease; border-radius: 10px; }
 .pw.sorting .pw-r.no { opacity: .4; }
@@ -937,7 +937,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.69';
+const VERSION = 'Vorschau 0.70';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1667,12 +1667,12 @@ function viewWoche() {
     // Weeks gone by show only what was trained; nothing is held against them.
     const open = mon < now ? [] : plansOn(k).filter(p => !ids.has(p.id));
     const items = open.map(p => { const mv = movedTo(p.id, k), from = mv ? mv.from : k;
-      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}<button class="drag-handle" data-wg="${p.id}~${from}~${k}" tabindex="-1" aria-hidden="true">${aico('grip')}</button></div>`; });
+      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button><button class="drag-handle" data-wg="${p.id}~${from}~${k}" tabindex="-1" aria-hidden="true">${aico('grip')}</button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}</div>`; });
     return weekRow(k, done.map(doneItem).concat(items).join('') || (restDay(k) ? '<span class="pw-e">Sonntagsruhe</span>' : ''), k >= t && !restDay(k));
   }).join('');
   return `<div class="pw-nav"><button class="pw-ar" data-a="wkNav" data-d="-7" aria-label="Woche zurück">${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="wkNav" data-d="7" aria-label="Woche vor">${aico('right')}</button></div>
   <div class="card pw">${rows}</div>
-  ${rows.includes('data-wg') ? tip('ziehen', 'Am Griff rechts ziehst du ein Training auf einen anderen Tag.') : ''}
+  ${rows.includes('data-wg') ? tip('ziehen', 'Am Griff neben dem Namen ziehst du ein Training auf einen anderen Tag.') : ''}
   ${mon < now ? '' : '<button class="btn" data-a="wpOpen">Woche planen</button>'}`;
 }
 // What „Woche planen“ starts with: the plans in use, as many days as they have, the days kept free last time.

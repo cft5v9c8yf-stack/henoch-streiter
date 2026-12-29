@@ -341,7 +341,7 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .pw-n span { display: block; font: 0.8rem/1.35 var(--sans); color: var(--muted); }
 .pw-n b { color: var(--done); }
 .pw-p > .ibtn { flex: none; }
-.pw-p > .drag-handle { height: 44px; margin-left: -4px; }
+.pw-p > .drag-handle { height: 44px; margin-right: -2px; }
 /* A training drawn to another day by its handle: the day under the finger is tinted, days it cannot go to step back. */
 .pw.sorting .pw-r { transition: opacity .15s ease, background-color .15s ease; border-radius: 10px; }
 .pw.sorting .pw-r.no { opacity: .4; }
