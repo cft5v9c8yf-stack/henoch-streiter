@@ -178,7 +178,8 @@ footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center
     phone.style.setProperty('--sb-ink', d ? '#e8e3d8' : '#1d2330');
     kb.classList.toggle('dark', d);
     const doc = appDoc();
-    if (!doc) return;
+    // While the app is still arriving its page has no root yet; attach() paints it then.
+    if (!doc?.documentElement) return;
     if (theme === 'auto') delete doc.documentElement.dataset.theme;
     else doc.documentElement.dataset.theme = theme;
   };
@@ -338,7 +339,7 @@ footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center
 
   const attach = () => {
     const doc = appDoc();
-    if (!doc || doc.documentElement.dataset.kbAttached || !doc.body) return;
+    if (!doc?.body || doc.documentElement.dataset.kbAttached) return;
     doc.documentElement.dataset.kbAttached = '1';
     fakeViewport(doc.defaultView);
     // Like on the phone: no scroll bar beside the page.
