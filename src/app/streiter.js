@@ -470,7 +470,8 @@ function valText(ex, s) {
   if (ex.type === 'min') { const t = secsOf(s); return `${s.kg ? fmt(s.kg) + ' km · ' : ''}${t % 60 ? hms(t) + (t < 3600 ? ' Min.' : ' Std.') : s.reps + ' Min.'}`; }
   if (ex.type === 'zeit') return `${s.reps} s${s.kg ? ' · ' + fmt(s.kg) + ' kg' : ''}`;
   if (ex.type === 'koerper') return `${s.reps} Wdh${s.kg ? ' + ' + fmt(s.kg) + ' kg' : ''}`;
-  return `${fmt(s.kg)} kg × ${s.reps}`;
+  // Without a weight only the repetitions, as with the body's own weight.
+  return num(s.kg) ? `${fmt(s.kg)} kg × ${s.reps}` : `${s.reps} Wdh`;
 }
 
 /* ---------- Zustand ---------- */
@@ -1173,12 +1174,12 @@ function viewWoche() {
     // Weeks gone by show only what was trained; nothing is held against them.
     const open = mon < now ? [] : plansOn(k).filter(p => !ids.has(p.id));
     const items = open.map(p => { const mv = movedTo(p.id, k), from = mv ? mv.from : k;
-      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button><button class="drag-handle" data-wg="${p.id}~${from}~${k}" tabindex="-1" aria-hidden="true">${aico('grip')}</button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}</div>`; });
+      return `<div class="pw-p${isRun(p) ? ' run' : ''}"><button class="drag-handle" data-wg="${p.id}~${from}~${k}" tabindex="-1" aria-hidden="true">${aico('grip')}</button><button class="pw-n" data-a="go" data-r="plan:${p.id}">${esc(p.name)}<span>${planNote(p)}</span></button>${emenu(`pw-${k}-${p.id}`, moveItems(p, k, mv, from, targets.filter(x => x !== k), days[6]))}</div>`; });
     return weekRow(k, done.map(doneItem).concat(items).join('') || (restDay(k) ? '<span class="pw-e">Sonntagsruhe</span>' : ''), k >= t && !restDay(k));
   }).join('');
   return `<div class="pw-nav"><button class="pw-ar" data-a="wkNav" data-d="-7" aria-label="Woche zurück">${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="wkNav" data-d="7" aria-label="Woche vor">${aico('right')}</button></div>
   <div class="card pw">${rows}</div>
-  ${rows.includes('data-wg') ? tip('ziehen', 'Am Griff neben dem Namen ziehst du ein Training auf einen anderen Tag.') : ''}
+  ${rows.includes('data-wg') ? tip('ziehen', 'Am Griff vor dem Namen ziehst du ein Training auf einen anderen Tag.') : ''}
   ${mon < now ? '' : '<button class="btn" data-a="wpOpen">Woche planen</button>'}`;
 }
 // What „Woche planen“ starts with: the plans in use, as many days as they have, the days kept free last time.
@@ -1524,7 +1525,7 @@ function cmpArrow(now, then) {
 }
 function setsText(ex, l) {
   const kgs = l.map(x => num(x.kg));
-  if (ex.type === 'gew' && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
+  if (ex.type === 'gew' && kgs[0] && kgs.every(k => k === kgs[0])) return `${fmt(kgs[0])} kg × ${l.map(x => Math.round(num(x.reps))).join(' · ')}`;
   return l.map(x => valText(ex, { ...x, kg: num(x.kg), reps: Math.round(num(x.reps)) })).join(' · ');
 }
 // Ø 4 Wochen: the trainings of the last 28 days before this one, at least two; heaviest weight and repetitions per set
