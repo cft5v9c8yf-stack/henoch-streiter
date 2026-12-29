@@ -379,6 +379,26 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .ivh > span { text-align: center; }
 .runfig { display: grid; gap: 2px; text-align: right; }
 /* Verlauf: sets by muscle group, only counted (no goal, no verdict). */
+/* Verlauf, Woche: the week at a glance. Four figures, the days and the last weeks as columns. */
+.wt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wt > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 2px; align-content: start; font: 13px/1.35 var(--sans); color: var(--muted); min-width: 0; }
+.wt b { font: 600 26px/1.15 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wt b small { font: 600 14px var(--sans); }
+.cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.cols > * { border: 0; background: none; padding: 0; min-width: 0; display: grid; grid-template-rows: 128px auto; gap: 6px; text-align: center; font: 12px/1.3 var(--sans); color: var(--muted); border-radius: 8px; }
+.cols .c { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; border-bottom: 1px solid var(--rule); }
+.cols .c i { display: block; width: 24px; max-width: 70%; background: var(--icon-gold); }
+.cols .c i.r { background: var(--then); }
+.cols .c em { font-style: normal; margin-bottom: 2px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cols .c em + i { border-radius: 4px 4px 0 0; }
+.cols .t { color: var(--ink); font-weight: 600; }
+.cols.weeks .c i { background: var(--control-line); }
+.cols.weeks [aria-pressed="true"] .c i { background: var(--icon-gold); }
+.cols.weeks [aria-pressed="true"], .cols.weeks [aria-pressed="true"] em { color: var(--ink); font-weight: 600; }
+.lgd { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 13px var(--sans); color: var(--muted); }
+.lgd i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--icon-gold); margin-right: 6px; }
+.lgd i.r { background: var(--then); }
+.pw-ar[disabled] { opacity: .35; }
 .mg { display: grid; grid-template-columns: 88px minmax(0, 1fr) 26px; gap: 10px; align-items: center; font: 15px var(--sans); padding: 4px 0; }
 .mg > span:nth-child(2) { background: var(--way); border-radius: 4px; height: 8px; overflow: hidden; }
 .mg i { display: block; height: 8px; border-radius: 4px; background: var(--icon-gold); }
@@ -937,7 +957,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.70';
+const VERSION = 'Vorschau 0.71';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -997,7 +1017,7 @@ S.settings.folds = S.settings.folds || {};
 S.workouts.forEach(w => { if (!w.planId) { const p = S.plans.find(x => w.plan && w.plan.startsWith(x.name)); if (p) w.planId = p.id; } });
 S.settings.chart = S.settings.chart || { ex: ['kniebeuge', 'bank'], metric: 'gew', range: '3m' };
 let route = (location.hash || '#heute').slice(1);
-let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'auswertung', ptab: 'woche', wkMon: null, wp: null, dayFor: null, expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
+let ui = { swiped: null, swAsk: null, menu: null, menuAsk: null, gdraft: null, goalSlot: 0, wiz: null, step: 0, wEdit: false, wVal: null, peOpen: null, added: 0, draft: null, pickFor: 'training', vtab: 'woche', vwMon: null, vwBy: 'n', ptab: 'woche', wkMon: null, wp: null, dayFor: null, expanded: null, sheet: null, ask: null, exq: '', pq: '', pg: 'Alle', eg: 'Alle', form: { name: '', group: 'Beine', gear: 'Kurzhanteln', type: 'gew' }, formErr: '', fromPicker: false };
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 const planById = id => S.plans.find(p => p.id === id);
@@ -1986,8 +2006,10 @@ function applyPlanDiff(a, changes) {
 }
 function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(s.rir != null ? { rir: s.rir } : {}), ...runExtra(s) }))); }
 function runExtra(s) { const o = {}; if (s.secs && secsOf(s) === s.secs) o.secs = s.secs; ['hr', 'hrMax', 'iv', 'ivp'].forEach(k => { if (s[k]) o[k] = s[k]; }); return o; }
+// The weight moved: weight × repetitions; exercises on time and runs have no such product.
+const volOf = sets => sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
 function stats(sets, start, end) {
-  const kg = sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
+  const kg = volOf(sets);
   const km = sets.reduce((t, s) => t + (exi(s.ex).type === 'min' ? s.kg : 0), 0);
   const reps = sets.reduce((t, s) => t + (exi(s.ex).type === 'koerper' ? s.reps : 0), 0);
   if (!kg && !km && reps) return `<div class="card stats"><div><b>${durMin(start, end, sets)}</b><span class="sans muted small">Minuten</span></div><div><b>${sets.length}</b><span class="sans muted small">Sätze</span></div><div><b>${reps}</b><span class="sans muted small">Wiederholungen</span></div></div>`;
@@ -2215,12 +2237,12 @@ function metricsFor(id) {
   return l.length ? l : [Object.keys(opts)[0]];
 }
 // Sets by muscle group over the last seven days, counted from the trainings: no goal, no verdict.
-function muscleCard() {
+function muscleCard(list, label = 'letzte 7 Tage') {
   const from = dayStart(new Date()); from.setDate(from.getDate() - 6); const n = {};
-  S.workouts.filter(w => w.start >= from.getTime()).forEach(w => w.sets.forEach(x => { const g = exi(x.ex).group; n[g] = (n[g] || 0) + 1; }));
+  (list || S.workouts.filter(w => w.start >= from.getTime())).forEach(w => w.sets.forEach(x => { const g = exi(x.ex).group; n[g] = (n[g] || 0) + 1; }));
   const main = ['Beine', 'Brust', 'Rücken', 'Schultern', 'Arme', 'Rumpf'], gs = main.concat(['Ganzkörper', 'Sonstiges'].filter(g => n[g])), max = Math.max(0, ...gs.map(g => n[g] || 0));
   if (!max) return '';
-  return `<div class="card"><div class="row"><h2>Muskelgruppen</h2><span class="sans small muted">letzte 7 Tage</span></div>
+  return `<div class="card"><div class="row"><h2>Muskelgruppen</h2><span class="sans small muted">${label}</span></div>
     <div>${gs.map(g => `<div class="mg"><span>${g}</span><span aria-hidden="true"><i style="width:${Math.round((n[g] || 0) / max * 100)}%"></i></span><b>${n[g] || 0}</b></div>`).join('')}</div><p class="sans small muted">Sätze je Muskelgruppe</p></div>`;
 }
 function viewAuswertung() {
@@ -2229,7 +2251,7 @@ function viewAuswertung() {
   const t0 = since(), inRange = S.workouts.filter(w => w.start >= t0);
   // Nur Übungen mit eigenen Trainings; fehlt jede, die zwei häufigsten.
   const cand = exCandidates(); c.ex = c.ex.filter(id => cand.includes(id)); if (!c.ex.length) c.ex = cand.slice(0, 2);
-  const sets = inRange.reduce((t, w) => t + w.sets.length, 0), vol = inRange.reduce((t, w) => t + w.sets.reduce((u, s) => u + (exi(s.ex).type === 'min' ? 0 : s.kg * s.reps), 0), 0);
+  const sets = inRange.reduce((t, w) => t + w.sets.length, 0), vol = inRange.reduce((t, w) => t + volOf(w.sets), 0);
   const seg = (map, cur, action) => `<div class="seg" role="group">${Object.entries(map).map(([k, v]) => `<button data-a="${action}" data-k="${k}" aria-pressed="${Array.isArray(cur) ? cur.includes(k) : cur === k}">${Array.isArray(v) ? v[0] : v}</button>`).join('')}</div>`;
   // The exercises by muscle group, as in „Übungen“: a filter of the groups trained, then the names, A to Z.
   const have = TILES.filter(g => g === 'Alle' || cand.some(id => g === 'Eigene' ? exi(id).own : exi(id).group === g)), cg = have.includes(ui.cg) ? ui.cg : 'Alle';
@@ -2264,6 +2286,53 @@ function viewAuswertung() {
   ${weightChart()}
   ${charts || '<p class="note">Öffne „Auswahl“ und wähle eine Übung.</p>'}`;
 }
+/* ---------- Verlauf: die Woche auf einen Blick ---------- */
+// What was trained in a week, counted and never judged: no goal, no comparison in words, no gap pointed out.
+const onlyRun = w => w.sets.length ? w.sets.every(x => exi(x.ex).type === 'min') : !!w.ex;
+function weekSum(mon) {
+  const end = addDaysKey(mon, 7), list = S.workouts.filter(w => { const k = keyOf(new Date(w.start)); return k >= mon && k < end; }).sort((a, b) => a.start - b.start);
+  const runs = list.flatMap(w => w.sets.filter(x => exi(x.ex).type === 'min')), withKm = runs.filter(paceOf), hr = runs.filter(x => x.hr);
+  const mins = l => l.reduce((t, w) => { const all = wMin(w), run = Math.min(all, Math.round(runMin(w.sets))); return { gym: t.gym + all - run, run: t.run + run }; }, { gym: 0, run: 0 });
+  const m = mins(list), km = l => l.reduce((t, x) => t + num(x.kg), 0), time = l => l.reduce((t, x) => t + secsOf(x), 0);
+  return { mon, list, n: list.length, runN: list.filter(onlyRun).length, min: m.gym + m.run, kg: Math.round(list.reduce((t, w) => t + volOf(w.sets), 0)), km: km(runs), sets: list.reduce((t, w) => t + w.sets.filter(x => exi(x.ex).type !== 'min').length, 0),
+    runs, pace: withKm.length ? time(withKm) / km(withKm) : 0, hr: hr.length ? Math.round(hr.reduce((t, x) => t + x.hr, 0) / hr.length) : 0, hrMax: Math.max(0, ...runs.map(x => x.hrMax || 0)), long: Math.max(0, ...runs.map(x => num(x.kg))),
+    days: WEEK.map(i => { const k = addDaysKey(mon, i); return { k, ...mins(list.filter(w => keyOf(new Date(w.start)) === k)) }; }) };
+}
+const hoursOf = m => m < 60 ? `${m} Min.` : `${Math.floor(m / 60)}:${pad(m % 60)} Std.`;
+const WK_BY = { n: ['Trainings', v => String(v), v => pl(v, 'Training', 'Trainings')], min: ['Zeit', v => v < 60 ? String(v) : `${Math.floor(v / 60)}:${pad(v % 60)}`, hoursOf], kg: ['Gewicht', v => fmt(v), v => fmt(v) + ' kg'], km: ['Kilometer', v => fmt(Math.round(v * 10) / 10), v => fmt(v) + ' km'] };
+const colH = (v, max) => v > 0 ? Math.max(3, Math.round(v / max * 104)) : 0;
+function weekDaysCard(w) {
+  const max = Math.max(...w.days.map(d => d.gym + d.run)); if (!max) return '';
+  const both = w.days.some(d => d.gym) && w.days.some(d => d.run), t = keyOf(new Date());
+  return `<div class="card"><div class="row"><h2>Zeit je Tag</h2><span class="sans small muted">Minuten</span></div>
+    <div class="cols" role="list">${w.days.map(d => { const all = d.gym + d.run, day = new Date(d.k + 'T12:00:00'); return `<div role="listitem" aria-label="${longDay(d.k)}: ${all ? [d.gym ? `Kraft ${d.gym} Min.` : '', d.run ? `Laufen ${d.run} Min.` : ''].filter(Boolean).join(', ') : 'kein Training'}"><span class="c" aria-hidden="true">${all ? `<em>${all}</em>` : ''}${d.run ? `<i class="r" style="height:${colH(d.run, max)}px"></i>` : ''}${d.gym ? `<i style="height:${colH(d.gym, max)}px"></i>` : ''}</span><span${d.k === t ? ' class="t"' : ''} aria-hidden="true">${DAYS[day.getDay()]}</span></div>`; }).join('')}</div>
+    ${both ? '<div class="lgd"><span><i></i>Kraft</span><span><i class="r"></i>Laufen</span></div>' : `<p class="sans small muted">${w.days.some(d => d.run) ? 'Laufen' : 'Kraft'}</p>`}</div>`;
+}
+// The last weeks by one measure; a tap on a column opens that week.
+function weeksCard(mon) {
+  const last = [mon, addDaysKey(mon, 7), addDaysKey(mon, 14)].filter(k => k <= monOf(keyOf(new Date()))).pop(), by = WK_BY[ui.vwBy] ? ui.vwBy : 'n';
+  const l = [5, 4, 3, 2, 1, 0].map(i => weekSum(addDaysKey(last, -7 * i))), max = Math.max(...l.map(w => w[by]));
+  return `<div class="card"><h2>Woche für Woche</h2><div class="seg" role="group" aria-label="Angabe">${Object.entries(WK_BY).map(([k, v]) => `<button data-a="vwBy" data-k="${k}" aria-pressed="${k === by}">${v[0]}</button>`).join('')}</div>
+    <div class="cols weeks">${l.map(w => `<button data-a="vwWeek" data-k="${w.mon}" aria-pressed="${w.mon === mon}" aria-label="${weekRange(w.mon)}: ${WK_BY[by][2](w[by])}"><span class="c" aria-hidden="true">${w[by] ? `<em>${WK_BY[by][1](w[by])}</em><i style="height:${colH(w[by], max)}px"></i>` : ''}</span><span aria-hidden="true">KW ${isoWeek(new Date(w.mon + 'T12:00:00'))}</span></button>`).join('')}</div>
+    <p class="sans small muted">${{ n: 'Trainings je Woche', min: 'Trainingszeit je Woche, ab einer Stunde in Stunden', kg: 'Bewegtes Gewicht je Woche in kg', km: 'Gelaufene Kilometer je Woche' }[by]}. Tippe auf eine Säule, um die Woche zu öffnen.</p></div>`;
+}
+function viewWochenblick() {
+  const now = monOf(keyOf(new Date())), mon = ui.vwMon && ui.vwMon <= now ? ui.vwMon : now, w = weekSum(mon), first = S.workouts.length ? monOf(keyOf(new Date(Math.min(...S.workouts.map(x => x.start))))) : now;
+  const tile = (label, v, unit, sub) => `<div><span>${label}</span><b>${v}${unit ? ` <small>${unit}</small>` : ''}</b>${sub ? `<span>${sub}</span>` : ''}</div>`, [tv, tu] = hoursOf(w.min).split(' ');
+  // Runs only ticked off have no time and do not lower the average.
+  const timed = w.list.filter(x => wMin(x) > 0).length;
+  const gymN = w.n - w.runN, kinds = [gymN ? `${gymN} × Kraft` : '', w.runN ? `${w.runN} × Laufen` : ''].filter(Boolean).join(' · ');
+  const figs = l => `<div class="figs">${l.map(([v, t]) => `<span><b>${v}</b><span class="muted">${t}</span></span>`).join('')}</div>`;
+  const weights = S.settings.weight ? wSorted().filter(x => x.d >= mon && x.d < addDaysKey(mon, 7)) : [];
+  const run = !w.runs.length ? '' : `<div class="card"><div class="row"><h2>Laufen</h2><span class="sans small muted">${pl(w.runs.length, 'Lauf', 'Läufe')}</span></div>${figs([[hms(w.runs.reduce((t, x) => t + secsOf(x), 0)), 'Laufzeit'], ...(w.pace ? [[hms(w.pace), 'Min. je km']] : []), ...(w.long && w.runs.length > 1 ? [[fmt(w.long), 'km am Stück']] : []), ...(w.hr ? [[w.hr, 'Puls Ø']] : [])])}</div>`;
+  const body = !w.n ? '<p class="note">In dieser Woche ist kein Training eingetragen.</p>' : `${weekDaysCard(w)}${muscleCard(w.list.filter(x => !onlyRun(x)), 'in dieser Woche')}${run}`;
+  const list = !w.n ? '' : `<div class="card"><h2>Trainings</h2><div class="list">${w.list.map(x => `<div class="lrow"><button class="item" data-a="vwOpen" data-id="${x.id}"><span>${short(new Date(x.start))}<br><span class="muted small">${esc(x.plan)} · ${wInfo(x)}</span></span></button></div>`).join('')}</div></div>`;
+  return `<div class="pw-nav"><button class="pw-ar" data-a="vwNav" data-d="-7" aria-label="Woche zurück"${mon <= first ? ' disabled' : ''}>${aico('left')}</button><h2>${weekTitle(mon)}<span>${weekRange(mon)}</span></h2><button class="pw-ar" data-a="vwNav" data-d="7" aria-label="Woche vor"${mon >= now ? ' disabled' : ''}>${aico('right')}</button></div>
+  <div class="wt">${tile('Trainings', w.n, '', kinds)}${tile('Zeit', tv, tu, timed > 1 ? `Ø ${Math.round(w.min / timed)} Min. je Training` : '')}${tile('Gewicht bewegt', fmt(w.kg), 'kg', w.sets ? pl(w.sets, 'Satz', 'Sätze') : '')}${tile('Gelaufen', fmt(w.km), 'km', w.pace ? `${hms(w.pace)} Min. je km` : '')}</div>
+  ${body}
+  ${weights.length ? `<div class="card"><div class="row"><h2>Körpergewicht</h2><span class="sans"><b class="num">${fmt1(weights.reduce((t, x) => t + x.kg, 0) / weights.length)} kg</b> <span class="muted small">Ø aus ${pl(weights.length, 'Eintrag', 'Einträgen')}</span></span></div></div>` : ''}
+  ${S.workouts.length ? weeksCard(mon) : ''}${list}`;
+}
 function viewTrainings() {
   return '<button class="btn ghost" data-a="runNew" data-id="">Lauf eintragen</button>' + (S.workouts.length ? tip('verlauf', 'Tippe auf ein Training, um alle Sätze zu sehen. Nach links gewischt lässt es sich löschen.') : '') + trainingsList();
 }
@@ -2285,8 +2354,8 @@ function trainingsList() {
 }
 function viewVerlauf() {
   return `<div><h1>Verlauf</h1></div>
-  <div class="seg" role="group" aria-label="Ansicht"><button data-a="vtab" data-k="auswertung" aria-pressed="${ui.vtab === 'auswertung'}">Auswertung</button><button data-a="vtab" data-k="trainings" aria-pressed="${ui.vtab === 'trainings'}">Trainings</button></div>
-  ${ui.vtab === 'auswertung' ? viewAuswertung() : viewTrainings()}`;
+  <div class="seg" role="group" aria-label="Ansicht"><button data-a="vtab" data-k="woche" aria-pressed="${ui.vtab === 'woche'}">Woche</button><button data-a="vtab" data-k="auswertung" aria-pressed="${ui.vtab === 'auswertung'}">Auswertung</button><button data-a="vtab" data-k="trainings" aria-pressed="${ui.vtab === 'trainings'}">Trainings</button></div>
+  ${ui.vtab === 'woche' ? viewWochenblick() : ui.vtab === 'auswertung' ? viewAuswertung() : viewTrainings()}`;
 }
 
 function sw(key, label, hint) { return `<button class="switch" role="switch" aria-checked="${S.settings[key]}" data-a="toggle" data-k="${key}"><span><span style="font-weight:600">${label}</span><br><span class="muted small">${hint}</span></span><span class="k"></span></button>`; }
@@ -2806,6 +2875,11 @@ const A = {
     S.active = null; S.rest = null; save(); try { lock && lock.release(); } catch (e) {}
     go('heute'); toast(msg || (a.asPlan ? 'Training abgeschlossen, Plan gespeichert' : 'Training abgeschlossen'));
   },
+  vwNav: d => { const now = monOf(keyOf(new Date())), k = addDaysKey(ui.vwMon || now, +d.d); ui.vwMon = k >= now ? null : k; render(); },
+  vwWeek: d => { ui.vwMon = d.k; render(); },
+  vwBy: d => { ui.vwBy = d.k; render(); },
+  // To the training itself, in its month unfolded.
+  vwOpen: d => { const w = S.workouts.find(x => x.id === d.id); if (!w) return; const t = new Date(w.start); S.settings.folds[`tm-${t.getFullYear()}-${pad(t.getMonth() + 1)}`] = true; ui.expanded = w.id; ui.vtab = 'trainings'; save(); render(); const el = $(`[data-a="expand"][data-id="${w.id}"]`); if (el) el.scrollIntoView({ block: 'center' }); },
   vtab: d => { ui.vtab = d.k; render(); },
   trainingsTab: () => { ui.vtab = 'trainings'; go('verlauf'); },
   cxMove: d => { const [id, dir] = d.id.split('~'), l = cxOrder(), i = l.indexOf(id), j = i + +dir; closeRow(); if (i >= 0 && j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; S.settings.chart.ex = l; save(); render(); },
