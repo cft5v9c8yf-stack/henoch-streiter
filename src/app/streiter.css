@@ -35,7 +35,8 @@
   --glass-shine: rgba(255, 255, 255, 0.18); --glass-edge: rgba(255, 255, 255, 0.25); --glass-shadow: rgba(0, 0, 0, 0.5);
   --lens-top: rgba(255, 255, 255, 0.18); --lens-bottom: rgba(255, 255, 255, 0.06); --lens-edge: rgba(255, 255, 255, 0.3);
   color-scheme: dark; }
-* { box-sizing: border-box; }
+/* Two quick taps, as on a plus, are two taps: the iPhone must not take them for „zoom in“. Two fingers still enlarge. */
+* { box-sizing: border-box; touch-action: manipulation; }
 html { height: 100%; }
 body { margin: 0; min-height: calc(100% + env(safe-area-inset-top, 0px) + 1px); background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--serif); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -377,6 +378,20 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .ivr .pc { grid-column: 2 / -1; margin-top: -4px; }
 .ivr .pc:empty { display: none; }
 .ivh > span { text-align: center; }
+/* The plan, set by set: entered in one row per set, shown as a small table. */
+.pset { display: grid; gap: 8px; }
+.pset .ivr > span { text-align: center; }
+.pset .field { box-sizing: border-box; width: 100%; height: 44px; }
+.pset select.field { -webkit-appearance: none; appearance: none; font-variant-numeric: tabular-nums; }
+.pset.two .ivr { grid-template-columns: 20px repeat(2, minmax(0, 1fr)); }
+.pedit > .link { justify-self: start; }
+.crowt { font: 15px/1.35 var(--sans); padding: 8px 0 10px; border-bottom: 1px solid var(--rule); }
+.crowt:last-child { border-bottom: 0; padding-bottom: 0; }
+.crowt table { width: 100%; margin-top: 6px; border-collapse: collapse; table-layout: fixed; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.crowt th { font-weight: 400; font-size: 12px; }
+.crowt th, .crowt td { padding: 3px 0; text-align: right; }
+.crowt :is(th, td):first-child { text-align: left; width: 16%; }
+.crowt td:nth-child(2) { color: var(--ink); }
 .runfig { display: grid; gap: 2px; text-align: right; }
 /* Verlauf: sets by muscle group, only counted (no goal, no verdict). */
 /* Verlauf, Woche: the week at a glance. Four figures, the days and the last weeks as columns. */

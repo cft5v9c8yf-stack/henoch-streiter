@@ -39,7 +39,8 @@
   --glass-shine: rgba(255, 255, 255, 0.18); --glass-edge: rgba(255, 255, 255, 0.25); --glass-shadow: rgba(0, 0, 0, 0.5);
   --lens-top: rgba(255, 255, 255, 0.18); --lens-bottom: rgba(255, 255, 255, 0.06); --lens-edge: rgba(255, 255, 255, 0.3);
   color-scheme: dark; }
-* { box-sizing: border-box; }
+/* Two quick taps, as on a plus, are two taps: the iPhone must not take them for „zoom in“. Two fingers still enlarge. */
+* { box-sizing: border-box; touch-action: manipulation; }
 html { height: 100%; }
 body { margin: 0; min-height: calc(100% + env(safe-area-inset-top, 0px) + 1px); background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--serif); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -381,6 +382,20 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .ivr .pc { grid-column: 2 / -1; margin-top: -4px; }
 .ivr .pc:empty { display: none; }
 .ivh > span { text-align: center; }
+/* The plan, set by set: entered in one row per set, shown as a small table. */
+.pset { display: grid; gap: 8px; }
+.pset .ivr > span { text-align: center; }
+.pset .field { box-sizing: border-box; width: 100%; height: 44px; }
+.pset select.field { -webkit-appearance: none; appearance: none; font-variant-numeric: tabular-nums; }
+.pset.two .ivr { grid-template-columns: 20px repeat(2, minmax(0, 1fr)); }
+.pedit > .link { justify-self: start; }
+.crowt { font: 15px/1.35 var(--sans); padding: 8px 0 10px; border-bottom: 1px solid var(--rule); }
+.crowt:last-child { border-bottom: 0; padding-bottom: 0; }
+.crowt table { width: 100%; margin-top: 6px; border-collapse: collapse; table-layout: fixed; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.crowt th { font-weight: 400; font-size: 12px; }
+.crowt th, .crowt td { padding: 3px 0; text-align: right; }
+.crowt :is(th, td):first-child { text-align: left; width: 16%; }
+.crowt td:nth-child(2) { color: var(--ink); }
 .runfig { display: grid; gap: 2px; text-align: right; }
 /* Verlauf: sets by muscle group, only counted (no goal, no verdict). */
 /* Verlauf, Woche: the week at a glance. Four figures, the days and the last weeks as columns. */
@@ -967,7 +982,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.76';
+const VERSION = 'Vorschau 0.78';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1005,7 +1020,7 @@ const setsOf = x => Array.isArray(x.sets) ? x.sets.length : x.sets;
 const groupName = n => n === 2 ? 'Supersatz' : 'Zirkel';
 // Geschätzte Dauer: je Satz 45 Sekunden (in Gruppen 15 Sekunden mehr zum Wechseln), Pause nach jeder Runde, je Übung eine Minute zum Umbauen.
 // A run inside a strength plan counts with its own minutes, and no rest follows it.
-const est = items => { let t = 0; const run = i => exi(items[i].ex).type === 'min'; groupsOf(items).forEach(g => { const rounds = Math.max(...g.map(i => setsOf(items[i]))), rest = g.every(run) ? 0 : Math.max(...g.map(i => items[i].rest || S.settings.rest)); for (let r = 0; r < rounds; r++) { g.forEach(i => { if (setsOf(items[i]) > r) t += run(i) ? (items[i].reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); }); t += rest; } }); return Math.max(1, Math.round(t / 60) + items.length); };
+const est = items => { let t = 0; const run = i => exi(items[i].ex).type === 'min'; groupsOf(items).forEach(g => { const rounds = Math.max(...g.map(i => setsOf(items[i]))), rest = r => g.every(run) ? 0 : Math.max(...g.map(i => restAt(items[i], r))); for (let r = 0; r < rounds; r++) { g.forEach(i => { if (setsOf(items[i]) > r) t += run(i) ? (items[i].reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); }); t += rest(r); } }); return Math.max(1, Math.round(t / 60) + items.length); };
 const planMinutes = p => est(p.items);
 // Kürzt einen Plan auf die verfügbare Zeit: erst die Pausen, dann Sätze der Nebenübungen, dann Übungen von hinten.
 // Was ist dran? Der erste geplante Termin nach dem letzten Training. Fällt ein Tag aus, rückt er nach: nach Fortschritt, nicht nach Datum.
@@ -1223,7 +1238,7 @@ function fold(id, title, sum, body, cls, openFirst) {
 }
 function remaining() {
   let secs = 0, done = 0; const ord = order(), total = ord.length;
-  ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e), e = S.active.exercises[o.e]; secs += exi(e.ex).type === 'min' ? (+x.reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g); });
+  ord.forEach((o, i) => { const x = S.active.exercises[o.e].sets[o.s]; if (x.done || x.skipped) { done++; return; } const g = groupOfA(o.e), e = S.active.exercises[o.e]; secs += exi(e.ex).type === 'min' ? (+x.reps || 0) * 60 : 45 + (g.length > 1 ? 15 : 0); if (!sameRound(o, ord[i + 1]) && ord[i + 1]) secs += groupRest(g, o.s); });
   return { min: Math.max(1, Math.round(secs / 60)), frac: total ? done / total : 0 };
 }
 // At the top of every training screen: interrupt (back to the app, the clock stands still) and break off.
@@ -1252,13 +1267,13 @@ const wInfo = w => w.sets.length ? `${wMin(w)} Min. · ${wWhat(w)}` : 'ohne Anga
 const wWhat = w => { const km = w.sets.reduce((t, x) => t + (exi(x.ex).type === 'min' ? num(x.kg) : 0), 0); return km && w.sets.every(x => exi(x.ex).type === 'min') ? fmt(km) + ' km' : pl(w.sets.length, 'Satz', 'Sätze'); };
 const joinDe = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
 // Die letzten Trainings mit dieser Übung, das neueste zuerst.
-function historyOf(ex, n) { const out = []; for (let i = S.workouts.length - 1; i >= 0 && out.length < n; i--) { const w = S.workouts[i], s = w.sets.filter(x => x.ex === ex); if (s.length) out.push({ start: w.start, sets: s }); } return out; }
+function historyOf(ex, n, ok) { const out = []; for (let i = S.workouts.length - 1; i >= 0 && out.length < n; i--) { const w = S.workouts[i], s = w.sets.filter(x => x.ex === ex); if (s.length && (!ok || ok(s))) out.push({ start: w.start, sets: s }); } return out; }
 const roundTo = (v, st) => Math.max(0, Math.round(v / st) * st);
 // Schablone für Trainingspartner: Pläne mit Übungen, Sätzen, Wiederholungen, Pausen und Tagen, ohne Gewichte.
 function templateText(plans) {
   const used = new Set(plans.flatMap(p => p.items.map(i => i.ex)));
   const ex = S.custom.filter(c => used.has(c.id)).map(c => ({ id: c.id, n: c.name, g: c.group, a: c.gear, t: c.type }));
-  const data = { v: 2, plans: plans.map(p => ({ n: p.name, d: p.days, i: p.items.map(i => ({ e: i.ex, s: i.sets, r: i.reps, ...(i.repsBy ? { b: i.repsBy } : {}), p: i.rest, l: i.link ? 1 : 0 })) })), ex };
+  const data = { v: 2, plans: plans.map(p => ({ n: p.name, d: p.days, i: p.items.map(i => ({ e: i.ex, s: i.sets, r: i.reps, ...(i.repsBy ? { b: i.repsBy } : {}), ...(i.restBy ? { q: i.restBy } : {}), p: i.rest, l: i.link ? 1 : 0 })) })), ex };
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   const unit = e => e.type === 'zeit' ? ' s' : e.type === 'min' ? ' Min.' : '';
   const lines = plans.map(p => `${p.name}${p.days.length ? ' (' + p.days.map(d => DAYS[d]).join(', ') + ')' : ''}\n${p.items.map((i, n) => `${n + 1}. ${exi(i.ex).name}: ${i.repsBy ? i.repsBy.join(' · ') : `${i.sets} × ${i.reps}`}${unit(exi(i.ex))}${i.link ? ', mit der nächsten verbunden' : ''}`).join('\n')}`).join('\n\n');
@@ -1283,8 +1298,8 @@ function importTemplate(data, keepDays) {
   const known = id => BUILTIN[id] || S.custom.some(c => c.id === id && !c.hidden);
   (data.plans || []).forEach((p, k) => {
     const items = (p.i || []).map(i => {
-      const sets = Math.min(10, Math.max(1, Math.round(+i.s) || 3)), b = Array.isArray(i.b) && i.b.length === sets ? i.b.map(v => Math.max(1, Math.round(+v) || 1)) : null;
-      return { ex: idMap[i.e] || i.e, sets, reps: b ? b[0] : Math.max(1, Math.round(+i.r) || 8), ...(b && !sameReps(b) ? { repsBy: b } : {}), kg: 0, rest: Math.min(600, Math.max(15, +i.p || S.settings.rest)), link: !!i.l };
+      const sets = Math.min(10, Math.max(1, Math.round(+i.s) || 3)), b = Array.isArray(i.b) && i.b.length === sets ? i.b.map(v => Math.max(1, Math.round(+v) || 1)) : null, q = Array.isArray(i.q) && i.q.length === sets ? i.q.map(v => Math.min(600, Math.max(15, +v || S.settings.rest))) : null;
+      return { ex: idMap[i.e] || i.e, sets, reps: b ? b[0] : Math.max(1, Math.round(+i.r) || 8), ...(b && !sameReps(b) ? { repsBy: b } : {}), ...(q && !sameReps(q) ? { restBy: q } : {}), kg: 0, rest: Math.min(600, Math.max(15, +i.p || S.settings.rest)), link: !!i.l };
     }).filter(i => known(i.ex) || (skipped++, false));
     if (!items.length) return;
     items[items.length - 1].link = false;
@@ -1299,38 +1314,72 @@ function importTemplate(data, keepDays) {
   syncWeeks(before);
   return { added, created, skipped, freed };
 }
-function lastSets(ex) {
-  for (let i = S.workouts.length - 1; i >= 0; i--) { const s = S.workouts[i].sets.filter(x => x.ex === ex); if (s.length) return s; }
+function lastSets(ex, ok) {
+  for (let i = S.workouts.length - 1; i >= 0; i--) { const s = S.workouts[i].sets.filter(x => x.ex === ex); if (s.length && (!ok || ok(s))) return s; }
   return [];
 }
 // A plan may name the repetitions set by set (8, 10, 12); otherwise every set has the same target.
 const repsAt = (it, i) => it.repsBy && it.repsBy[i] != null ? it.repsBy[i] : it.reps;
-const repsText = (it, ex) => (it.repsBy ? it.repsBy.join(' · ') : `${it.sets} × ${it.reps}`) + (ex.type === 'zeit' ? ' s' : '');
+const repsText = (it, ex) => kgPlanned(it) ? `${pl(it.sets, 'Satz', 'Sätze')} · ${kgSpan(it)}` : (it.repsBy && !sameReps(it.repsBy) ? it.repsBy.join(' · ') : `${it.sets} × ${it.repsBy ? it.repsBy[0] : it.reps}`) + (ex.type === 'zeit' ? ' s' : '');
 const sameReps = l => l.every(v => v === l[0]);
+// Beyond the repetitions a plan may name weight and rest set by set, too (20 kg × 10, 1 min; 40 kg × 8, 1:30; …).
+// Without its own weight (null) a set takes last time's; without its own rest it takes that of the exercise.
+const restAt = (it, i) => (it.restBy && (it.restBy[i] || it.restBy[it.restBy.length - 1])) || it.rest || S.settings.rest;
+const kgPlanned = it => !!(it && it.kgBy && it.kgBy.some(v => v != null));
+const kgSpan = it => { const l = it.kgBy.filter(v => v != null), a = Math.min(...l), b = Math.max(...l); return `${a === b ? '' : fmt(a) + '–\u2060'}${fmt(b)}\u00a0kg`; };
+// In the editor all three lists are there, one entry per set; saved, only what really differs from set to set.
+function openSets(it) {
+  const l = f => Array.from({ length: it.sets }, (_, i) => f(i));
+  [it.repsBy, it.kgBy, it.restBy] = [l(i => repsAt(it, i)), l(i => it.kgBy && it.kgBy[i] != null ? it.kgBy[i] : null), l(i => restAt(it, i))];
+}
+function tidySets(it) {
+  delete it.was;
+  if (it.repsBy) { it.reps = it.repsBy[0]; if (sameReps(it.repsBy)) delete it.repsBy; }
+  if (it.restBy) { it.rest = it.restBy[0]; if (sameReps(it.restBy)) delete it.restBy; }
+  if (it.kgBy && !kgPlanned(it)) delete it.kgBy;
+}
+function resizeSets(it, n) {
+  ['repsBy', 'kgBy', 'restBy'].forEach(k => { const l = it[k]; if (l) it[k] = Array.from({ length: n }, (_, i) => l[Math.min(i, l.length - 1)]); });
+  it.sets = n;
+}
+// The last sets to go by. Sets with planned weights (up to a heavy single) say little about 3 × 8 and the other way round:
+// each looks for its own kind first. If there are only planned ones, the heaviest with enough repetitions counts.
+const planned = l => l.some(x => x.by), even = l => !planned(l);
+function lastFor(exId, it) {
+  const all = lastSets(exId); if (kgPlanned(it)) { const l = lastSets(exId, planned); return l.length ? l : all; }
+  const l = lastSets(exId, even); if (l.length || !all.length) return l;
+  const fit = all.filter(x => x.reps >= it.reps), k = fit.length ? Math.max(...fit.map(x => x.kg)) : Math.min(...all.map(x => x.kg));
+  return [all.find(x => x.kg === k)];
+}
 function newExercise(exId, plan) {
-  const ex = exi(exId), prev = lastSets(exId);
+  const ex = exi(exId), fixed = kgPlanned(plan);
   const it = plan || { sets: 3, reps: ex.type === 'zeit' ? 30 : ex.type === 'min' ? 20 : 8, kg: 0 };
-  let up = plan && ex.type === 'gew' && prev.length >= it.sets && prev.every((x, i) => x.reps >= repsAt(it, Math.min(i, it.sets - 1)) && x.kg > 0) ? kgStep(ex) : 0;
+  const prev = lastFor(exId, it);
+  // A weight named in the plan stands as it is: nothing is added to it and, but for a long break, nothing taken off.
+  let up = plan && !fixed && ex.type === 'gew' && prev.length >= it.sets && prev.every((x, i) => x.reps >= repsAt(it, Math.min(i, it.sets - 1)) && x.kg > 0) ? kgStep(ex) : 0;
   const base = prev.length ? Math.max(...prev.map(x => x.kg)) : it.kg;
   const lastMin = prev.length ? Math.min(...prev.map(x => x.reps)) : 0;
-  let upR = plan && (ex.type === 'koerper' || ex.type === 'zeit') && prev.length >= it.sets && prev.every((x, i) => x.reps >= repsAt(it, Math.min(i, it.sets - 1))) ? amountStep(ex) : 0;
+  let upR = plan && !fixed && (ex.type === 'koerper' || ex.type === 'zeit') && prev.length >= it.sets && prev.every((x, i) => x.reps >= repsAt(it, Math.min(i, it.sets - 1))) ? amountStep(ex) : 0;
   // Nach zwei Wochen Pause oder zweimal unter dem Ziel: zehn Prozent leichter vorschlagen, statt Frust aufzubauen.
-  const hist = historyOf(exId, 2), longBreak = hist.length && Date.now() - hist[0].start > 14 * 864e5;
-  const missed = plan && hist.length === 2 && hist.every(h => h.sets.some((x, i) => x.reps < repsAt(it, Math.min(i, it.sets - 1))));
+  const hist = historyOf(exId, 2, even), any = historyOf(exId, 1), longBreak = any.length && Date.now() - any[0].start > 14 * 864e5;
+  const missed = plan && !fixed && hist.length === 2 && hist.every(h => h.sets.some((x, i) => x.reps < repsAt(it, Math.min(i, it.sets - 1))));
   const down = ex.type === 'gew' && base > 0 && (longBreak ? 'pause' : missed ? 'miss' : '');
   // The reserve named last time (if asked for): with none left the same again, with four or more on every set two steps of weight.
   const left = S.settings.reserve ? prev.filter(x => x.rir != null).map(x => x.rir) : [], low = left.length ? Math.min(...left) : null;
   const same = low === 0 && !!(up || upR), easy = low >= 4 && up > 0;
   if (same) { up = 0; upR = 0; } else if (easy) up *= 2;
   if (down || longBreak) { up = 0; upR = 0; }
-  const downKg = down ? roundTo(base * 0.9, kgStep(ex)) : 0;
+  // With sets of different weight each goes up or down from its own; the bare bar stays what it is.
+  const each = fixed || (it.repsBy && !sameReps(prev.map(x => x.kg))), bar = ex.gear === 'Langhantel' ? 20 : 0;
+  const lighter = kg => Math.max(Math.min(kg, bar), roundTo(kg * 0.9, kgStep(ex)));
   const sets = [];
   for (let i = 0; i < Math.max(it.sets, 1); i++) {
     const p = prev[i] || prev[prev.length - 1];
-    const t = repsAt(it, i);
-    sets.push({ kg: down ? downKg : up ? base + up : p ? p.kg : it.kg, reps: upR ? (it.repsBy && p ? p.reps : lastMin) + upR : plan ? t : p ? p.reps : it.reps, target: plan ? t : null, up, upR, down, ...(same && !down && !longBreak ? { same } : {}), ...(easy && up ? { easy } : {}), prev: p ? valText(ex, p) : '', done: false, skipped: false });
+    const t = repsAt(it, i), aim = fixed && it.kgBy[i] != null ? it.kgBy[i] : null, own = aim != null ? aim : p ? p.kg : it.kg;
+    const kg = down ? lighter(each ? own : base) : up ? (each ? own : base) + up : own;
+    sets.push({ kg, ...(aim != null ? { aim: kg } : {}), reps: upR ? (it.repsBy && p ? p.reps : lastMin) + upR : plan ? t : p ? p.reps : it.reps, target: plan ? t : null, up, upR, down, ...(same && !down && !longBreak ? { same } : {}), ...(easy && up ? { easy } : {}), prev: p ? valText(ex, p) : '', done: false, skipped: false });
   }
-  return { ex: exId, rest: it.rest || (plan ? S.settings.rest : restFor(ex)), link: !!(plan && plan.link), sets };
+  return { ex: exId, rest: it.rest || (plan ? S.settings.rest : restFor(ex)), ...(it.restBy ? { restBy: it.restBy.slice() } : {}), ...(fixed ? { by: 1 } : {}), link: !!(plan && plan.link), sets };
 }
 function cur() {
   const a = S.active; if (!a) return null;
@@ -1347,7 +1396,7 @@ function order() {
   return out;
 }
 const groupOfA = e => groupsOf(S.active.exercises).find(g => g.includes(e)) || [e];
-const groupRest = g => Math.max(...g.map(e => S.active.exercises[e].rest || S.settings.rest));
+const groupRest = (g, r) => Math.max(...g.map(e => restAt(S.active.exercises[e], r)));
 // Folgt der nächste Satz in derselben Runde derselben Gruppe? Dann ohne Pause weiter.
 function sameRound(c, n) { const g = groupOfA(c.e); return !!n && g.length > 1 && g.includes(n.e) && n.s === c.s && g.indexOf(n.e) > g.indexOf(c.e); }
 // Wochensprüche und Sprüche der Festtage, aus Henochs Kirchenjahr berechnet (Luther 1912), Juni 2026 bis Dezember 2028.
@@ -1624,16 +1673,16 @@ const addWorkout = w => { S.workouts = S.workouts.concat(w).sort((a, b) => a.sta
 function doneForm(p, date) {
   const last = S.workouts.filter(w => w.planId === p.id && w.sets.length).pop();
   return { planId: p.id, date, min: String(last ? wMin(last) : planMinutes(p)), rows: p.items.map(it => {
-    const ex = exi(it.ex), n = setsOf(it), prev = ex.type === 'min' ? [] : lastSets(it.ex), reps = Array.from({ length: n }, (_, i) => repsAt(it, i)), kg = reps.map((_, i) => prev.length ? num((prev[i] || prev[prev.length - 1]).kg) : ex.type === 'min' ? 0 : num(it.kg));
-    return { ex: it.ex, base: { reps, kg }, sets: String(n), reps: sameReps(reps) ? String(reps[0]) : '', kg: sameReps(kg) ? (kg[0] ? fmt(kg[0]).replace(/\./g, '') : '') : '' }; }) };
+    const ex = exi(it.ex), n = setsOf(it), prev = ex.type === 'min' ? [] : lastFor(it.ex, it), by = kgPlanned(it), reps = Array.from({ length: n }, (_, i) => repsAt(it, i)), kg = reps.map((_, i) => by && it.kgBy[i] != null ? it.kgBy[i] : prev.length ? num((prev[i] || prev[prev.length - 1]).kg) : ex.type === 'min' ? 0 : num(it.kg));
+    return { ex: it.ex, by, base: { reps, kg }, sets: String(n), reps: sameReps(reps) ? String(reps[0]) : '', kg: sameReps(kg) ? (kg[0] ? fmt(kg[0]).replace(/\./g, '') : '') : '' }; }) };
 }
 function doneSheet() {
-  const d = ui.done, p0 = d.rows.some(r => exi(r.ex).type !== 'min' && lastSets(r.ex).length), f = (i, k, label, ph, mode) => `<label for="dn-${k}-${i}"><span>${label}</span><input class="field" id="dn-${k}-${i}" data-in="done" data-i="${i}" data-k="${k}" inputmode="${mode}" value="${esc(d.rows[i][k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+  const d = ui.done, p0 = d.rows.some(r => !r.by && exi(r.ex).type !== 'min' && lastSets(r.ex).length), p1 = d.rows.some(r => r.by), f = (i, k, label, ph, mode) => `<label for="dn-${k}-${i}"><span>${label}</span><input class="field" id="dn-${k}-${i}" data-in="done" data-i="${i}" data-k="${k}" inputmode="${mode}" value="${esc(d.rows[i][k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
   return `<div class="sheet"><div role="dialog" aria-label="Als erledigt eintragen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>${esc(planById(d.planId).name)}</h2><button class="link" data-a="doneCancel">Abbrechen</button></div></div>
   <div class="scroll" id="runscroll"><div class="form">
-    <p class="note">Sätze wie im Plan, Gewichte ${p0 ? 'vom letzten Mal' : 'aus dem Plan'}. Ändere, was anders war; 0 Sätze heißt ausgelassen.</p>
+    <p class="note">Sätze wie im Plan, Gewichte ${p0 ? (p1 ? 'aus dem Plan oder vom letzten Mal' : 'vom letzten Mal') : 'aus dem Plan'}. Ändere, was anders war; 0 Sätze heißt ausgelassen.</p>
     <div class="rf2"><label for="dn-date"><span>Tag</span><input class="field" type="date" id="dn-date" data-in="done" data-k="date" value="${d.date}" max="${keyOf(new Date())}"></label><label for="dn-min"><span>Dauer <em>Min., geschätzt</em></span><input class="field" id="dn-min" data-in="done" data-k="min" inputmode="numeric" value="${esc(d.min)}" autocomplete="off"></label></div>
-    ${d.rows.map((r, i) => { const ex = exi(r.ex); return `<div class="card" style="gap:8px"><div class="sans" style="font-weight:600">${esc(ex.name)}</div><div class="rf3">${f(i, 'sets', 'Sätze', '0', 'numeric')}${f(i, 'reps', amountLabel(ex), r.base.reps.join('·'), 'numeric')}${showKg(ex) ? f(i, 'kg', kgLabel(ex), sameReps(r.base.kg) ? '0' : r.base.kg.map(fmt).join('·'), 'decimal') : ''}</div></div>`; }).join('')}
+    ${d.rows.map((r, i) => { const ex = exi(r.ex); return `<div class="card" style="gap:8px"><div class="sans" style="font-weight:600">${esc(ex.name)}</div>${r.by ? `<p class="sans muted small">${setsText(ex, r.base.kg.map((kg, k) => ({ kg, reps: r.base.reps[k] })))}</p>` : ''}<div class="rf3">${f(i, 'sets', 'Sätze', '0', 'numeric')}${f(i, 'reps', amountLabel(ex), r.by ? 'wie Plan' : r.base.reps.join('·'), 'numeric')}${showKg(ex) ? f(i, 'kg', kgLabel(ex), sameReps(r.base.kg) ? '0' : r.by ? 'wie Plan' : r.base.kg.map(fmt).join('·'), 'decimal') : ''}</div></div>`; }).join('')}
     <p class="err" id="runerr" role="alert"></p>
     <button class="btn" data-a="doneSave">Training speichern</button></div></div></div></div>`;
 }
@@ -1643,7 +1692,7 @@ function saveDone() {
   if (!(min > 0 && min <= 600)) return err('Trag die Dauer in Minuten ein.');
   // An empty field keeps what stands in it in grey: the plan's repetitions set by set, the last weights.
   const sets = d.rows.flatMap(r => Array.from({ length: Math.min(20, Math.max(0, Math.round(num(r.sets)))) }, (_, i) => { const at = l => l[Math.min(i, l.length - 1)];
-    return { ex: r.ex, kg: r.kg === '' ? (sameReps(r.base.kg) ? 0 : at(r.base.kg)) : Math.max(0, num(r.kg)), reps: r.reps === '' ? at(r.base.reps) : Math.round(num(r.reps)) }; })).filter(x => x.reps > 0);
+    return { ex: r.ex, kg: r.kg === '' ? (sameReps(r.base.kg) ? 0 : at(r.base.kg)) : Math.max(0, num(r.kg)), reps: r.reps === '' ? at(r.base.reps) : Math.round(num(r.reps)), ...(r.by ? { by: 1 } : {}) }; })).filter(x => x.reps > 0);
   if (!sets.length) return err('Es ist kein Satz eingetragen.');
   const start = startOn(d.date, min * 60);
   addWorkout({ id: 'w' + Date.now(), plan: p.name, planId: p.id, start, end: start + min * 60000, sets, note: '' });
@@ -1763,7 +1812,10 @@ function viewPlanListe(seg = '') {
 function viewPlan(id) {
   const p = planById(id); if (!p) return viewPlaene();
   const gl = gLabels(p.items);
-  const rows = p.items.map((i, n) => { const ex = exi(i.ex), prev = lastSets(i.ex);
+  const rows = p.items.map((i, n) => { const ex = exi(i.ex), prev = lastFor(i.ex, i), kg = kgPlanned(i);
+    // Weight or rest set by set: as a small table below the name.
+    const c = kg || i.restBy ? [...(kg ? [[kgLabel(ex), k => i.kgBy[k] == null ? 'wie zuletzt' : fmt(i.kgBy[k])]] : []), [amountLabel(ex), k => repsAt(i, k)], ['Pause danach', k => endsPlan(p.items, n, k) ? '–' : clock(restAt(i, k) * 1000)]] : null;
+    if (c) return `<div class="crowt ${gl[n] ? 'grp' : ''}">${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}<table><thead><tr><th scope="col">Satz</th>${c.map(x => `<th scope="col">${x[0]}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: i.sets }, (_, k) => `<tr><td>${k + 1}</td>${c.map(x => `<td>${x[1](k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     return `<div class="crow ${gl[n] ? 'grp' : ''}"><span>${gl[n].trim() ? `<span class="tagg">${gl[n]}</span><br>` : ''}${esc(ex.name)}<br><span class="muted small">${prev.length ? 'zuletzt ' + valText(ex, prev[0]) : 'noch nicht trainiert'}</span></span><span>${repsText(i, ex)}<br><span class="small">Pause ${clock((i.rest || S.settings.rest) * 1000)}</span></span></div>`; }).join('');
   return `<div class="topline"><button class="link" data-a="go" data-r="plaene">‹ Pläne</button><span class="iconrow">${p.archivedAt ? '' : ibtn('pin', p.pinnedAt ? 'Lösen' : 'Anheften', 'planPin', p.id, !!p.pinnedAt)}${p.archivedAt ? ibtn('unarchive', 'Zurückholen', 'planRestore', p.id) : ibtn('archive', 'Archivieren', 'planArchive', p.id)}${ibtn('trash', 'Löschen', 'ask', p.id, null, 'delplan' + p.id)}</span></div>
   ${ui.ask === 'delplan' + p.id ? `<div class="confirm"><span>Plan löschen? Frühere Trainings bleiben im Verlauf.</span><button class="btn small ghost" data-a="planDel" data-id="${p.id}">Löschen</button><button class="btn small ghost" data-a="ask" data-k="">Abbrechen</button></div>` : ''}
@@ -1776,6 +1828,19 @@ function viewPlan(id) {
   ${rows ? `<div class="card"><div class="eyebrow">Übungen</div><div>${rows}</div></div>` : ''}`;
 }
 
+// After the very last set of a plan no rest follows.
+const endsPlan = (items, i, k) => groupsOf(items).pop().includes(i) && k === items[i].sets - 1;
+const RESTS = [30, 45, 60, 90, 120, 150, 180, 240, 300];
+const restOpts = v => [...new Set([...RESTS, v])].sort((a, b) => a - b).map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>${clock(x * 1000)}</option>`).join('');
+const peSum = (it, ex) => `${repsText(it, ex)}${it.restBy && !sameReps(it.restBy) ? '' : ` · ${clock(restAt(it, 0) * 1000)}`}`;
+// Set by set, as one writes it on paper: weight, repetitions, the rest after it. Without a weight the one of last time stands in grey.
+function setTable(it, i, ex, items) {
+  const kg = showKg(ex), prev = kg ? lastFor(it.ex, it) : [], cell = (k, f, mode, v, ph, label) => `<input class="field" id="ps-${i}-${k}-${f}" data-in="pset" data-i="${i}" data-s="${k}" data-f="${f}" inputmode="${mode}" value="${v == null ? '' : fmt(v).replace(/\./g, '')}" placeholder="${ph}" aria-label="${k + 1}. Satz, ${label}" autocomplete="off">`;
+  const rows = it.repsBy.map((v, k) => { const p = prev[k] || prev[prev.length - 1];
+    return `<div class="ivr"><b>${k + 1}</b>${kg ? cell(k, 'kg', 'decimal', it.kgBy[k], p && p.kg ? fmt(p.kg) : '–', kgLabel(ex)) : ''}${cell(k, 'reps', 'numeric', v, '–', amountLabel(ex))}${endsPlan(items, i, k) ? '<span>–</span>' : `<select class="field" id="ps-${i}-${k}-rest" data-in="pset" data-i="${i}" data-s="${k}" data-f="rest" aria-label="Pause nach dem ${k + 1}. Satz">${restOpts(it.restBy[k])}</select>`}</div>`; }).join('');
+  return `<div class="pset${kg ? '' : ' two'}"><div class="ivr ivh"><span></span>${kg ? `<span>${kgLabel(ex)}</span>` : ''}<span>${amountLabel(ex)}</span><span>Pause danach</span></div>${rows}</div>${kg ? '<p class="note">Ein Gewicht, das hier steht, gilt fest. Ohne Gewicht gilt das vom letzten Mal.</p>' : ''}`;
+}
+
 function viewPlanEdit() {
   const d = ui.draft; if (!d) return viewPlaene();
   const days = [1, 2, 3, 4, 5, 6, 0].map(n => `<button class="pick" data-a="pday" data-k="${n}" aria-pressed="${d.days.includes(n)}" ${n === 0 && S.settings.sundayRest ? 'disabled' : ''}>${DAYS[n]}</button>`).join('');
@@ -1783,10 +1848,9 @@ function viewPlanEdit() {
   const mini = (i, f, v, label) => `<div class="row"><span>${label}</span><span class="mini"><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="-1" aria-label="${label} weniger">−</button><span>${v}</span><button data-a="pstep" data-i="${i}" data-f="${f}" data-d="1" aria-label="${label} mehr">+</button></span></div>`;
   const gl = gLabels(d.items);
   const items = d.items.map((it, i) => { const ex = exi(it.ex), open = ui.peOpen === i;
-    const head = `<button class="item ${gl[i] ? 'grp' : ''}" data-a="peOpen" data-i="${i}" aria-expanded="${open}"><span>${gl[i].trim() ? `<span class="tagg">${gl[i]}</span><br>` : ''}${i + 1}. ${esc(ex.name)}</span><span class="muted num">${repsText(it, ex)} · ${clock((it.rest || S.settings.rest) * 1000)} ${open ? '▴' : '▾'}</span></button>`;
+    const head = `<button class="item ${gl[i] ? 'grp' : ''}" data-a="peOpen" data-i="${i}" aria-expanded="${open}"><span>${gl[i].trim() ? `<span class="tagg">${gl[i]}</span><br>` : ''}${i + 1}.&nbsp;${esc(ex.name)}</span><span class="muted num" style="text-align:right"><span id="pes-${i}">${peSum(it, ex)}</span>&nbsp;${open ? '▴' : '▾'}</span></button>`;
     // As in Henoch: opened, only the values to set; the rarer things behind the three dots, removing also by swiping.
     const menu = [
-      ex.type === 'min' || it.sets < 2 ? null : { label: it.repsBy ? 'Alle Sätze gleich' : `${amountWord(ex)} je Satz`, a: 'peReps', id: i },
       i < d.items.length - 1 ? { label: it.link ? 'Von der nächsten lösen' : 'Mit der nächsten verbinden (Supersatz)', a: 'peLink', id: i } : null,
       i > 0 ? { label: 'Nach oben', a: 'peUp', id: i } : null,
       i < d.items.length - 1 ? { label: 'Nach unten', a: 'peDown', id: i } : null,
@@ -1794,8 +1858,9 @@ function viewPlanEdit() {
     ].filter(Boolean);
     const row = swipeRow('pe-' + i, head, { left: [{ icon: 'trash', label: 'Entfernen', a: 'peRm', id: i, del: true, aria: `„${esc(ex.name)}“ aus dem Plan entfernen` }], menu });
     if (!open) return `<div class="lrow">${row}</div>`;
-    return `<div class="lrow">${row}<div class="pedit">${mini(i, 'sets', it.sets, 'Sätze')}${it.repsBy ? it.repsBy.map((v, k) => mini(i, 'r' + k, v, `${k + 1}. Satz`)).join('') : mini(i, 'reps', it.reps, amountWord(ex))}
-      <div class="row"><label for="pr-${i}">Pause</label><select id="pr-${i}" data-in="prest" data-i="${i}">${[45, 60, 90, 120, 150, 180, 240].map(x => `<option value="${x}" ${(it.rest || S.settings.rest) === x ? 'selected' : ''}>${clock(x * 1000)}</option>`).join('')}</select></div></div></div>`; }).join('');
+    return `<div class="lrow">${row}<div class="pedit">${mini(i, 'sets', it.sets, 'Sätze')}${it.kgBy ? setTable(it, i, ex, d.items) : `${mini(i, 'reps', it.reps, amountWord(ex))}
+      <div class="row"><label for="pr-${i}">Pause</label><select id="pr-${i}" data-in="prest" data-i="${i}">${restOpts(it.rest || S.settings.rest)}</select></div>`}
+      ${ex.type === 'min' ? '' : `<button class="link" data-a="peSets" data-i="${i}">${it.kgBy ? 'Alle Sätze gleich' : 'Jeden Satz einzeln festlegen'}</button>`}</div></div>`; }).join('');
   // As on the plan itself: pin, archive and delete as a row of icons at the top; they act on the saved plan at once.
   const sp = d.id === 'neu' ? null : planById(d.id);
   const icons = !sp ? '' : `<span class="iconrow">${sp.archivedAt ? '' : ibtn('pin', sp.pinnedAt ? 'Lösen' : 'Anheften', 'planPin', sp.id, !!sp.pinnedAt)}${sp.archivedAt ? ibtn('unarchive', 'Zurückholen', 'planRestore', sp.id) : ibtn('archive', 'Archivieren', 'planArchive', sp.id)}${ibtn('trash', 'Löschen', 'ask', sp.id, null, 'delPlan')}</span>`;
@@ -1847,7 +1912,7 @@ function viewSatz() {
   const a = S.active, c = cur(); const E = a.exercises[c.e], ex = exi(E.ex), s = E.sets[c.s], edit = !!(a.pin && a.pin.edit && s.done);
   if (ex.type === 'min' && !edit && !s.manual) { if (!s.startedAt) { s.startedAt = Date.now(); save(); } s.reps = Math.floor((Date.now() - s.startedAt) / 60000); }
   const dots = E.sets.map((x, i) => `<i class="${i === c.s ? 'c' : x.done ? 'd' : x.skipped ? 'x' : ''}"></i>`).join('');
-  const info = [s.target ? `Ziel: ${s.target} ${amountLabel(ex)}` : '', s.prev ? `zuletzt ${esc(s.prev)}` : 'zum ersten Mal'].filter(Boolean).join(' · ');
+  const info = [s.target ? `Ziel: ${s.aim ? valText(ex, { kg: s.aim, reps: s.target }) : `${s.target} ${amountLabel(ex)}`}` : '', s.prev ? `zuletzt ${esc(s.prev)}` : 'zum ersten Mal'].filter(Boolean).join(' · ');
   return `${topline()}
   <div style="display:grid;gap:4px;margin-top:8px">${edit ? '<div class="eyebrow rub">Satz korrigieren</div>' : grpLine(c, ex)}
   <h1 class="focus-name">${esc(ex.name)}</h1>
@@ -1862,12 +1927,12 @@ function viewSatz() {
   ${!edit && sameRound(c, nextAfter(c)) ? `<p class="hint">Danach ohne Pause: ${esc(exi(a.exercises[nextAfter(c).e].ex).name)}</p>` : ''}
   ${s.up && c.s === 0 && !edit && !s.done ? `<p class="hint">+${fmt(s.up)} kg vorgeschlagen: letztes Mal ${s.easy ? 'war noch viel Reserve' : 'alle Sätze geschafft'}</p>` : ''}
   ${s.same && c.s === 0 && !edit && !s.done ? '<p class="hint">Wie beim letzten Mal: da war keine Reserve mehr</p>' : ''}
-  ${s.down && c.s === 0 && !edit && !s.done ? `<p class="hint">${s.down === 'pause' ? 'Nach der Pause etwas leichter: zehn Prozent weniger als zuletzt' : 'Zweimal unter dem Ziel: etwas leichter, dann wieder aufbauen'}</p>` : ''}
+  ${s.down && c.s === 0 && !edit && !s.done ? `<p class="hint">${s.down === 'pause' ? `Nach der Pause etwas leichter: zehn Prozent weniger als ${s.aim != null ? 'im Plan' : 'zuletzt'}` : 'Zweimal unter dem Ziel: etwas leichter, dann wieder aufbauen'}</p>` : ''}
   ${s.upR && c.s === 0 && !edit && !s.done ? `<p class="hint">+${s.upR} ${amountLabel(ex)} vorgeschlagen: letztes Mal alle Sätze geschafft</p>` : ''}
   ${ex.type === 'min' && !edit && !s.manual ? '<p class="hint">Die Minuten laufen mit. Am Ende nur noch die Strecke eintragen.</p>' : ''}
   ${ex.type === 'min' ? `${runLines(s).length && s.manual ? `<p class="sans small" style="text-align:center">${(s.secs ? [valText(ex, s)] : []).concat(runLines(s)).join('<br>')}</p>` : ''}<button class="btn ghost" data-a="runSet">Zeit, Pace und Puls eintragen</button>` : ''}
   <p class="sans muted" style="text-align:center">${info.charAt(0).toUpperCase() + info.slice(1)}</p>
-  ${(() => { const w = !edit && c.s === 0 && !E.sets.some(x => x.done) ? warmups(E.ex, num(s.kg)) : []; return w.length ? `<div class="warm"><span class="eyebrow">Vorher aufwärmen</span><span class="num">${w.map(x => `${fmt(x.kg)} kg × ${x.r}`).join(' · ')}</span></div>` : ''; })()}
+  ${(() => { const w = !edit && !E.by && c.s === 0 && !E.sets.some(x => x.done) ? warmups(E.ex, num(s.kg)) : []; return w.length ? `<div class="warm"><span class="eyebrow">Vorher aufwärmen</span><span class="num">${w.map(x => `${fmt(x.kg)} kg × ${x.r}`).join(' · ')}</span></div>` : ''; })()}
   ${HOW[E.ex] ? fold('howto', 'So geht’s', '', howList(E.ex)) : ''}`;
 }
 // The clock for exercises on time (Unterarmstütz and the like): a few seconds to get into position, a tone,
@@ -1963,6 +2028,9 @@ function planDiff(a) {
     if (E.ex !== old.ex) out.push({ text: `${name} statt ${exi(old.ex).name}`, on: true, f: E.from, ex: E.ex });
     if (E.sets.length !== old.sets) out.push({ text: `${name}: ${pl(E.sets.length, 'Satz', 'Sätze')} statt ${old.sets}`, on: true, f: E.from, n: E.sets.length });
     else if (done < old.sets) out.push({ text: `${name}: ${done} von ${old.sets} Sätzen gemacht. Auf ${pl(done, 'Satz', 'Sätze')} kürzen`, on: false, f: E.from, n: done });
+    // Weights the plan names and that were different today: heavier ones are proposed, lighter ones only offered.
+    const kg = E.ex !== old.ex || !old.kgBy ? [] : E.sets.map((x, i) => [i, num(x.kg), x]).filter(([i, v, x]) => x.done && x.aim != null && v !== x.aim && old.kgBy[i] != null && v !== old.kgBy[i]);
+    if (kg.length) out.push({ text: `${name}: ${kg.map(([i, v]) => `${i + 1}. Satz ${fmt(v)} statt ${fmt(old.kgBy[i])} kg`).join(', ')}`, on: kg.every(([i, v]) => v > old.kgBy[i]), f: E.from, kg: kg.map(([i, v]) => [i, v]) });
   });
   p.items.forEach((it, k) => { if (!seen.has(k)) out.push({ text: `${exi(it.ex).name} aus dem Plan nehmen`, on: true, f: k, del: true }); });
   return out;
@@ -1972,8 +2040,14 @@ function applyPlanDiff(a, changes) {
   const items = p.items.map(i => ({ ...i })), del = new Set(), after = {};
   changes.forEach(c => {
     if (c.del) del.add(c.f);
-    if (c.ex) items[c.f].ex = c.ex;
-    if (c.n != null) { const it = items[c.f]; it.sets = c.n; if (it.repsBy) { it.repsBy = Array.from({ length: c.n }, (_, i) => repsAt(it, Math.min(i, it.repsBy.length - 1))); if (sameReps(it.repsBy)) { it.reps = it.repsBy[0]; delete it.repsBy; } } }
+    if (c.ex) { items[c.f].ex = c.ex; delete items[c.f].kgBy; }
+    if (c.n != null) {
+      const it = items[c.f], had = it.sets, own = kgPlanned(it), E = a.exercises.find(x => x.from === c.f); resizeSets(it, c.n);
+      // a set added today brings its weight and repetitions where the plan names them
+      if (own) { openSets(it); E.sets.slice(had, c.n).forEach((x, k) => { if (x.done) { it.kgBy[had + k] = num(x.kg); it.repsBy[had + k] = Math.round(num(x.reps)); } }); }
+      tidySets(it);
+    }
+    if (c.kg) { const it = items[c.f]; if (it.kgBy) { it.kgBy = it.kgBy.slice(); c.kg.forEach(([i, v]) => { if (i < it.sets) it.kgBy[i] = v; }); } }
     if (c.add != null) {
       // a new exercise goes in after the planned one it followed in the training
       const E = a.exercises[c.add], d = E.sets.filter(x => x.done), r = d.map(x => Math.round(num(x.reps)));
@@ -1983,7 +2057,7 @@ function applyPlanDiff(a, changes) {
   });
   p.items = [...(after[-1] || []), ...items.flatMap((it, k) => [...(del.has(k) ? [] : [it]), ...(after[k] || [])])];
 }
-function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(s.rir != null ? { rir: s.rir } : {}), ...runExtra(s) }))); }
+function doneSets() { return S.active.exercises.flatMap(E => E.sets.filter(s => s.done).map(s => ({ ex: E.ex, kg: num(s.kg), reps: Math.round(num(s.reps)), ...(E.by ? { by: 1 } : {}), ...(s.rir != null ? { rir: s.rir } : {}), ...runExtra(s) }))); }
 function runExtra(s) { const o = {}; if (s.secs && secsOf(s) === s.secs) o.secs = s.secs; ['hr', 'hrMax', 'iv', 'ivp'].forEach(k => { if (s[k]) o[k] = s[k]; }); return o; }
 // The weight moved: weight × repetitions; exercises on time and runs have no such product.
 const volOf = sets => sets.reduce((t, s) => t + (['gew', 'koerper'].includes(exi(s.ex).type) ? s.kg * s.reps : 0), 0);
@@ -2547,12 +2621,12 @@ function sheet() {
     const sel = ui.tsel || [], chosen = S.plans.filter(p => sel.includes(p.id)), txt = chosen.length ? templateText(chosen) : '';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Pläne teilen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>Pläne teilen</h2><button class="link" data-a="closeSheet">Schließen</button></div><p class="note">Für deinen Trainingspartner: Übungen, Sätze, Wiederholungen, Pausen und Tage, aber keine Gewichte. Er trainiert mit seinen eigenen.</p></div>
     <div class="scroll"><div class="card" style="gap:10px">${S.plans.map(p => `<label class="check"><input type="checkbox" data-in="tsel" data-id="${p.id}" ${sel.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>
-    <textarea id="xfer" readonly style="min-height:190px;font:13px/1.4 var(--sans)" aria-label="Text zum Teilen">${esc(txt)}</textarea>
+    <textarea id="xfer" readonly style="min-height:190px;font:16px/1.4 var(--sans)" aria-label="Text zum Teilen">${esc(txt)}</textarea>
     <div class="row"><button class="btn" data-a="sendX" ${chosen.length ? '' : 'disabled'}>Senden</button><button class="btn ghost" data-a="copyX" ${chosen.length ? '' : 'disabled'}>Kopieren</button></div></div></div></div>`;
   } else if (ui.sheet === 'timport') {
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Schablone einspielen" data-stop="1"><div class="row"><h2>Schablone einspielen</h2><button class="link" data-a="closeSheet">Schließen</button></div>
     <p class="note">Füge den Text ein, den du bekommen hast. Deine Gewichte bleiben deine eigenen.</p>
-    <textarea id="xfer" style="min-height:160px;font:13px/1.4 var(--sans)" aria-label="Text einfügen"></textarea>
+    <textarea id="xfer" style="min-height:160px;font:16px/1.4 var(--sans)" aria-label="Text einfügen"></textarea>
     <label class="check"><input type="checkbox" id="tdays" checked> Wochentage übernehmen</label><p class="note" style="margin-top:-6px">Deine bisherigen Pläne geben diese Tage dann ab und behalten ihre Übungen.</p>
     <p class="err" id="xerr" role="alert"></p><button class="btn" data-a="timportGo">Einspielen</button></div></div>`;
   } else if (['backup', 'restore', 'export'].includes(ui.sheet)) {
@@ -2562,7 +2636,7 @@ function sheet() {
       ? { backup: 'Kopiere den Text und bewahre ihn auf, etwa in einer Notiz oder als Nachricht an dich selbst. In der echten App wird daraus eine Datei wie in Henoch.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge hier.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown. Zum Wiederherstellen dient die Sicherung.' }[k]
       : { backup: 'Speichere die Sicherung als Datei, etwa unter „Dateien“ auf dem iPhone, oder kopiere den Text in eine Notiz.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge auf diesem Gerät.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown-Datei oder zum Kopieren. Zum Wiederherstellen dient die Sicherung.' }[k];
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="${title}" data-stop="1"><div class="row"><h2>${title}</h2><button class="link" data-a="closeSheet">Schließen</button></div>
-    <p class="note">${note}</p><textarea id="xfer" ${ro ? 'readonly' : ''} style="min-height:160px;font:13px/1.4 var(--sans)" aria-label="${title}">${esc(ui.xfer || '')}</textarea>
+    <p class="note">${note}</p><textarea id="xfer" ${ro ? 'readonly' : ''} style="min-height:160px;font:16px/1.4 var(--sans)" aria-label="${title}">${esc(ui.xfer || '')}</textarea>
     <p class="err" id="xerr" role="alert"></p>
     ${ro ? `${EMBED ? '' : '<button class="btn" data-a="saveX">Als Datei speichern</button>'}<button class="btn ${EMBED ? '' : 'ghost'}" data-a="copyX">Text kopieren</button>`
       : `<label class="btn ghost" style="text-align:center">Datei wählen<input type="file" accept="application/json,.json,text/plain" data-in="xfile" hidden></label><button class="btn" data-a="restoreGo">Einspielen</button>`}</div></div>`;
@@ -2634,21 +2708,23 @@ function addPicked(id) {
   if (ui.pickFor === 'plan' && ui.draft) { const ex = exi(id), prev = lastSets(id); ui.draft.items.push({ ex: id, sets: ex.type === 'min' ? 1 : 3, reps: ex.type === 'zeit' ? 30 : ex.type === 'min' ? 20 : prev.length ? prev[0].reps : ex.type === 'koerper' ? 10 : 8, kg: prev.length ? prev[0].kg : 0, rest: restFor(ex) }); }
   else if (S.active) S.active.exercises.push(newExercise(id));
 }
-// The following open sets take a new value, typed or stepped; repetitions only where the plan names the same target (not with 8 · 10 · 12).
+// The following open sets take a new value, typed or stepped; repetitions only where the plan names the same target (not with 8 · 10 · 12),
+// the weight only where the plan names none or the same.
 function carry(E, si, f) {
   if (S.active.pin && S.active.pin.edit) return;
-  const s = E.sets[si]; E.sets.forEach((x, i) => { if (i > si && !x.done && !x.skipped && (f === 'kg' || x.target === s.target)) x[f] = s[f]; });
+  const s = E.sets[si]; E.sets.forEach((x, i) => { if (i > si && !x.done && !x.skipped && (x.aim === s.aim && (f === 'kg' || x.target === s.target))) x[f] = s[f]; });
 }
 function readFocusInputs() {
   ['kg', 'reps'].forEach(f => { const el = $('#f-' + f); if (!el) return; const s = S.active.exercises[+el.dataset.e].sets[+el.dataset.s]; s[f] = f === 'kg' ? num(el.value) : Math.round(num(el.value)); });
 }
+
+const draftSets = () => ui.draft.items.forEach(it => { if (it.repsBy || it.kgBy || it.restBy) openSets(it); });
 
 const A = {
   go: d => go(d.r),
   startPlan: d => { const p = planById(d.id); start(p.name, p.items, p.id); },
   plink: d => { const it = ui.draft.items[+d.i]; it.link = !it.link; render(); },
   // The three dots and the swipe of an exercise in the plan editor (their menu passes the exercise as id).
-  peReps: d => { closeRow(); A.prepsby({ i: d.id }); },
   peLink: d => { closeRow(); A.plink({ i: d.id }); },
   peUp: d => { closeRow(); A.pmove({ i: d.id, d: '-1' }); },
   peDown: d => { closeRow(); A.pmove({ i: d.id, d: '1' }); },
@@ -2686,21 +2762,25 @@ const A = {
   exDel: d => { const c = S.custom.find(x => x.id === d.id); if (c) c.hidden = true; closeRow(); save(); render(); toast('Übung gelöscht'); },
   newPlan: () => { ui.sheet = 'newplan'; sheet(); },
   newEmpty: () => { ui.sheet = null; sheet(); A.newBlank(); },
-  newFrom: d => { const t = JSON.parse(JSON.stringify(DEFAULT_PLANI[d.id])); ui.sheet = null; sheet(); ui.draft = { ...t, id: 'neu', days: [] }; ui.formErr = ''; ui.peOpen = null; go('planedit'); },
+  newFrom: d => { const t = JSON.parse(JSON.stringify(DEFAULT_PLANI[d.id])); ui.sheet = null; sheet(); ui.draft = { ...t, id: 'neu', days: [] }; draftSets(); ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   newBlank: () => { ui.draft = { id: 'neu', name: '', days: [], items: [] }; ui.formErr = ''; ui.peOpen = null; go('planedit'); },
-  editPlan: d => { ui.draft = JSON.parse(JSON.stringify(planById(d.id))); ui.formErr = ''; ui.peOpen = null; go('planedit'); },
+  editPlan: d => { ui.draft = JSON.parse(JSON.stringify(planById(d.id))); draftSets(); ui.formErr = ''; ui.peOpen = null; go('planedit'); },
   pday: d => { const k = +d.k, x = ui.draft.days; ui.draft.days = (x.includes(k) ? x.filter(v => v !== k) : x.concat(k)).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)); render(); },
   pstep: d => {
     const it = ui.draft.items[+d.i], ex = exi(it.ex);
     if (d.f === 'sets') {
-      it.sets = Math.min(10, Math.max(1, it.sets + +d.d));
-      // Set by set: a new set takes the last one's number; with one set left there is nothing to vary.
-      if (it.repsBy) { while (it.repsBy.length < it.sets) it.repsBy.push(it.repsBy[it.repsBy.length - 1]); it.repsBy.length = it.sets; if (it.sets < 2) { it.reps = it.repsBy[0]; delete it.repsBy; } }
-    } else if (d.f[0] === 'r' && it.repsBy) { const k = +d.f.slice(1); it.repsBy[k] = Math.max(1, it.repsBy[k] + +d.d * amountStep(ex)); it.reps = it.repsBy[0]; }
-    else it.reps = Math.max(1, it.reps + +d.d * amountStep(ex));
+      // Set by set: a new set begins as the last one.
+      resizeSets(it, Math.min(10, Math.max(1, it.sets + +d.d)));
+    } else it.reps = Math.max(1, it.reps + +d.d * amountStep(ex));
     render();
   },
-  prepsby: d => { const it = ui.draft.items[+d.i]; if (it.repsBy) { it.reps = it.repsBy[0]; delete it.repsBy; } else it.repsBy = Array.from({ length: it.sets }, () => it.reps); render(); },
+  // Back to „all alike“ and forth again: until saving, what was entered set by set is kept.
+  peSets: d => {
+    const it = ui.draft.items[+d.i];
+    if (it.kgBy) { const { repsBy, kgBy, restBy } = it; it.was = { repsBy, kgBy, restBy }; it.reps = repsBy.find(Boolean) || it.reps; it.rest = restBy[0]; delete it.repsBy; delete it.kgBy; delete it.restBy; }
+    else { if (it.was) { Object.assign(it, it.was); delete it.was; resizeSets(it, it.sets); } openSets(it); }
+    render();
+  },
   pmove: d => { const i = +d.i, j = i + +d.d, l = ui.draft.items; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; ui.peOpen = j; render(); },
   prm: d => { const l = ui.draft.items; l.splice(+d.i, 1); if (l.length) l[l.length - 1].link = false; ui.peOpen = null; render(); },
   cancelPlan: () => { const id = ui.draft && ui.draft.id; ui.draft = null; ui.formErr = ''; go(id && id !== 'neu' ? 'plan:' + id : 'plaene'); },
@@ -2721,9 +2801,11 @@ const A = {
     const d = ui.draft, name = d.name.trim(); d.group = (d.group || '').trim(); if (!d.group) delete d.group;
     if (!name) { ui.formErr = 'Gib dem Plan einen Namen.'; render(); return; }
     if (!d.items.length) { ui.formErr = 'Füge mindestens eine Übung hinzu.'; render(); return; }
+    const gap = d.items.findIndex(it => it.repsBy && it.repsBy.some(v => !v));
+    if (gap >= 0) { const ex = exi(d.items[gap].ex); ui.peOpen = gap; ui.formErr = `Trag bei „${ex.name}“ in jedem Satz die ${ex.type === 'zeit' ? 'Sekunden' : 'Wiederholungen'} ein.`; render(); return; }
     d.name = name;
-    // All sets alike again: then it is simply sets × repetitions.
-    d.items.forEach(it => { if (it.repsBy && sameReps(it.repsBy)) { it.reps = it.repsBy[0]; delete it.repsBy; } });
+    // All sets alike again: then it is simply sets × repetitions. No rest is asked for after the last set of all; it takes the one before.
+    d.items.forEach((it, i) => { const k = it.sets - 1; if (it.restBy && k && endsPlan(d.items, i, k)) it.restBy[k] = it.restBy[k - 1]; tidySets(it); });
     const before = planDaysNow();
     if (d.id === 'neu') { d.id = 'p' + Date.now(); S.plans.push(d); }
     else { const k = S.plans.findIndex(p => p.id === d.id), old = S.plans[k]; ['pinnedAt', 'archivedAt'].forEach(f => { if (old[f]) d[f] = old[f]; else delete d[f]; }); S.plans[k] = d; }
@@ -2748,7 +2830,7 @@ const A = {
     const n = cur();
     if (!n) { S.rest = null; save(); go('abschluss'); return; }
     if (sameRound(c, n)) { S.rest = null; save(); go('satz'); return; }
-    const g = groupOfA(c.e), rest = g.length > 1 ? groupRest(g) : E.rest;
+    const g = groupOfA(c.e), rest = g.length > 1 ? groupRest(g, c.s) : restAt(E, c.s);
     S.rest = { end: Date.now() + rest * 1000, total: rest, after: g.length > 1 ? `Runde ${c.s + 1}, ${groupName(g.length)}` : `${ex.name}, Satz ${c.s + 1}`, ...(ex.type === 'gew' || ex.type === 'koerper' ? { of: [c.e, c.s] } : {}) };
     save(); go('pause');
   },
@@ -2822,7 +2904,7 @@ const A = {
   egroup: d => { ui.eg = d.g; document.querySelectorAll('[data-a=egroup]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === ui.eg)); $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); },
   swap: d => { const E = S.active.exercises[+d.e]; ui.swapE = +d.e; ui.pickFor = 'swap'; ui.sheet = 'picker'; ui.pq = ''; ui.pg = TILES.includes(exi(E.ex).group) ? exi(E.ex).group : 'Alle'; ui.added = 0; sheet(); },
   pick: d => {
-    if (ui.pickFor === 'swap' && S.active) { const E = S.active.exercises[ui.swapE], n = newExercise(d.id, { sets: E.sets.length, reps: E.sets[0] ? E.sets[0].reps : 8, kg: 0, rest: E.rest }); n.link = E.link; if (E.from != null) n.from = E.from; n.sets.forEach(x => { x.target = E.sets[0] ? E.sets[0].target : null; }); S.active.exercises[ui.swapE] = n; S.active.pin = null; ui.sheet = null; save(); sheet(); render(); toast(`Getauscht: ${exi(d.id).name}`); return; }
+    if (ui.pickFor === 'swap' && S.active) { const E = S.active.exercises[ui.swapE], t = E.sets.map(x => x.target), diff = t.every(Boolean) && !sameReps(t), n = newExercise(d.id, { sets: E.sets.length, reps: E.sets[0] ? E.sets[0].reps : 8, ...(diff ? { repsBy: t } : {}), ...(E.restBy ? { restBy: E.restBy } : {}), kg: 0, rest: E.rest }); n.link = E.link; if (E.from != null) n.from = E.from; n.sets.forEach((x, i) => { x.target = diff ? t[i] : t[0] || null; }); S.active.exercises[ui.swapE] = n; S.active.pin = null; ui.sheet = null; save(); sheet(); render(); toast(`Getauscht: ${exi(d.id).name}`); return; }
     if (ui.pickFor === 'wgoal' && ui.wiz) { const x = { ex: d.id, target: '' }; if (ui.wzsSlot >= 0) ui.wiz.str[ui.wzsSlot] = x; else ui.wiz.str.push(x); ui.sheet = null; sheet(); render(); return; }
     if (ui.pickFor === 'goal' && ui.gdraft) { const g = ui.gdraft[ui.goalSlot]; g.ex = d.id; g.target = undefined; ui.sheet = null; sheet(); render(); return; }
     if (ui.pickFor === 'plan' && ui.draft) {
@@ -3037,7 +3119,12 @@ document.addEventListener('input', ev => {
   else if (k === 'gname') { ui.gedit.name = t.value; $('#gerr').textContent = ''; }
   else if (k === 'gsel') { const id = t.dataset.id; ui.gedit.ids = ui.gedit.ids.filter(x => x !== id); if (t.checked) ui.gedit.ids.push(id); $('#gerr').textContent = ''; }
   else if (k === 'pgrp') { ui.draft.group = t.value; document.querySelectorAll('[data-a=pgrpPick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === t.value.trim())); }
-  else if (k === 'prest') ui.draft.items[+t.dataset.i].rest = +t.value;
+  else if (k === 'prest') { const i = +t.dataset.i, it = ui.draft.items[i]; it.rest = +t.value; $('#pes-' + i).textContent = peSum(it, exi(it.ex)); }
+  else if (k === 'pset') {
+    const i = +t.dataset.i, n = +t.dataset.s, it = ui.draft.items[i], v = t.value.trim();
+    if (t.dataset.f === 'kg') it.kgBy[n] = v === '' ? null : Math.max(0, num(v)); else if (t.dataset.f === 'reps') it.repsBy[n] = v === '' ? null : Math.max(0, Math.round(num(v))); else it.restBy[n] = +v;
+    $('#pes-' + i).textContent = peSum(it, exi(it.ex));
+  }
   else if (k === 'exq') { ui.exq = t.value; $('#exlist').innerHTML = exResults(ui.eg, ui.exq, 'go'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
   else if (k === 'pq') { ui.pq = t.value; $('#plist').innerHTML = exResults(ui.pg, ui.pq, 'pick'); t.nextElementSibling.classList.toggle('is-hidden', !!t.value.trim()); }
   else if (k === 'fname') ui.form.name = t.value;
