@@ -85,9 +85,11 @@ describe.skipIf(!available)('Bible words against Luther 1912', () => {
     ['Psalm 103,2', 'Ps', '103', '2'],
     ['Kolosser 3,17', 'Kol', '3', '17'],
     ['2. Timotheus 2,3', '2Tim', '2', '3'],
+    ['Psalm 147,10–11', 'Ps', '147', '10 11'],
+    ['1. Timotheus 4,8', '1Tim', '4', '8'],
   ];
   it.each(quotes)('%s is verbatim', (ref, book, c, v) => {
-    const source = books[book]![c]![v]!;
+    const source = v.split(' ').map((n) => books[book]![c]![n]!).join(' ');
     const quoted = new RegExp(`(?:t: '|„)([^'“]+)(?:', r: '|“[^<]*</p><p[^>]*>|“ )${ref.replace('.', '\\.')}`).exec(js)?.[1];
     expect(quoted, `${ref} not found in the app`).toBeTruthy();
     expect(source).toContain(quoted!.replace(/[.!]$/, ''));

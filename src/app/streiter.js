@@ -1564,10 +1564,18 @@ function stats(sets, start, end) {
 }
 // Dank nach dem Training: von Andreas gewählt (29.11.2026), Wortlaut Luther 1912 geprüft.
 // Ps 103,2 endet in der Bibel mit Doppelpunkt (V. 3 folgt); hier mit Punkt abgeschlossen.
-const THANKS = [
-  { t: 'Lobe den HERRN, meine Seele, und vergiß nicht, was er dir Gutes getan hat.', r: 'Psalm 103,2' },
-  { t: 'Und alles, was ihr tut mit Worten oder mit Werken, das tut alles in dem Namen des HERRN Jesu, und danket Gott und dem Vater durch ihn.', r: 'Kolosser 3,17' }
-];
+const THANKS = {
+  first: { t: 'Lobe den HERRN, meine Seele, und vergiß nicht, was er dir Gutes getan hat.', r: 'Psalm 103,2' },
+  // Die zweite Stelle wechselt von Training zu Training (von Andreas gewählt am 30.12.2026). Das Lutherwort nach der
+  // Weimarer Ausgabe, Tischreden 3, Nr. 3470, S. 339 (Fassung Aurifabers), Schreibweise wie dort, nur „etc.“ ausgeschrieben.
+  turn: [
+    { t: 'Und alles, was ihr tut mit Worten oder mit Werken, das tut alles in dem Namen des HERRN Jesu, und danket Gott und dem Vater durch ihn.', r: 'Kolosser 3,17' },
+    { t: 'Er hat nicht Lust an der Stärke des Rosses noch Gefallen an eines Mannes Schenkeln. Der HERR hat Gefallen an denen, die ihn fürchten, die auf seine Güte hoffen.', r: 'Psalm 147,10–11' },
+    { t: 'Denn die leibliche Übung ist wenig nütz; aber die Gottseligkeit ist zu allen Dingen nütz und hat die Verheißung dieses und des zukünftigen Lebens.', r: '1. Timotheus 4,8' },
+    { t: 'Darum gefallen mir diese zwo Ubung und Kurzweile am Allerbesten, nehmlich die Musica und Ritterspiel, mit Fechten, Ringen etc., unter welchen das erste die Sorge des Herzens und melancholische Gedanken vertreibet; das andere machet feine geschickte Gliedmaß am Leibe, und erhält ihn bey Gesundheit, mit Springen etc.', r: 'Martin Luther, Tischreden, 1536' }
+  ]
+};
+const thanksNow = () => [THANKS.first, THANKS.turn[S.workouts.length % THANKS.turn.length]];
 // The summary at the end: each exercise beside the last time, with ↑ ↓ → (rule 4, exception asked for on 01.12.2026).
 // Plain and neutral: one colour, no praise, no "best". Weights compare weight × repetitions of all sets, as "Bewegt" does.
 function cmpMetric(ex, l) {
@@ -1619,7 +1627,7 @@ function viewAbschluss() {
   <h1>Abschluss</h1>
   ${stats(sets, a.start, now - (a.pausedMs || 0))}
   ${open ? '<p class="note">Einige Sätze sind noch offen. Sie werden nicht gespeichert.</p>' : ''}
-  <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${THANKS.map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
+  <div class="card" style="display:grid;gap:10px"><div class="rubric">Dank</div>${thanksNow().map(v => `<div><p class="verse">${v.t}</p><p class="sans muted small">${v.r}</p></div>`).join('')}</div>
   ${summary ? `<div class="card" style="padding-top:6px;padding-bottom:6px"><div>${summary}${total}</div></div>` : ''}
   ${sets.length ? energy : ''}
   ${fold('notiz', 'Notiz', a.note ? 'geschrieben' : '', `<textarea id="note" data-in="note" aria-label="Was mich heute beschwert oder gefreut hat" placeholder="Was mich heute beschwert oder gefreut hat">${esc(a.note || '')}</textarea>`)}
