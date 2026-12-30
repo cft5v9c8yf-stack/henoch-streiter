@@ -2114,12 +2114,12 @@ function sheet() {
     const sel = ui.tsel || [], chosen = S.plans.filter(p => sel.includes(p.id)), txt = chosen.length ? templateText(chosen) : '';
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Pläne teilen" data-stop="1" class="tall"><div class="sheet-head"><div class="row"><h2>Pläne teilen</h2><button class="link" data-a="closeSheet">Schließen</button></div><p class="note">Für deinen Trainingspartner: Übungen, Sätze, Wiederholungen, Pausen und Tage, aber keine Gewichte. Er trainiert mit seinen eigenen.</p></div>
     <div class="scroll"><div class="card" style="gap:10px">${S.plans.map(p => `<label class="check"><input type="checkbox" data-in="tsel" data-id="${p.id}" ${sel.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>
-    <textarea id="xfer" readonly style="min-height:190px;font:13px/1.4 var(--sans)" aria-label="Text zum Teilen">${esc(txt)}</textarea>
+    <textarea id="xfer" readonly style="min-height:190px;font:16px/1.4 var(--sans)" aria-label="Text zum Teilen">${esc(txt)}</textarea>
     <div class="row"><button class="btn" data-a="sendX" ${chosen.length ? '' : 'disabled'}>Senden</button><button class="btn ghost" data-a="copyX" ${chosen.length ? '' : 'disabled'}>Kopieren</button></div></div></div></div>`;
   } else if (ui.sheet === 'timport') {
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="Schablone einspielen" data-stop="1"><div class="row"><h2>Schablone einspielen</h2><button class="link" data-a="closeSheet">Schließen</button></div>
     <p class="note">Füge den Text ein, den du bekommen hast. Deine Gewichte bleiben deine eigenen.</p>
-    <textarea id="xfer" style="min-height:160px;font:13px/1.4 var(--sans)" aria-label="Text einfügen"></textarea>
+    <textarea id="xfer" style="min-height:160px;font:16px/1.4 var(--sans)" aria-label="Text einfügen"></textarea>
     <label class="check"><input type="checkbox" id="tdays" checked> Wochentage übernehmen</label><p class="note" style="margin-top:-6px">Deine bisherigen Pläne geben diese Tage dann ab und behalten ihre Übungen.</p>
     <p class="err" id="xerr" role="alert"></p><button class="btn" data-a="timportGo">Einspielen</button></div></div>`;
   } else if (['backup', 'restore', 'export'].includes(ui.sheet)) {
@@ -2129,7 +2129,7 @@ function sheet() {
       ? { backup: 'Kopiere den Text und bewahre ihn auf, etwa in einer Notiz oder als Nachricht an dich selbst. In der echten App wird daraus eine Datei wie in Henoch.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge hier.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown. Zum Wiederherstellen dient die Sicherung.' }[k]
       : { backup: 'Speichere die Sicherung als Datei, etwa unter „Dateien“ auf dem iPhone, oder kopiere den Text in eine Notiz.', restore: 'Wähle die Sicherungsdatei oder füge ihren Text ein. Sie ersetzt alle Einträge auf diesem Gerät.', export: 'Alle Trainings und Gewichte zum Lesen, als Markdown-Datei oder zum Kopieren. Zum Wiederherstellen dient die Sicherung.' }[k];
     el.innerHTML = `<div class="sheet" data-a="closeSheet"><div role="dialog" aria-label="${title}" data-stop="1"><div class="row"><h2>${title}</h2><button class="link" data-a="closeSheet">Schließen</button></div>
-    <p class="note">${note}</p><textarea id="xfer" ${ro ? 'readonly' : ''} style="min-height:160px;font:13px/1.4 var(--sans)" aria-label="${title}">${esc(ui.xfer || '')}</textarea>
+    <p class="note">${note}</p><textarea id="xfer" ${ro ? 'readonly' : ''} style="min-height:160px;font:16px/1.4 var(--sans)" aria-label="${title}">${esc(ui.xfer || '')}</textarea>
     <p class="err" id="xerr" role="alert"></p>
     ${ro ? `${EMBED ? '' : '<button class="btn" data-a="saveX">Als Datei speichern</button>'}<button class="btn ${EMBED ? '' : 'ghost'}" data-a="copyX">Text kopieren</button>`
       : `<label class="btn ghost" style="text-align:center">Datei wählen<input type="file" accept="application/json,.json,text/plain" data-in="xfile" hidden></label><button class="btn" data-a="restoreGo">Einspielen</button>`}</div></div>`;

@@ -35,7 +35,8 @@
   --glass-shine: rgba(255, 255, 255, 0.18); --glass-edge: rgba(255, 255, 255, 0.25); --glass-shadow: rgba(0, 0, 0, 0.5);
   --lens-top: rgba(255, 255, 255, 0.18); --lens-bottom: rgba(255, 255, 255, 0.06); --lens-edge: rgba(255, 255, 255, 0.3);
   color-scheme: dark; }
-* { box-sizing: border-box; }
+/* Two quick taps, as on a plus, are two taps: the iPhone must not take them for „zoom in“. Two fingers still enlarge. */
+* { box-sizing: border-box; touch-action: manipulation; }
 html { height: 100%; }
 body { margin: 0; min-height: calc(100% + env(safe-area-inset-top, 0px) + 1px); background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--serif); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
