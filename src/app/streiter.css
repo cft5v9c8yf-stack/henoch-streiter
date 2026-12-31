@@ -97,7 +97,7 @@ body.focus .app { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px))
 .stepper label { display: grid; justify-items: center; gap: 0; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); padding: 6px 4px; }
 .stepper input { width: 100%; min-width: 0; text-align: center; border: 0; background: transparent; font: 600 42px/1.1 var(--sans); font-variant-numeric: tabular-nums; padding: 0; }
 .stepper input:focus { outline: none; }
-.stepper span { font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.stepper span { text-align: center; font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .actionbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule); padding: 12px max(18px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); z-index: 6; display: flex; justify-content: center; }
 .actionbar > div { width: 100%; max-width: 484px; display: grid; gap: 4px; justify-items: center; }
 .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -385,6 +385,17 @@ body.focus .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .pset select.field { -webkit-appearance: none; appearance: none; font-variant-numeric: tabular-nums; }
 .pset.two .ivr { grid-template-columns: 20px repeat(2, minmax(0, 1fr)); }
 .pedit > .link { justify-self: start; }
+.pedit > .seg { margin-bottom: 4px; }
+.pedit .row > input.field { width: 122px; padding: 7px 8px; text-align: center; }
+/* EMOM with exercises taking turns: one row for each, repetitions and weight beside the name. */
+.setdots.em { gap: 6px; margin-top: 2px; }
+.setdots.em i { width: 12px; height: 12px; }
+.emt { gap: 10px; margin-top: 10px; }
+.emt > div { display: grid; grid-template-columns: minmax(0, 1fr) 68px 68px; gap: 8px; align-items: center; font: 16px/1.3 var(--sans); }
+.emt.nokg > div { grid-template-columns: minmax(0, 1fr) 68px; }
+.emt > .h { font-size: 13px; color: var(--muted); }
+.emt > .h > span:not(:first-child) { text-align: center; }
+.emt .field { height: 44px; padding: 8px 4px; text-align: center; font-variant-numeric: tabular-nums; }
 .crowt { font: 15px/1.35 var(--sans); padding: 8px 0 10px; border-bottom: 1px solid var(--rule); }
 .crowt:last-child { border-bottom: 0; padding-bottom: 0; }
 .crowt table { width: 100%; margin-top: 6px; border-collapse: collapse; table-layout: fixed; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
