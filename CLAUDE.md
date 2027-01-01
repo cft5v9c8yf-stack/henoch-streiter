@@ -12,8 +12,8 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 ## Gesetz und Evangelium, Ordnung
 
-2. **Gottes Wort steht vorn.** Auf „Heute“ steht der Leitvers (Sprüche 3,5–6) vor dem Training, auf ausdrücklichen
-   Wunsch (01.01.2027) statt des Wochenspruchs; der steht in der Pause. Vor der Übung das Gebet, danach der Dank.
+2. **Gottes Wort steht vorn.** Auf „Heute“ steht der Leitvers (Sprüche 3,5–6) vor dem Training; vor der Übung das
+   Gebet, danach der Dank. Den Wochenspruch zeigt die App auf ausdrücklichen Wunsch (01.01.2027) nicht mehr.
 3. **Ein nicht erreichtes Ziel ist keine Sünde** und wird nie so behandelt. Ein ausgelassener Satz ist neutral.
 18. **Gott, Familie (Haus), Gemeinde, Arbeit, ich.** Das Training gehört zu „ich“ und steht überall zuletzt.
 
@@ -62,7 +62,7 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
   committen; das Artefakt mit derselben Datei neu veröffentlichen. Die erzeugten Dateien nie von Hand ändern;
   die Prüfung auf GitHub schlägt fehl, wenn sie nicht zur Vorschau passen.
 - **Was das Skript für die App ändert** (und sonst nichts): eigener Speicher, leer beginnen statt Beispieldaten,
-  Wochenspruch aus Henochs Kirchenjahr (`src/domain/weeklyVerse.ts`) für jedes Jahr, Version.
+  Version. Henochs Kirchenjahr mit den Wochensprüchen (`src/domain/`, `src/content/`) liegt noch da, aber ungenutzt.
 - **Speicher:** `localStorage` unter `'henoch-streiter'` (Vorschau-Build: `'henoch-streiter-vorschau'`), mit
   `navigator.storage.persist()`. Sicherung als Datei im Format `app: 'henoch-streiter'`.
 - **Gebaut** mit Vite und `vite-plugin-pwa` (offline, installierbar); Schriften eingebaut wie in Henoch.

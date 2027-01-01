@@ -1,7 +1,7 @@
 # Henoch Streiter
 
 Krafttraining zu [Henoch](https://mein.henoch.app/), als eigene App: ein Satz auf dem Bildschirm, die Pause mit Uhr, dann der
-nächste Satz. Vor der Übung ein Gebet, danach der Dank, dazwischen der Wochenspruch. Alles bleibt auf dem Gerät.
+nächste Satz. Zuerst der Leitvers, vor der Übung ein Gebet, danach der Dank. Alles bleibt auf dem Gerät.
 
 „Leide mit als ein guter Streiter Jesu Christi.“ 2. Timotheus 2,3
 
