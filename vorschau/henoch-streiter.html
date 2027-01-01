@@ -993,7 +993,7 @@ function valText(ex, s) {
 
 /* ---------- Zustand ---------- */
 const KEY = 'henoch-streiter-vorschau-3';
-const VERSION = 'Vorschau 0.80';
+const VERSION = 'Vorschau 0.82';
 // Feedback goes by e-mail, written and sent by the user; the app itself sends nothing.
 const MAIL = 'kontakt@henoch.app';
 // Inside the Claude preview the page is embedded and may not save files; the installed app may.
@@ -1475,6 +1475,9 @@ function trainCard(p, why, showList) {
     ${isRun(p) && p.items.length ? `<button class="link" style="justify-self:center" data-a="runNew" data-id="${p.id}">Lauf eintragen</button>` : ''}
     ${showList === false || p.items.length < 2 ? '' : fold('uebungen', 'Übungen', pl(p.items.length, 'Übung', 'Übungen'), list, 'flat')}</div>`;
 }
+// The guiding verse, every day before the training in place of the verse of the week (chosen by Andreas on 01.01.2027);
+// that one stands in the rest between sets. Checked against Luther 1912.
+const MOTTO = { t: 'Verlaß dich auf den HERRN von ganzem Herzen und verlaß dich nicht auf deinen Verstand; sondern gedenke an ihn in allen deinen Wegen, so wird er dich recht führen.', r: 'Sprüche 3,5–6' };
 function viewHeute() {
   const now = new Date(), wd = now.getDay(), sunday = wd === 0 && S.settings.sundayRest;
   const done = S.workouts.filter(w => keyOf(new Date(w.start)) === keyOf(now));
@@ -1503,9 +1506,8 @@ function viewHeute() {
   const first = new Date(mon); first.setDate(first.getDate() - 21);
   let dots = '';
   for (let i = 0; i < 28; i++) { const d = new Date(first); d.setDate(d.getDate() + i); const k = keyOf(d); dots += `<i class="${trained.has(k) ? 'f' : ''} ${k === keyOf(now) ? 't' : ''}" title="${short(d)}"></i>`; }
-  const v = verse();
   return `<div><h1>Heute</h1></div><h2 class="day">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}</h2>
-  ${v.text ? `<div class="card"><div class="eyebrow">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}
+  <div class="card"><div class="eyebrow">Leitvers</div><p class="verse">„${MOTTO.t}“</p><p class="sans muted small">${MOTTO.r}</p></div>
   ${main}
   ${weekCard()}
   ${weightCard()}
@@ -2674,7 +2676,7 @@ const mailHref = k => `mailto:${MAIL}?subject=${encodeURIComponent(FEEDBACK[k].s
 const copyMail = (ok, fail = `Die Adresse: ${MAIL}`) => (navigator.clipboard ? navigator.clipboard.writeText(MAIL) : Promise.reject()).then(() => toast(ok), () => toast(fail));
 function viewMehr() {
   const ask = ui.ask, st = S.settings, on = (k, l) => st[k] ? l : '';
-  const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Wochenspruch und Training';
+  const heuteLine = [on('weight', 'Gewicht'), on('goals', 'Ziele'), on('review', 'Rückblick')].filter(Boolean).join(', ') || 'Leitvers und Training';
   return `<div><h1>Mehr</h1><p class="top-line">Streiter – Krafttraining zu Henoch</p></div>
   ${tileGroup([
     { id: 'heute', title: 'Heute', icon: 'sunrise', line: heuteLine, body: `${sw('weight', 'Gewicht', 'mit Durchschnitt und Tendenz')}

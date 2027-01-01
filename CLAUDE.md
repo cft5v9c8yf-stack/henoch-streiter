@@ -12,8 +12,8 @@ ihnen kollidiert, halte an und frage. Die Nummern folgen Henochs `CLAUDE.md` (Re
 
 ## Gesetz und Evangelium, Ordnung
 
-2. **Gottes Wort steht vorn.** Auf „Heute“ steht der Wochenspruch vor dem Training; vor der Übung das Gebet,
-   danach der Dank.
+2. **Gottes Wort steht vorn.** Auf „Heute“ steht der Leitvers (Sprüche 3,5–6) vor dem Training, auf ausdrücklichen
+   Wunsch (01.01.2027) statt des Wochenspruchs; der steht in der Pause. Vor der Übung das Gebet, danach der Dank.
 3. **Ein nicht erreichtes Ziel ist keine Sünde** und wird nie so behandelt. Ein ausgelassener Satz ist neutral.
 18. **Gott, Familie (Haus), Gemeinde, Arbeit, ich.** Das Training gehört zu „ich“ und steht überall zuletzt.
 
