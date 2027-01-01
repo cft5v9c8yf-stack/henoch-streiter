@@ -85,6 +85,7 @@ describe.skipIf(!available)('Bible words against Luther 1912', () => {
     ['Psalm 103,2', 'Ps', '103', '2'],
     ['Kolosser 3,17', 'Kol', '3', '17'],
     ['2. Timotheus 2,3', '2Tim', '2', '3'],
+    ['Sprüche 3,5', 'Spr', '3', '5'],
     ['Psalm 147,10–11', 'Ps', '147', '10 11'],
     ['1. Timotheus 4,8', '1Tim', '4', '8'],
   ];

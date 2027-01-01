@@ -77,6 +77,8 @@ p { margin: 0; }
 .note { font: italic 0.92rem/1.45 var(--serif); color: var(--muted); }
 .verse { font-style: italic; font-size: 18px; line-height: 1.5; }
 .rubric { color: var(--rubric); font-style: italic; }
+.words > div { display: grid; gap: 4px; }
+.words > div + div { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 12px; }
 .placeholder { color: var(--muted); }
 .dots { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; max-width: 300px; }
 .dots i { aspect-ratio: 1; border-radius: 50%; background: var(--way); display: block; }

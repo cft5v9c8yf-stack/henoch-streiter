@@ -957,6 +957,9 @@ function trainCard(p, why, showList) {
     ${isRun(p) && p.items.length ? `<button class="link" style="justify-self:center" data-a="runNew" data-id="${p.id}">Lauf eintragen</button>` : ''}
     ${showList === false || p.items.length < 2 ? '' : fold('uebungen', 'Übungen', pl(p.items.length, 'Übung', 'Übungen'), list, 'flat')}</div>`;
 }
+// The guiding verse, every day above the verse of the week (chosen by Andreas on 01.01.2027). Checked against Luther 1912;
+// the verse ends with a semicolon there (v. 6 follows), here with a full stop.
+const MOTTO = { t: 'Verlaß dich auf den HERRN von ganzem Herzen und verlaß dich nicht auf deinen Verstand.', r: 'Sprüche 3,5' };
 function viewHeute() {
   const now = new Date(), wd = now.getDay(), sunday = wd === 0 && S.settings.sundayRest;
   const done = S.workouts.filter(w => keyOf(new Date(w.start)) === keyOf(now));
@@ -987,7 +990,7 @@ function viewHeute() {
   for (let i = 0; i < 28; i++) { const d = new Date(first); d.setDate(d.getDate() + i); const k = keyOf(d); dots += `<i class="${trained.has(k) ? 'f' : ''} ${k === keyOf(now) ? 't' : ''}" title="${short(d)}"></i>`; }
   const v = verse();
   return `<div><h1>Heute</h1></div><h2 class="day">${DAYS_LONG[wd]}, ${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}</h2>
-  ${v.text ? `<div class="card"><div class="eyebrow">${v.when}</div><p class="verse">${v.text}</p><p class="sans muted small">${v.ref}</p></div>` : ''}
+  <div class="card words">${[['Leitvers', `„${MOTTO.t}“`, MOTTO.r], ...(v.text ? [[v.when, v.text, v.ref]] : [])].map(([when, t, ref]) => `<div><div class="eyebrow">${when}</div><p class="verse">${t}</p><p class="sans muted small">${ref}</p></div>`).join('')}</div>
   ${main}
   ${weekCard()}
   ${weightCard()}
